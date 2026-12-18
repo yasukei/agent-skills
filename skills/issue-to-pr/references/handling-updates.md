@@ -1,6 +1,6 @@
 # Handling CI failures, review comments and conflicts
 
-Read this in step 6 of SKILL.md when CI fails, review comments arrive or the PR conflicts. Commands are in `github-commands.md`.
+Read this in step 5 of SKILL.md when CI fails, review comments arrive or the PR conflicts. Commands are in `github-commands.md`.
 
 ## When CI fails
 

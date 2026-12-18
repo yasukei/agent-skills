@@ -14,8 +14,8 @@ Comments and the PR body end with a signature (`scripts/signature.sh`, "Signatur
 
 The argument is an issue or a PR (`#<n>`, `OWNER/REPO#<n>`, URL), else the current branch's PR. Check which it is and its repository (`references/github-commands.md`).
 
-- **Issue**: follow steps 1–5, report the new PR URL and end.
-- **PR or CI/review request**: follow steps 1–2, then handle current updates once in step 6, report the verdict in step 7 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`). If another account opened it, ask before pushing to their branch.
+- **Issue**: follow steps 1–4, report the new PR URL and end.
+- **PR or CI/review request**: follow steps 1–2, then handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`). If another account opened it, ask before pushing to their branch.
 
 ## Isolated checkout (`--worktree`)
 
@@ -56,26 +56,17 @@ Read the related code and follow its design and style.
 ## 2. Branch and commits
 
 Follow `references/conventions.md` for branches and commits. For new work, branch from the latest default branch; for a PR, continue its head branch. With `--worktree`, prepare that branch in the dedicated worktree first.
-Record the starting commit SHA of a new implementation branch for the review in step 4.
 
 ## 3. Pass lint and tests locally
 
 Before pushing, pass every lint and test that runs locally, to avoid CI round trips. Find them in the CI configuration (`.github/workflows/`), package.json, Makefile, etc.
 Do not force checks that need external services or secrets; note "not run locally" in the PR instead.
 
-## 4. Review by a sub-agent
-
-Before opening the PR, have **a sub-agent with an independent context** review it. Reviewing your own code repeats your own assumptions.
-
-- Before launching the reviewer, read `references/internal-review.md` and use its request template. Omit review criteria and your intent because they reduce independence.
-- Judge its findings by the priorities in `references/review-protocol.md`, fix the valid ones, and rerun the checks.
-- If the environment cannot start a sub-agent, say so in chat and continue.
-
-## 5. Open the PR
+## 4. Open the PR
 
 Publish it directly, **not as a draft**, with the body written as in `references/opening-the-pr.md` (template, `Closes #<number>`, an honest "Review focus").
 
-## 6. Handle current updates
+## 5. Handle current updates
 
 Handle each event as in `references/handling-updates.md` (for review comments, also `references/review-protocol.md`). In short:
 
@@ -84,6 +75,6 @@ Handle each event as in `references/handling-updates.md` (for review comments, a
 - **After pushing fixes**: update a stale PR title and body (`references/opening-the-pr.md`). Do not re-request review; summarize in chat what you fixed, declined and answered.
 - **Conflicts**: merge the base branch; ask in chat if it is large.
 
-## 7. Report the verdict
+## 6. Report the verdict
 
 Run `scripts/pr_status.sh <PR number>` once after the pass. Read `references/exit-conditions.md` to interpret `verdict.status`, verify readiness on a PR this skill did not open, and report what remains. Report "ready to merge" only if the verified status is `ready` or a same-account human reviewer clearly confirmed completion for the current head, CI passes and there are no conflicts. Ask in chat if the confirmation is unclear.
