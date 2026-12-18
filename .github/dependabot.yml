@@ -12,6 +12,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
+    # Grouped like the other ecosystems, although it has only one dependency
+    groups:
+      claude-code:
+        patterns:
+          - "*"
 
   # Actions used by the workflows, so they do not fall behind (e.g. the Node.js 20 deprecation)
   - package-ecosystem: github-actions
@@ -23,6 +28,11 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
+    # One PR for all updates, because there are only a few dependencies
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   # Python dependencies used by the development checks
   - package-ecosystem: uv
@@ -34,3 +44,8 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
+    # One PR for all updates, because there are only a few dependencies
+    groups:
+      uv:
+        patterns:
+          - "*"
