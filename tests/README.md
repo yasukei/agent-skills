@@ -1,0 +1,69 @@
+# Tests and checks
+
+CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs these on every PR and on pushes to `main`. Run the same commands locally from the repository root:
+
+```bash
+uv lock --check                     # check that uv.lock matches pyproject.toml
+uv run scripts/validate-skills.py   # validate SKILL.md and the files shared between skills
+scripts/check-plugin-policy.py      # policy check of the four Claude / ChatGPT / Codex manifests
+uv run tests/run.sh                 # lint and all tests
+uv run tests/run.sh lint            # bash -n and shellcheck only
+uv run tests/run.sh test            # tests only
+claude plugin validate .            # schema validation of the manifests in .claude-plugin/ (needs Claude Code)
+uvx zizmor .github/                 # security audit of the workflows and dependabot.yml
+```
+
+## Required tools
+
+`bash`, `git`, `jq`, `shellcheck`, `python3` (3.7 or newer), `uv`, and Claude Code for `claude plugin validate .`. `uv run` installs PyYAML from `uv.lock` into the checkout's `.venv/`. The first run may need network access to download PyYAML or zizmor. CI uses `uv run --locked` so a stale lockfile fails the check.
+
+Without a GitHub token, zizmor runs offline and skips its online audits. To run the online audits as CI does, set `GH_TOKEN` (e.g. `GH_TOKEN=$(gh auth token) uvx zizmor .github/`).
+
+## `scripts/validate-skills.py`
+
+Checks each skill directly under `skills/`. On problems, prints the file and field (with the measured value and the limit, for limits) and exits with status 1.
+
+- `SKILL.md` exists and starts with a YAML frontmatter.
+- `name` matches the directory name and uses only lowercase letters, digits and hyphens, at most 64 characters (no leading, trailing or consecutive hyphens). `description` is non-empty and at most 1024 characters. These follow the [Agent Skills spec](https://agentskills.io/specification).
+- The `references/`, `scripts/` and `assets/` paths and the relative Markdown link targets in the body exist in that skill's directory; a link pointing outside it is an error, because skills are installed one directory at a time.
+- Files under `scripts/` are executable.
+- `SKILL.md` is at most 200 lines and 7,000 bytes (UTF-8, frontmatter included) (`SKILL_MAX_LINES` and `SKILL_MAX_BYTES`), the budget in [AGENTS.md](../AGENTS.md). Bytes and lines stand in for tokens.
+- Files shared between skills are byte-identical. Each skill is installed on its own, so a shared file is copied into each skill that uses it. `SHARED_FILES` lists the groups below. A missing copy is an error. A group is skipped only when none of its skills exists.
+  - `issue-to-pr` and `pr-review` share `references/review-protocol.md`.
+  - `issue-to-pr`, `pr-review`, `orchestrate-issue` and `collect-observations` share `scripts/signature.sh`.
+  - `create-issue` and `triage-observations` share `references/issue-format.md`, `assets/task-template.md` and `assets/bug-template.md`.
+
+## `scripts/check-plugin-policy.py`
+
+Checks the two files in `.claude-plugin/`, the root `plugin.json` and `.agents/plugins/marketplace.json`. On violations, prints the reason and exits with status 1. This is not a full schema validation; it checks:
+
+- The `name` in Claude's `marketplace.json` is not `agent-skills` (a reserved name that claude.ai's marketplace sync rejects).
+- Neither `plugin.json` nor the catalogs' plugin entries have `version`. Claude distributes updates by commit SHA only when there is no `version`, and the ChatGPT / Codex manifests omit it too, for consistency.
+- Both plugin definitions have a non-empty `name` and `description`, and they match. Each catalog's entry name matches its plugin definition.
+- Each entry in the Codex catalog has a valid `policy.installation` and `policy.authentication` and a non-empty `category`.
+
+## `claude plugin validate .`
+
+Runs without authentication, so CI has no API key configured. The Claude Code version in CI is pinned in [.github-ci/claude-code/package.json](../.github-ci/claude-code/package.json) and its lockfile, and installed with `npm ci`, so that changed validation rules cannot suddenly break CI. Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens a PR to update it every month, and that PR's CI runs `claude plugin validate .` with the new version. It warns that there is no `version`; that follows the policy above, so `--strict` is not used.
+
+## `tests/run.sh`
+
+Runs [lint.sh](lint.sh) (`bash -n` and `shellcheck` on `scripts/*.sh`, `skills/*/scripts/*.sh` and the tests) and every `test_*.sh`. Each test file sources [lib.sh](lib.sh) for its assertions.
+
+- **`test_pr_status.sh`** (`skills/issue-to-pr/scripts/pr_status.sh`): puts a fake `gh` ([fake-bin/gh](fake-bin/gh)) first in `PATH` to control its output and exit status. Each case runs on both the GraphQL path and the REST / CCR route path used where GraphQL returns 403, and checks that both give the same output.
+- **`test_signature.sh`** (`scripts/signature.sh` of `issue-to-pr`, `pr-review`, `orchestrate-issue` and `collect-observations`): runs the script under `env -i` with only the variables each case sets (Claude Code cloud and local, Codex, an explicit `--agent`, inherited or mixed hints, no environment), and feeds `pr_status.sh` (with the fake `gh`, on both paths) comments that carry a signature before the original markers.
+- **`test_scan_observations.sh`** (`skills/collect-observations/scripts/scan.sh`): answers its REST calls with the fake `gh` and checks each status (uncollected, collected through a cross-reference or `--log`, partial, no comment, not merged), that an issue without the log marker or a source marker for another PR or comment does not count, that cross-references from PRs and other repositories are ignored, paginated lists, and usage and API errors.
+- **`test_detect_env.sh`** (`skills/setup-dev-env/scripts/detect.sh`): builds repositories in a temporary directory (Node, Python, Yarn classic and berry, other ecosystems, empty) and runs the script under `env -i` with fake tools on `PATH`, so the report does not depend on what this machine has installed.
+- **`test_wait_ci.sh`** (`skills/orchestrate-issue/scripts/wait_ci.sh`): uses the fake `gh` to drive check runs, commit statuses, and PR mergeability. It checks success, failure, timeout, no CI, re-runs, conflicts, head changes, and usage and API errors. It also exercises the HTTP 403 fallback to Actions, including queued workflows and jobs, failed jobs and commit statuses, latest attempts, deduplication across paginated runs and jobs, large and empty responses, and forbidden Actions endpoints.
+- **`test_validate_skills.sh`** (`scripts/validate-skills.py`): breaks a skill created in a temporary directory one thing at a time and checks that validation fails and reports where.
+- **`test_check_plugin_policy.sh`** (`scripts/check-plugin-policy.py`): does the same with manifests created in a temporary directory.
+
+## `zizmor`
+
+The `zizmor` job runs [zizmor](https://docs.zizmor.sh/) on the workflows and `dependabot.yml` to find security problems, such as actions not pinned to a commit SHA, credentials left by `actions/checkout`, or packages installed outside a lockfile. Run it locally with `uvx zizmor .github/`. The job sets no zizmor `version`, so it uses the zizmor release bundled with the pinned `zizmor-action` SHA (the action's `latest`). A newer zizmor arrives when Dependabot updates the action, so new audits fail in that PR rather than in unrelated ones.
+
+Dependabot updates the pinned action SHAs together with their `# vX.Y.Z` comments. Its updates wait 7 days after a release (`cooldown`).
+
+## CI jobs
+
+The results of all jobs are combined in the `ci-ok` job. Branch protection only needs `ci-ok` as the required check; when adding a job, add it to `ci-ok`'s `needs`.

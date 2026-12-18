@@ -1,0 +1,36 @@
+# Deciding whether the PR can be merged, and merging
+
+Read this when deciding whether the PR can be merged (step 5 in SKILL.md), before posting an Approve, and before merging with `--merge`. Commands are in "Choosing the merge method" and "Merging" in `github-commands.md`.
+
+## Merge conditions
+
+The PR can be merged when all of these hold:
+
+1. Every finding thread this skill opened is resolved (deferred ones too, after checking the issue). That includes threads from another or unknown session ("Thread ownership" in `review-protocol.md`): while the user has not answered whether to resolve one, it stays open and the PR cannot be merged.
+2. No other reviewer's thread is unresolved and no Request changes remains. Another agent's `pr-review` thread (a different `agent` in the root comment's signature) is another reviewer's thread, even with the `<!-- pr-review -->` marker. If one remains, do not merge; ask the user.
+3. All CI checks pass. Pending checks leave this condition unmet.
+4. No conflicts.
+5. Branch protection rules (required approvals, etc.) are met. An Approve may satisfy a required approval.
+6. The PR is not a draft.
+7. **The PR description matches the implementation.** The PR is the lasting record that readers consult to understand the change, including after review fixes. If the description contradicts the implementation, post a new finding (usually P2, or P1 if it misleads about behavior or compatibility).
+8. The head SHA at merge time is the last one you checked, so unchecked commits are never merged. In a new session, that is the SHA you checked in this pass ("On new commits" in `monitoring.md`).
+
+## Approve
+
+When the PR author and the account running this skill differ, post an Approve review with the signature and the marker once every merge condition except branch protection (condition 5) is met, **whether or not `--merge` was given**. Because `issue-to-pr` uses Approve as its completion signal, post it only after any conflicts are resolved and you have checked the resolution. When a re-check clears a new head, post a new Approve pinned to that SHA because the previous approval applies to the earlier commit.
+
+On the same account, the completion signal is a review pinned to the current head with all finding threads resolved, or a no-findings review with the completion marker when there are no threads. Post a fresh no-findings review with the marker when a re-check clears a new head.
+
+## Without `--merge`
+
+Report whether the PR can be merged and list any unmet conditions.
+
+## With `--merge`
+
+Merge only if every condition holds at this check. If any are unmet, report them and end.
+
+1. Check which merge methods the repository allows.
+2. Infer the method used for existing merged PRs from the base branch history and use the same one.
+3. If it cannot be inferred, choose from the allowed methods in the order merge → squash → rebase.
+
+Before merging, leave a short PR comment (with the signature and the marker) that all conditions are met, so the history can be followed later. Merge pinned to the checked head SHA, then delete the branch (or leave it to the repository's automatic deletion). If the merge fails (branch protection, missing approvals, etc.), do not work around it; report to the user.

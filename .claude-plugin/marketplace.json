@@ -1,0 +1,16 @@
+{
+  "name": "yasukei-agent-skills",
+  "owner": {
+    "name": "yasukei"
+  },
+  "metadata": {
+    "description": "Agent skills shared by Claude Code and Codex"
+  },
+  "plugins": [
+    {
+      "name": "agent-skills",
+      "source": "./",
+      "description": "Skills for writing GitHub issues, implementing them as PRs, reviewing PRs, and setting up development environments"
+    }
+  ]
+}
