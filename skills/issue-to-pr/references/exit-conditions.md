@@ -22,9 +22,9 @@ The script treats `ci.summary` of `none` as passing. If CI is expected for the c
 The author and the reviewer may be the same account, so reviewer activity is identified by the absence of the `<!-- issue-to-pr -->` marker, not by login (`review.activity`).
 
 - **Counts**: reviews, review thread comments and PR comments without the marker.
-- **Does not count**: comments this skill posted with the marker; the empty-body reviews GitHub creates automatically when replying to a thread; the PR description; the sub-agent review before the PR was created; posts by bots (Copilot, coverage reports, etc.).
+- **Does not count**: comments this skill posted with the marker; the empty-body reviews GitHub creates automatically when replying to a thread; the PR description; posts by bots (Copilot, coverage reports, etc.).
 
-The pre-PR sub-agent review and this skill's own replies never replace a review on the PR.
+This skill's own replies never replace a review on the PR.
 
 ## When it is `ready`
 

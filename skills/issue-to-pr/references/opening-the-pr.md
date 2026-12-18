@@ -1,6 +1,6 @@
 # Opening and updating the PR
 
-Read this when opening the PR (step 5 in SKILL.md) and after pushing fixes for review comments (step 6).
+Read this when opening the PR (step 4 in SKILL.md) and after pushing fixes for review comments (step 5).
 
 ## Opening the PR
 
