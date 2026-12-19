@@ -10,7 +10,8 @@ loaded=$(cd "$1" && pwd -P)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export GIT_TERMINAL_PROMPT=0
-git -c core.autocrlf=false clone --quiet --depth 1 --no-tags \
+# Use the same line-ending settings as a local Git installation of the plugin.
+git clone --quiet --depth 1 --no-tags \
   https://github.com/yasukei/agent-skills.git "$tmp/upstream"
 revision=$(git -C "$tmp/upstream" rev-parse HEAD)
 printf 'Loaded: %s\nUpstream: https://github.com/yasukei/agent-skills/tree/%s/skills\n' "$loaded" "$revision"

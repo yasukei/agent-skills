@@ -37,6 +37,13 @@ grep -E '^M[[:space:]].*/run.sh$' result
 grep -E '^A[[:space:]].*/new$' result
 grep -E '^D[[:space:]].*/old$' result
 
+# Simulate an installation checked out with Git for Windows line endings.
+git config --global core.autocrlf true
+git clone -q source installed
+grep -Fqx $'original\r' installed/skills/example/scripts/run.sh
+bash "$check" "$tmp/installed" > result
+grep -x MATCH result
+
 mv source offline
 if bash "$check" "$loaded" > result 2>&1; then exit 1; fi
 if grep -Ex 'MATCH|DIFFERENT' result; then exit 1; fi
