@@ -189,6 +189,19 @@ assert_eq '"partial"' "$(field 1 .status)" "status"
 assert_eq '[333]' "$(field 1 '[.collected[].comment]')" "collected"
 
 # ---------------------------------------------------------------------------
+t "partial collection across logs with repeated references to the selected log"
+reset
+pull 41 true
+write repos/o/r/issues/41/comments "[$(comment 222 "$OBS"), $(comment 333 "$OBS")]"
+write repos/o/r/issues/41/timeline "[$(xref o/r 51 false), $(xref o/r 50 false), $(xref o/r 51 false)]"
+issue 50 "$LOG" "[$(comment 900 "$(source_marker 41 222)")]"
+issue 51 "$LOG" "[$(comment 901 "$(source_marker 41 222)")]"
+scan o/r --log 51 41
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq '[50,51]' "$(field 1 '[.collected[].log]')" "each log once in numeric order"
+assert_eq '"partial"' "$(field 1 .status)" "two copies of one source count once"
+
+# ---------------------------------------------------------------------------
 t "comments on several pages"
 reset
 pull 41 true
@@ -246,5 +259,19 @@ assert_eq 2 "$RC" "exit status"
 assert_contains "$ERR" "repos/o/r/pulls/99" "names the call"
 assert_contains "$ERR" "HTTP 404" "includes gh's error"
 assert_eq "" "$OUT" "no output"
+
+# ---------------------------------------------------------------------------
+t "a log comments API error preserves only completed PRs"
+reset
+pull 42 true
+pull 41 true
+write repos/o/r/issues/41/timeline "[$(xref o/r 50 false)]"
+issue 50 "$LOG" '[]'
+echo 'gh: Forbidden (HTTP 403)' >"$FAKE_REST_DIR/repos_o_r_issues_50_comments.json.err"
+scan o/r 42 41
+assert_eq 2 "$RC" "exit status"
+assert_contains "$ERR" "repos/o/r/issues/50/comments" "names the call"
+assert_contains "$ERR" "HTTP 403" "includes gh's error"
+assert_eq '[42]' "$(jq -sc 'map(.pr)' <<<"$OUT")" "only the first PR was reported"
 
 done_testing
