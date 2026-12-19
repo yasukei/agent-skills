@@ -260,7 +260,24 @@ assert_verdict() {
   assert_eq "$2" "$(field .verdict.done)" "$3: verdict.done"
 }
 
+t "pending checks do not mask cancellation or failure"
+cancel_check='{"name":"docs","state":"CANCELLED","bucket":"cancel","link":"l4","workflow":"CI"}'
+for failed_check in "$cancel_check" "$FAIL_CHECK"; do
+  checks "[$PENDING_CHECK,$failed_check]" "" 1
+  run_status
+  assert_verdict ci_failing false "pending before failure"
+  assert_eq "CI is failing" "$(field .verdict.reason)" "failure takes precedence"
+  assert_eq build "$(field '.ci.pending[0]')" "still reports pending checks"
+done
 checks "[$PASS_CHECK]" "" 0
+
+t "a bot login suffix alone excludes approvals and thread roots"
+write_pr OPEN MERGEABLE "[$(review 'app[bot]' APPROVED 'LGTM')]" "[$(thread false 'app[bot]' 'Report')]" '[]'
+run_status
+assert_verdict waiting_for_review false "bot login"
+assert_eq 0 "$(field .review.reviewerThreadCount)" "no reviewer threads"
+assert_eq 1 "$(field .unresolvedThreadCount)" "raw thread count includes bots"
+assert_eq '[]' "$(field .latestReviewByOthers)" "no human approvals"
 
 t "CI passing with zero reviews and zero threads is waiting for review"
 write_pr OPEN MERGEABLE '[]' '[]' '[]'
@@ -488,9 +505,22 @@ assert_verdict closed true "closed"
 # Cases specific to the REST / CCR route path
 
 checks "[$PASS_CHECK]" "" 0
-write_pr OPEN MERGEABLE '[]' '[]' '[]'
+
+t "only GraphQL supplies the review decision and thread ID"
+write_pr OPEN MERGEABLE '[]' "[$(thread false me 'Question')]" '[]'
+jq '.data.repository.pullRequest.reviewDecision = "REVIEW_REQUIRED"' "$FAKE_GRAPHQL" >"$WORK/decision"
+mv "$WORK/decision" "$FAKE_GRAPHQL"
+run_once
+assert_verdict review_in_progress false "GraphQL thread"
+assert_eq REVIEW_REQUIRED "$(field .reviewDecision)" "GraphQL decision"
+assert_eq T1 "$(field '.threads[0].id')" "GraphQL thread ID"
+run_rest
+assert_verdict review_in_progress false "REST thread"
+assert_eq null "$(field .reviewDecision)" "REST decision"
+assert_eq null "$(field '.threads[0].id')" "REST thread ID"
 
 t "REST: does not call gh pr checks when GraphQL returns 403"
+write_pr OPEN MERGEABLE '[]' '[]' '[]'
 : >"$FAKE_GH_LOG"
 run_rest
 assert_verdict waiting_for_review false "REST path"
