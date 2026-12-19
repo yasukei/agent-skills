@@ -61,7 +61,7 @@ Collect the observations each agent reports that are not findings. Do not pass t
 
 A CI failure raised as a finding belongs to that review. Apply the table once per reviewer pair.
 
-After the **3rd counted check**, if only a conflict blocks readiness, follow the conflict procedure and run an uncounted re-check. If the latest result still falls short of ready to merge, stop and ask the user so agents cannot loop forever.
+After the **3rd counted check**, if only a conflict blocks readiness, follow the conflict procedure and run an uncounted re-check. If the latest result falls short of ready to merge, stop and ask the user so agents cannot loop forever.
 
 ## Several issues
 
