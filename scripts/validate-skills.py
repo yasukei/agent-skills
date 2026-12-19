@@ -39,10 +39,10 @@ SKILL_MAX_BYTES = 7000
 # so a file used by several skills is copied into each of them.
 # A group is skipped when none of its skills exists (e.g. a skills directory created by the tests)
 SHARED_FILES = [
-    ("issue-to-pr/references/review-protocol.md", "pr-review/references/review-protocol.md"),
+    ("author-pr/references/review-protocol.md", "review-pr/references/review-protocol.md"),
     (
-        "issue-to-pr/scripts/signature.sh",
-        "pr-review/scripts/signature.sh",
+        "author-pr/scripts/signature.sh",
+        "review-pr/scripts/signature.sh",
         "orchestrate-issue/scripts/signature.sh",
         "collect-observations/scripts/signature.sh",
     ),

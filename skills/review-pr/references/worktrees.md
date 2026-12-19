@@ -38,7 +38,7 @@ These rules apply to every destination, however it was chosen:
   ```
 - A nested destination is inside the session's working directory, so its location gives no isolation; the Git-object reads in "Review and follow-up checks" still apply. While it exists, do not run checks, linters or test discovery in the main or original checkout, since they can reach and execute PR code. Run authorized checks only with the review checkout as the working directory.
 
-Fetch through a remote verified to point to the PR's **base repository** (often `origin`). Its PR ref also covers fork PRs; fetching the author's branch from the base repository does not. The variables below are values already identified for this run. Choose a unique `fetch_ref`, such as `refs/agent-skills/pr-review/<number>/<unique-run-id>`, so concurrent fetches cannot replace the shared `FETCH_HEAD` between commands.
+Fetch through a remote verified to point to the PR's **base repository** (often `origin`). Its PR ref also covers fork PRs; fetching the author's branch from the base repository does not. The variables below are values already identified for this run. Choose a unique `fetch_ref`, such as `refs/agent-skills/review-pr/<number>/<unique-run-id>`, so concurrent fetches cannot replace the shared `FETCH_HEAD` between commands.
 
 ```bash
 # REST works even when GraphQL is blocked. repo is OWNER/REPO.
@@ -48,7 +48,7 @@ fetched_sha=$(git rev-parse "${fetch_ref:?}^{commit}")
 ```
 
 Verify `fetched_sha` equals `head_sha`. If the PR advanced during preparation, refresh its metadata and fetch again before reviewing. If the ref or commit cannot be fetched, report it; do not substitute a similarly named local branch.
-The leading `+` permits rewritten remote heads only in this run's private `refs/agent-skills/pr-review/...` fetch ref. Never target `refs/heads/*`, tags or another run's ref; this does not authorize force-pushing or resetting any branch.
+The leading `+` permits rewritten remote heads only in this run's private `refs/agent-skills/review-pr/...` fetch ref. Never target `refs/heads/*`, tags or another run's ref; this does not authorize force-pushing or resetting any branch.
 
 ```bash
 # New destination only; use the reuse rules above for an existing worktree.
@@ -68,7 +68,7 @@ Acquire the shared guard before using the linked checkout. Under the guard, veri
 
 - If unlocked, run `git worktree lock --reason "pr-review ${repo:?}#${pr:?}" "${worktree:?}"`. Release the guard after locking succeeds and keep the Git lock for the run.
 - If already locked, an in-place run may continue under a pre-existing lock from outside these skills. For dedicated `--worktree` reuse, accept a pre-existing lock only if you can verify it belongs to this session's harness. A matching reason alone is insufficient. If continuing, report the existing lock and its reason and keep the guard until the run stops. This protects the checkout even if the owner releases its Git lock. Leave that Git lock to its owner.
-- Treat an existing `issue-to-pr` or `pr-review` lock as possible agent use and stop. Also stop if the guard is unavailable, verification fails, or a needed Git lock cannot be acquired. Release any guard this run acquired and report the reason.
+- Keep the original lock prefixes so older and newer runs recognize each other. Treat an existing `issue-to-pr` or `pr-review` lock as possible agent use and stop. Also stop if the guard is unavailable, verification fails, or a needed Git lock cannot be acquired. Release any guard this run acquired and report the reason.
 
 The startup and cleanup guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`. Use Git's absolute common directory and the linked worktree's absolute Git directory (`git -C "$worktree" rev-parse --path-format=absolute --git-common-dir` and `git -C "$worktree" rev-parse --absolute-git-dir`). Verify the common directory is the target repository's and that the Git directory is directly under its `worktrees/` directory. Use that Git directory's final component as the ID, because Git can give the worktree a different ID than its checkout basename.
 

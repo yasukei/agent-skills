@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests for scripts/signature.sh (issue-to-pr, pr-review, orchestrate-issue and collect-observations ship byte-identical copies), and for pr_status.sh reading comments
+# Tests for scripts/signature.sh (author-pr, review-pr, orchestrate-issue and collect-observations ship byte-identical copies), and for pr_status.sh reading comments
 # that carry its output before the original markers.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/skills/issue-to-pr/scripts/signature.sh"
-PR_STATUS="$ROOT/skills/issue-to-pr/scripts/pr_status.sh"
+SCRIPT="$ROOT/skills/author-pr/scripts/signature.sh"
+PR_STATUS="$ROOT/skills/author-pr/scripts/pr_status.sh"
 # shellcheck source=tests/lib.sh
 . "$ROOT/tests/lib.sh"
 
@@ -47,8 +47,8 @@ CLAUDE_VARS=(CLAUDECODE=1 ANTHROPIC_MODEL=claude-opus-5-5 CLAUDE_EFFORT=high
 
 # ---------------------------------------------------------------------------
 t "both skills ship the same script, executable"
-if cmp -s "$SCRIPT" "$ROOT/skills/pr-review/scripts/signature.sh"; then pass; else fail "copies differ"; fi
-if [ -x "$SCRIPT" ] && [ -x "$ROOT/skills/pr-review/scripts/signature.sh" ]; then pass; else fail "not executable"; fi
+if cmp -s "$SCRIPT" "$ROOT/skills/review-pr/scripts/signature.sh"; then pass; else fail "copies differ"; fi
+if [ -x "$SCRIPT" ] && [ -x "$ROOT/skills/review-pr/scripts/signature.sh" ]; then pass; else fail "not executable"; fi
 
 t "Claude Code cloud: the remote session ID wins over the container's session ID"
 sig CLAUDECODE=1 CLAUDE_EFFORT=high CLAUDE_CODE_REMOTE_SESSION_ID=cse_01ABC CLAUDE_CODE_SESSION_ID=0f6e-uuid \

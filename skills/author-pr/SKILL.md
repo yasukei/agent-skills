@@ -1,9 +1,9 @@
 ---
-name: issue-to-pr
-description: Implement an issue, open a PR, or handle CI failures and reviews on your own PR, including one it did not open (e.g. 「このissueをやって」「レビュー対応して」). Supports --worktree for isolation; never merges. Not for reviewing as the reviewer (use pr-review).
+name: author-pr
+description: Implement an issue, open a PR, or handle CI failures and reviews on your own PR, including one it did not open (e.g. 「このissueをやって」「レビュー対応して」). Supports --worktree for isolation; never merges. Not for reviewing as the reviewer (use review-pr).
 ---
 
-# issue-to-pr
+# author-pr
 
 Implement an issue, open a PR or handle updates in one pass. **The reviewer merges.**
 

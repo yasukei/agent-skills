@@ -174,7 +174,7 @@ query($owner:String!, $repo:String!, $number:Int!) {
 }' -F owner=OWNER -F repo=REPO -F number=NUMBER
 ```
 
-- A `pr-review` thread is one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `agent-signature` ("Thread ownership" in `review-protocol.md`); read `agent` and `session` as in "Reading the signature" below.
+- A `review-pr` thread is one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `agent-signature` ("Thread ownership" in `review-protocol.md`); read `agent` and `session` as in "Reading the signature" below.
 - Whether the author replied is decided by whether the last comment lacks the marker.
 
 Reply to a thread:
@@ -219,7 +219,7 @@ gh api --paginate "repos/OWNER/REPO/pulls/NUMBER/comments?per_page=100" \
 ```
 
 - `comment_ids` are in posting order, and the first is the thread's first comment (the root comment). The thread ID (`THREAD_ID`) is not available, so reply and resolve by the root comment's ID.
-- Whether a thread is a `pr-review` thread, and whether it has a reply, is decided by the marker, as with GraphQL; whether this run may resolve it, by the root comment's signature ("Reading the signature" below).
+- Whether a thread is a `review-pr` thread, and whether it has a reply, is decided by the marker, as with GraphQL; whether this run may resolve it, by the root comment's signature ("Reading the signature" below).
 
 Reply to a thread (REST; also works where GraphQL works):
 

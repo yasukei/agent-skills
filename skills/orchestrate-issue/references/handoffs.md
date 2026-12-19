@@ -1,6 +1,6 @@
 # Handoffs
 
-Read before writing a prompt or message to the implementer or reviewer. Start each one with the skill invocation, then add only what the skill cannot know. Do not restate the skill's own rules: duplicated rules drift apart. Replace the placeholders (`<issue-to-pr>` and `<pr-review>` are the installed skill names, see "Installed skill names" below), write the text in English (see "Language" below), and keep every handoff in plain text.
+Read before writing a prompt or message to the implementer or reviewer. Start each one with the skill invocation, then add only what the skill cannot know. Do not restate the skill's own rules: duplicated rules drift apart. Replace the placeholders (`<author-pr>` and `<review-pr>` are the installed skill names, see "Installed skill names" below), write the text in English (see "Language" below), and keep every handoff in plain text.
 
 The "Final report" parts of the implementer's first run and existing-PR run, and of the reviewer's first review and re-check, ask for observations with the fields in `observations.md`, so the final report needs no lookups afterwards. Keep them in step with that file.
 
@@ -14,7 +14,7 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Installed skill names
 
-`<issue-to-pr>` and `<pr-review>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code agent, use the name in your own skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
+`<author-pr>` and `<review-pr>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code agent, use the name in your own skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
 
 ## Language
 
@@ -33,7 +33,7 @@ The user's language is <language>. Write repository text (commits, PRs, comments
 ## Implementer: first run
 
 ```text
-$<issue-to-pr> <OWNER/REPO>#<issue> --worktree
+$<author-pr> <OWNER/REPO>#<issue> --worktree
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -45,7 +45,7 @@ Also report each thing you noticed but left out of the PR: your head SHA, file:l
 ## Implementer: review fixes
 
 ```text
-$<issue-to-pr> Handle the review comments on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+$<author-pr> Handle the review comments on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -65,10 +65,10 @@ If an issue already has an open PR (e.g. from an earlier session), continue from
 
 ## Implementer: existing PR
 
-Use this when the earlier Codex thread cannot be resumed and the new run has no context from that thread. Omit the worktree path so `issue-to-pr` can find or create the checkout for the PR.
+Use this when the earlier Codex thread cannot be resumed and the new run has no context from that thread. Omit the worktree path so `author-pr` can find or create the checkout for the PR.
 
 ```text
-$<issue-to-pr> <OWNER/REPO>#<PR> --worktree
+$<author-pr> <OWNER/REPO>#<PR> --worktree
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -80,7 +80,7 @@ Also report each thing you noticed but left out of the PR: your head SHA, file:l
 ## Implementer: CI failure
 
 ```text
-$<issue-to-pr> Fix the failing CI on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+$<author-pr> Fix the failing CI on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -95,7 +95,7 @@ Final report: the cause, the fix commit (or why it is unrelated to this PR), che
 Resume the implementer in its existing worktree. If you have not recorded a worktree for an existing PR, follow "Existing PR" above, omit the sentence specifying the path, and ask for the path and branch in the final report. If review findings also need work, add the review URL, findings and reporting requirements from "Implementer: review fixes" before the closing lines. Include any failing check links reported for the same head.
 
 ```text
-$<issue-to-pr> Resolve the conflict with the base branch on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+$<author-pr> Resolve the conflict with the base branch on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -112,12 +112,12 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 Start it with the Agent tool, at `effort: "high"`, in the target repository's checkout.
 
 ```text
-Run the skill <pr-review> with arguments `<OWNER/REPO>#<PR> --worktree`.
+Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
 You run at effort high; use that value in your signature.
-The PR implements issue #<issue>. It was written by <implementer agent> through issue-to-pr. Fix requests and your re-check will follow later through this same conversation, so remember your findings.
+The PR implements issue #<issue>. It was written by <implementer agent> through author-pr. Fix requests and your re-check will follow later through this same conversation, so remember your findings.
 Final report: verdict (ready to merge, or changes needed), findings (priority, file and line, content), what you posted with URLs, worktree path, checks run and their results.
 Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have), and the related future issue or milestone (or none, or unknown).
 ```
@@ -127,7 +127,7 @@ Also report each thing you noticed but did not raise as a finding: the head SHA 
 Send it with SendMessage to the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
 
 ```text
-The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <pr-review> with --worktree.
+The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -144,7 +144,7 @@ Also report each new thing you noticed but did not raise as a finding: the head 
 Send this only when the user gave `--merge`, or approved this merge later in the conversation.
 
 ```text
-The user approved merging PR <OWNER/REPO>#<PR>. Merge it following <pr-review> with --merge.
+The user approved merging PR <OWNER/REPO>#<PR>. Merge it following <review-pr> with --merge.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 

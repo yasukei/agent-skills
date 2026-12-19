@@ -34,12 +34,12 @@ EOF
   chmod +x "$WORK/skills/my-skill/scripts/run.sh"
 }
 
-# Add the skills issue-to-pr and pr-review to $WORK/skills, each with an identical references/review-protocol.md
+# Add the skills author-pr and review-pr to $WORK/skills, each with an identical references/review-protocol.md
 # and scripts/signature.sh, and orchestrate-issue and collect-observations with the same scripts/signature.sh,
 # so that the shared-file check applies
 add_shared_skills() {
   local skill
-  for skill in issue-to-pr pr-review; do
+  for skill in author-pr review-pr; do
     cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
     sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
     echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
@@ -50,7 +50,7 @@ add_shared_skills() {
   for skill in orchestrate-issue collect-observations; do
     cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
     sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
-    cp "$WORK/skills/pr-review/scripts/signature.sh" "$WORK/skills/$skill/scripts/signature.sh"
+    cp "$WORK/skills/review-pr/scripts/signature.sh" "$WORK/skills/$skill/scripts/signature.sh"
   done
 }
 
@@ -75,7 +75,7 @@ assert_fails_with() {
 t "this repository's skills"
 run_validate "$ROOT/skills"
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "collect-observations, create-issue, issue-to-pr, orchestrate-issue, pr-review" "validated skills"
+assert_contains "$OUT" "author-pr, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "valid skill"
@@ -89,7 +89,7 @@ t "validates the repository's skills/ when given no argument"
 RC=0
 (cd "$WORK" && "$SCRIPT") >"$WORK/out" 2>"$WORK/err" || RC=$?
 assert_eq 0 "$RC" "exit status"
-assert_contains "$(cat "$WORK/out")" "collect-observations, create-issue, issue-to-pr, orchestrate-issue, pr-review" "validated skills"
+assert_contains "$(cat "$WORK/out")" "author-pr, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "name is quoted"
@@ -268,39 +268,39 @@ make_skill
 add_shared_skills
 run_validate
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "5 skills ok: collect-observations, issue-to-pr, my-skill, orchestrate-issue, pr-review" "stdout"
+assert_contains "$OUT" "5 skills ok: author-pr, collect-observations, my-skill, orchestrate-issue, review-pr" "stdout"
 
 # ---------------------------------------------------------------------------
 t "shared files differ"
 make_skill
 add_shared_skills
-echo protocoL >"$WORK/skills/pr-review/references/review-protocol.md"
+echo protocoL >"$WORK/skills/review-pr/references/review-protocol.md"
 run_validate
-assert_fails_with "skills/issue-to-pr/references/review-protocol.md and skills/pr-review/references/review-protocol.md: shared files differ"
+assert_fails_with "skills/author-pr/references/review-protocol.md and skills/review-pr/references/review-protocol.md: shared files differ"
 
 # ---------------------------------------------------------------------------
 t "shared file is missing"
 make_skill
 add_shared_skills
-rm "$WORK/skills/issue-to-pr/references/review-protocol.md"
+rm "$WORK/skills/author-pr/references/review-protocol.md"
 run_validate
-assert_fails_with "skills/issue-to-pr/references/review-protocol.md: shared file not found"
+assert_fails_with "skills/author-pr/references/review-protocol.md: shared file not found"
 
 # ---------------------------------------------------------------------------
 t "shared signature scripts differ"
 make_skill
 add_shared_skills
-echo 'echo changed' >>"$WORK/skills/pr-review/scripts/signature.sh"
+echo 'echo changed' >>"$WORK/skills/review-pr/scripts/signature.sh"
 run_validate
-assert_fails_with "skills/issue-to-pr/scripts/signature.sh and skills/pr-review/scripts/signature.sh: shared files differ"
+assert_fails_with "skills/author-pr/scripts/signature.sh and skills/review-pr/scripts/signature.sh: shared files differ"
 
 # ---------------------------------------------------------------------------
 t "shared signature script is missing"
 make_skill
 add_shared_skills
-rm "$WORK/skills/pr-review/scripts/signature.sh"
+rm "$WORK/skills/review-pr/scripts/signature.sh"
 run_validate
-assert_fails_with "skills/pr-review/scripts/signature.sh: shared file not found"
+assert_fails_with "skills/review-pr/scripts/signature.sh: shared file not found"
 
 # ---------------------------------------------------------------------------
 t "orchestrate-issue's signature script differs"
@@ -308,7 +308,7 @@ make_skill
 add_shared_skills
 echo 'echo changed' >>"$WORK/skills/orchestrate-issue/scripts/signature.sh"
 run_validate
-assert_fails_with "skills/issue-to-pr/scripts/signature.sh and skills/orchestrate-issue/scripts/signature.sh: shared files differ"
+assert_fails_with "skills/author-pr/scripts/signature.sh and skills/orchestrate-issue/scripts/signature.sh: shared files differ"
 
 # ---------------------------------------------------------------------------
 t "orchestrate-issue's signature script is missing"
@@ -324,7 +324,7 @@ make_skill
 add_shared_skills
 echo 'echo changed' >>"$WORK/skills/collect-observations/scripts/signature.sh"
 run_validate
-assert_fails_with "skills/issue-to-pr/scripts/signature.sh and skills/collect-observations/scripts/signature.sh: shared files differ"
+assert_fails_with "skills/author-pr/scripts/signature.sh and skills/collect-observations/scripts/signature.sh: shared files differ"
 
 # ---------------------------------------------------------------------------
 t "reports every problem when there are several"

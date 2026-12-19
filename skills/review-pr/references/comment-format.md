@@ -9,7 +9,7 @@ Read this before posting (step 3 in SKILL.md). Post the inline comments and the 
 - Use `COMMENT`: when the author and the reviewer are the same account, Approve and Request changes are not available. With different accounts, Approve is posted later (step 5).
 - Put each finding as an inline comment on its line. A finding not tied to a line (a contradiction with the PR description, the layout of a whole file) goes on the most related changed line or as a file-level comment, so it becomes a thread that can be resolved; plain PR comments cannot.
 - A `suggestion` block is fine for a short, clear fix. It is a proposal the author can accept; this skill still does not change the code.
-- **End every comment this skill posts** (inline, summary, replies) with the signature and then `<!-- pr-review -->`. The author may be the same account, so the marker is how both sides tell comments apart, and the signature tells this reviewer from another agent's `pr-review`; treat comments without the marker as the author's (or another reviewer's).
+- **End every comment this skill posts** (inline, summary, replies) with the signature and then `<!-- pr-review -->`. The author may be the same account, so the marker is how both sides tell comments apart, and the signature tells this reviewer from another agent's `review-pr`; treat comments without the marker as the author's (or another reviewer's).
 - **Always post a review, even with no findings**, with the completion marker `<!-- review-complete -->` before `<!-- pr-review -->` (see "Review with no findings"). Never put the completion marker on a review with findings or questions.
 
 ## Inline comment
@@ -73,7 +73,7 @@ No findings. (A short impression.)
 <!-- pr-review -->
 ```
 
-When the author and the reviewer are the same account, `issue-to-pr` takes this marker on a review pinned to the current head as "review finished, nothing to fix", because with no threads there is nothing to resolve. Never put it on a review with findings or questions.
+When the author and the reviewer are the same account, `author-pr` takes this marker on a review pinned to the current head as "review finished, nothing to fix", because with no threads there is nothing to resolve. Never put it on a review with findings or questions.
 
 ## Replies and records
 

@@ -1,13 +1,15 @@
-# Review protocol: issue-to-pr and pr-review
+# Review protocol: author-pr and review-pr
 
-The contract between the author skill (`issue-to-pr`) and the reviewer skill (`pr-review`). Both skills ship an identical copy of this file as `references/review-protocol.md`; change both copies in the same PR, because each side relies on what the other posts.
+The contract between the author skill (`author-pr`) and the reviewer skill (`review-pr`). Both skills ship an identical copy of this file as `references/review-protocol.md`; change both copies in the same PR, because each side relies on what the other posts.
 
 ## Roles
 
-- **Author** (`issue-to-pr`): implements, pushes, and replies. Never merges, approves, resolves threads, or closes the PR or issue.
-- **Reviewer** (`pr-review`): posts findings, checks the fixes, resolves its own threads, and decides whether the PR can be merged. Never changes the code.
+- **Author** (`author-pr`): implements, pushes, and replies. Never merges, approves, resolves threads, or closes the PR or issue.
+- **Reviewer** (`review-pr`): posts findings, checks the fixes, resolves its own threads, and decides whether the PR can be merged. Never changes the code.
 
 ## Markers
+
+Keep the original marker strings across skill renames so both sides can recognize comments on existing PRs.
 
 The author and the reviewer are often the same GitHub account, so login names cannot tell their comments apart. Each side appends a marker at the end of every comment it posts, right after the signature ("Signature" below).
 
@@ -18,12 +20,12 @@ The author and the reviewer are often the same GitHub account, so login names ca
 | `<!-- review-complete -->` | Reviewer, placed before `<!-- pr-review -->`, only on a review with no findings and no questions | Review finished, nothing to fix |
 
 - The author treats every comment without `<!-- issue-to-pr -->` as the reviewer's (or someone else's), including the second and later comments in a thread: it is a new or repeated finding.
-- The reviewer treats every comment without `<!-- pr-review -->` as the author's (or another reviewer's). The marker alone does not make a thread its own: every agent's `pr-review` posts the same marker, so it also compares the signature ("Thread ownership" below).
+- The reviewer treats every comment without `<!-- pr-review -->` as the author's (or another reviewer's). The marker alone does not make a thread its own: every agent's `review-pr` posts the same marker, so it also compares the signature ("Thread ownership" below).
 - The markers stay byte-for-byte as above and on lines of their own: `pr_status.sh` matches them as substrings, so attributes inside a marker would break the match.
 
 ## Signature
 
-Every comment either side posts, and the PR description `issue-to-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code`, `codex` or `chatgpt`), and `MODEL_ID` and `EFFORT` with the values your own instructions state; leave out an option whose value they do not state:
+Every comment either side posts, and the PR description `author-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code`, `codex` or `chatgpt`), and `MODEL_ID` and `EFFORT` with the values your own instructions state; leave out an option whose value they do not state:
 
 ```bash
 scripts/signature.sh --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
@@ -73,7 +75,7 @@ The author replies to every reviewer comment in its thread, because a silent fix
 - **Declined**: a concrete reason the reviewer can accept or argue with (e.g. "to match the existing behavior of X", "the issue requires Y").
 - **Question**: the answer.
 
-`issue-to-pr` does not defer findings to issues. Another author may, where the table allows it, by replying with the URL of an issue the author created; the reviewer never creates it.
+`author-pr` does not defer findings to issues. Another author may, where the table allows it, by replying with the URL of an issue the author created; the reviewer never creates it.
 
 The reviewer then, on a thread it owns ("Thread ownership" below):
 

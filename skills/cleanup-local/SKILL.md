@@ -1,6 +1,6 @@
 ---
 name: cleanup-local
-description: Clean up after GitHub PRs merge by pruning remote-tracking refs, removing merged worktrees and branches and stale agent fetch refs, and optionally fast-forwarding the main checkout. Use pr-review for merging.
+description: Clean up after GitHub PRs merge by pruning remote-tracking refs, removing merged worktrees and branches and stale agent fetch refs, and optionally fast-forwarding the main checkout. Use review-pr for merging.
 ---
 
 # cleanup-local
