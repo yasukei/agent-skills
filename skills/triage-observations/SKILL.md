@@ -11,7 +11,7 @@ Decide and record selected open observations automatically.
 
 - A log issue as `#<n>`, `OWNER/REPO#<n>` or a GitHub issue URL. A bare issue number uses the current repository.
 - Optionally, item IDs such as `#40-1 #41-2` to limit the run. Report requested IDs that are absent or already decided.
-- `--dry-run`: read only. Never write to GitHub, including repairs, parent links or closure. Keep all output within the preview limits, even on early exits.
+- `--dry-run`: read only. Never write to GitHub, including repairs, parent links or closure. Read the preview limits in `references/formats.md` before starting. Apply them even on early exits.
 
 ## Rules
 
@@ -21,15 +21,60 @@ Decide and record selected open observations automatically.
 - Link each issue and fold comment to its log items and include their retry marker. Never edit a fold target's body or comment on, edit or react to the source PRs.
 - Follow the target repository's language for issue and comment prose, else the user's language. Use the user's language in chat. Preserve IDs, SHAs, URLs and marker syntax.
 
-## Workflow
+## 1. Select open rows
 
-1. **Read.** Resolve the log host, repository and number and run `scripts/read-log.py OWNER/REPO ISSUE --hostname HOST`. See `references/github-commands.md` for GitHub reads and writes, including REST alternatives. Work from rows with status `open` and the items in their linked log comments. Stop if the log cannot be read. If no selected rows are open, report and stop for an item filter or a closed log. For an unfiltered open log with all rows decided, skip decisions and posting. Read the preview limits in `references/formats.md` for dry runs. Go straight to the closure check (step 4 for a preview, step 6 otherwise), even for manually decided rows.
-2. **Decide.** Read `references/decisions.md`. For each item, inspect the cited code at its recorded SHA, look up its Related field, and search open and closed issues in the log repository. Check for earlier posts with the retry marker before drafting. Choose one of new issue, fold into an open issue, drop, or keep open, with a one-line reason. Group items only when one issue can cover all their acceptance criteria.
-3. **Plan and self-check.** Read `references/formats.md` for previews and posts and `references/issue-format.md` before drafting an issue. Keep drafts internal. Verify that:
-   - Each selected open item has one decision and a valid Status value. Leave uncertain items `open` with a reason in the report.
-   - Each new issue has verifiable acceptance criteria and duplicates neither an existing issue nor another draft.
-   - To close the log or predict closure in a preview, require an open log with a nonempty table, all rows decided (including unselected rows) and no `missing_rows`. Missing rows mean copied observations still need triage. Report them for `collect-observations` to repair. `moved to <next log>` counts as decided.
-4. **Preview only with `--dry-run`.** Summarize counts by decision, highlight dropped and unresolved items with brief reasons and say whether the log would close. Apply the same closure checks to the projected statuses using the full read from step 1. Show no drafts. Follow the size limits in `references/formats.md`. Stop without posting or asking for approval.
-5. **Execute.** Recheck that rows are still open and posts still match the items and targets. Apply the retry checks in `references/github-commands.md`. File dependencies first and link parent issues as described in the issue format. Use actual issue numbers from successful or recovered posts. Read the log body again immediately before writing and change only selected Status cells whose rows are still open and match the plan. Report rows that changed. Skip the body update if nothing needs changing.
-6. **Close when complete.** After verifying issues, fold comments and Status updates, reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Repeat the checks in step 3 on this fresh full read. If the read or any check fails, skip closure and report why. Otherwise close only this log as completed unless the user requested it stay open.
-7. **Report.** Give the log URL, decisions, brief reasons and resulting statuses by item ID, the new or reused issue and comment URLs, and any failures or rows still open. Highlight dropped and unresolved items. Say whether the log was closed, kept open at the user's request, or left open for another reason. On failure, stop and say which effects were verified and which remain uncertain. If an attempted closure leaves the log open or its state remains uncertain, tell the user that any further action to close it is theirs. A retry uses the markers to recover posts before deciding for rows that are still open.
+Resolve the log host, repository and number. Use `references/github-commands.md` for GitHub reads and writes, including REST alternatives. Run `scripts/read-log.py OWNER/REPO ISSUE --hostname HOST` for the full log. Stop if the read fails.
+
+Apply any ID filter to rows with status `open`. Keep the full result for preview. Execution requires a fresh read before closure.
+
+| Selection | Next step |
+|---|---|
+| At least one selected row is open | Plan from the items in those rows' linked log comments. |
+| No selected rows open and either a filter was supplied or the log is closed | Report and stop. |
+| None open, unfiltered open log | Skip planning, posting and Status updates, even for manual decisions. Go to preview (3) or closure (6). |
+
+## 2. Recover posts and plan
+
+Read `references/decisions.md` and the post formats in `references/formats.md`. Keep drafts internal. Make no writes while planning.
+
+Keep the IDs in `missing_rows` from step 1 for the report. Even if execution fails before the closure check, flag those IDs for `collect-observations` to repair because they have no rows to appear in the open-row report.
+
+1. For each selected open item, inspect the cited code at its recorded SHA, check Related and search open and closed issues in the log repository.
+2. Before drafting, check retry markers as in `references/github-commands.md`. Reuse verified posts by item ID even if grouping changed. Recheck uncovered items for duplicates. Check recovered parent links without repairing them yet.
+3. Give each item one decision, a valid Status and a one-line reason. Choose among a new issue, a fold into an open issue, drop and keep open. Leave uncertain or conflicting items `open` and explain why in the report.
+4. Read `references/issue-format.md` before drafting an issue. Group items only if one issue can cover all their acceptance criteria. Check that each draft has testable acceptance criteria and duplicates neither an existing issue nor another draft.
+
+## 3. Preview and stop with `--dry-run`
+
+Apply the closure checks in step 6 to projected statuses using the full read from step 1. Say whether the log would close.
+
+Follow `references/formats.md` (at most ten short lines and three examples). Count decisions and highlight dropped and unresolved items with brief reasons. Show no drafts. Stop without writing or asking for approval.
+
+## 4. Publish and link
+
+- Recheck that rows are still open and posts still match the items and targets. Refresh retry markers before posting or retrying, including after a failed or uncertain POST. If the lookup fails, stop and report the uncertainty.
+- Publish new issues and fold comments, filing dependencies first. Use actual issue numbers from verified new or recovered posts. Link parents and restore missing links before recording statuses, following the issue format and the retry checks in `references/github-commands.md`.
+
+## 5. Update Status cells
+
+1. Immediately before writing, reread the log body. Match selected rows by ID and comment link. Preserve and report missing or changed rows. Start from a fresh read after a delay or concurrent edit.
+2. Change only Status cells of still-open rows matching the plan. Require a verified post for issue and fold statuses. Check the diff and skip the update if nothing changed.
+3. Verify the resulting statuses. If the update fails, leave posts in place so a retry can recover them by marker.
+
+## 6. Check the entire log for closure
+
+For execution, verify issues, fold comments and Status updates, then reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Decide whether to close using only this fresh read. Never use `--rows-only` because it skips comments.
+
+Predict or perform closure only when all three conditions hold.
+
+- The log is open and its table is nonempty.
+- Every row is decided, including unselected rows. `moved to <next log>` counts as decided.
+- `missing_rows` is empty. Report missing rows for `collect-observations` to repair because copied items still need triage.
+
+If the read or any check fails, skip closure and report why. If all checks pass during execution, close only this log as completed unless the user requested it stay open. Verify the outcome.
+
+## 7. Report execution results
+
+- Give the log URL and each item's ID, decision, brief reason, resulting status and new or reused issue and comment URLs. Highlight dropped and unresolved items. Report failures and rows still open.
+- Say whether the log was closed, kept open at the user's request or left open for another reason. If attempted closure leaves it open or uncertain, tell the user any further action to close it is theirs.
+- On failure, stop and distinguish verified effects from uncertain ones. On retry, recover posts before deciding for still-open rows.
