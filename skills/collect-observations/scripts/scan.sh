@@ -5,8 +5,9 @@
 # A PR's observations comment is the comment orchestrate-issue posts with <!-- orchestrate-issue:observations -->.
 # Candidate logs are the issues in the same repository that the PR's timeline lists as cross-references
 # (GitHub adds one when a log comment mentions the PR), plus the --log issue. A candidate counts as a log
-# only if its body has <!-- collect-observations:log -->, and a comment counts as collected only if a
-# comment of that log has <!-- collect-observations:source pr=<PR> comment=<comment id> -->.
+# only if its last line is <!-- collect-observations:log --> after trimming trailing whitespace.
+# A source is collected only when a log
+# comment has <!-- collect-observations:source pr=<PR> comment=<comment id> -->.
 # A cross-reference alone is not enough: any issue that mentions the PR creates one.
 #
 # Prints one JSON line per PR, in the order given:
@@ -60,7 +61,7 @@ done
 [ "${#prs[@]}" -gt 0 ] || usage
 
 OBS_MARKER='<!-- orchestrate-issue:observations -->'
-LOG_MARKER='<!-- collect-observations:log -->'
+LOG_RE='(^|\n)<!-- collect-observations:log -->\s*\z'
 SOURCE_RE='<!-- collect-observations:source pr=([0-9]+) comment=([0-9]+) -->'
 
 work="$(mktemp -d)"
@@ -82,7 +83,7 @@ load_log() {
   local n="$1" file="$work/log_$1.json"
   [ -f "$file" ] && return
   get "repos/$repo/issues/$n" "$work/issue"
-  if jq -e --arg m "$LOG_MARKER" '.pull_request == null and (.body // "" | contains($m))' \
+  if jq -e --arg re "$LOG_RE" '.pull_request == null and (.body // "" | test($re))' \
     "$work/issue" >/dev/null; then
     list "repos/$repo/issues/$n/comments?per_page=100" "$work/log_comments"
     jq -c --argjson n "$n" --arg re "$SOURCE_RE" '{number: $n, log: true, sources: [

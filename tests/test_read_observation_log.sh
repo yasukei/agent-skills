@@ -20,7 +20,7 @@ SECOND="$LOG_URL#issuecomment-102"
 MARKER='<!-- collect-observations:log -->'
 
 write_issue() {
-  jq -Rs --arg url "$LOG_URL" '{number: 50, html_url: $url, body: .}' >"$ISSUE"
+  jq -Rs --arg url "$LOG_URL" '{number: 50, state: "open", html_url: $url, body: .}' >"$ISSUE"
 }
 
 comment() {
@@ -145,6 +145,8 @@ assert_eq '["A と B の場合に失敗する。","範囲外。","なし","実�
 assert_eq '[true,true,true,true,true,true]' "$(field '[.rows[] | .item != null]')" "fields for decided rows too"
 assert_contains "$(cat "$FAKE_GH_LOG")" 'api --paginate repos/o/r/issues/50/comments?per_page=100' "requests every page"
 
+assert_eq '["open",[]]' "$(field '[.state,.missing_rows]')" "complete table and issue state"
+
 t "rows-only mode reads the whole status table in a single request"
 read_log o/r 50 --rows-only
 assert_eq 0 "$RC" "exit status ($ERR)"
@@ -152,6 +154,17 @@ assert_eq '["#40-1","#40-2","#41-1","#41-2","#41-3","#41-4"]' "$(field '[.rows[]
 assert_eq '["#40-1","#41-1"]' "$(field '[.rows[] | select(.status == "open") | .id]')" "open rows"
 assert_eq '"moved to [next log](https://github.com/o/r/issues/51)"' "$(field '.rows[-1].status')" "moved status"
 assert_eq 'api repos/o/r/issues/50 --hostname github.com' "$(cat "$FAKE_GH_LOG")" "only reads the issue"
+
+assert_eq false "$(field 'has("missing_rows")')" "no claim about completeness without comments"
+
+t "decided rows cannot hide missing items in linked and unlinked comments"
+{
+  table
+  printf '| [#40-1](%s) | Done | issue #70 |\n\n%s\n' "$FIRST" "$MARKER"
+} | write_issue
+read_log o/r 50
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq '["#40-2","#41-1","#41-2","#41-3","#41-4"]' "$(field '.missing_rows')" "all missing IDs across pages"
 
 t "an item found only in another comment is still missing from its linked comment"
 {
@@ -172,12 +185,22 @@ assert_contains "$ERR" 'repos/o/r/issues/50/comments' "failed resource"
 assert_contains "$ERR" 'HTTP 503' "API error"
 rm "$COMMENTS.err"
 
-t "a marked issue with no rows needs no comments"
+t "an empty table can still have copied items"
 { table; printf '\n%s\n' "$MARKER"; } | write_issue
 read_log o/r 50
 assert_eq 0 "$RC" "exit status ($ERR)"
 assert_eq '[]' "$(field '.rows')" "empty table"
-assert_eq 'api repos/o/r/issues/50 --hostname github.com' "$(cat "$FAKE_GH_LOG")" "only reads the issue"
+assert_eq 6 "$(field '.missing_rows | length')" "no row has been written yet"
+
+t "unmarked comments and sources with no observations require no rows"
+jq -cn --argjson first "$first" --argjson second "$second" '[
+  ($first | .body |= split("<!--")[0]),
+  ($second | .body = "No observations.\n<!-- collect-observations:source pr=41 comment=202 -->")
+]' >"$COMMENTS"
+read_log o/r 50
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq '[]' "$(field '.missing_rows')" "no source-marked items"
+printf '[%s]\n[%s]\n' "$first" "$second" >"$COMMENTS"
 
 t "the resolved host is sent with issue and comments calls"
 {

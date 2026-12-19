@@ -44,7 +44,7 @@ gh api "repos/${repo:?}/pulls/${pr:?}" | jq --arg repo "${repo:?}" --arg issue "
    closes_issue: (.body // "" | test("(?i)\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+(" + $repo + ")?#" + $issue + "\\b"))}'
 ```
 
-The fallback cannot see a PR linked only in the Development sidebar. An issue with no PR found goes into the plan as "no merged PR found", with the merged candidates that only mention it, so the user can add one by number. Say in the plan that the fallback was used.
+The fallback cannot see a PR linked only in the Development sidebar. An issue with no PR found goes into the report as "no merged PR found", with the merged candidates that only mention it, so the user can add one by number. Say in the report that the fallback was used.
 
 ### Sub-issues
 
@@ -53,7 +53,7 @@ gh api --paginate "repos/${repo:?}/issues/${issue:?}/sub_issues?per_page=100" \
   --jq '.[] | {number, title, state, repo: (.repository_url | sub("^https://api.github.com/repos/"; ""))}'
 ```
 
-A sub-issue can be in another repository, and its number means nothing in `repo`. Keep only sub-issues whose `repo` equals `repo` (in lowercase), and list the others in the plan as skipped: they need a log in their own repository. Repeat for each kept sub-issue, so sub-issues of sub-issues are included. Keep a set of the numbers you visited, so a loop cannot repeat.
+A sub-issue can be in another repository, and its number means nothing in `repo`. Keep only sub-issues whose `repo` equals `repo` (in lowercase), and list the others in the report as skipped: they need a log in their own repository. Repeat for each kept sub-issue, so sub-issues of sub-issues are included. Keep a set of the numbers you visited, so a loop cannot repeat.
 
 ### Milestone
 
@@ -77,15 +77,15 @@ Take the PRs as they are, and resolve each issue to its merged PRs as above. Rem
 
 ## Existing logs
 
-List marked log issues in both states. Match the scope using the milestone, parent or scope named in the log. Without `--log`, offer matching open logs as append targets. Name matching closed logs in the plan as predecessors of a new log.
+List marked log issues in both states. Before automatic selection, require the marker alone on the final line after trimming trailing whitespace. Inline examples and quoted markers can occur in ordinary issues. Match the scope using the milestone, parent or scope named in the log. An explicit `--log` takes precedence. Otherwise append to the only open marked log for that scope so repeated runs stay together. Create a log only if none match and there is new work. If several match, ask which to use before writing. In a dry run report the ambiguity without asking or choosing. Pass the chosen issue to `scan.sh --log` even if selected after the initial scan, so missing cross-references cannot hide collected items. Name matching closed logs as predecessors of a new log.
 
 ```bash
 gh api --paginate "repos/${repo:?}/issues?state=all&per_page=100" | jq -s '
-  [.[][] | select(.pull_request == null and (.body // "" | contains("<!-- collect-observations:log -->")))
+  [.[][] | select(.pull_request == null and (.body // "" | test("(^|\\n)<!-- collect-observations:log -->\\s*\\z")))
    | {number, title, html_url, state, milestone: .milestone.number}]'
 ```
 
-Read the body of a candidate if its title and milestone do not establish the scope. Read the explicit `--log` issue directly, since a log written by hand may lack the marker.
+Read the body of a candidate if its title and milestone do not establish the scope. Read the explicit `--log` issue directly, since a log written by hand may lack the marker. If unmarked, confirm the issue number and title before the first write unless the title clearly identifies an observations log or the body contains the Item / Summary / Status table. Only flag the ambiguity in a preview.
 
 ## Reading the log
 
@@ -104,7 +104,7 @@ gh api "repos/${repo:?}/issues/comments/${comment_id:?}" --jq .body
 
 Repairs belong to the log that holds the copied comments. If a repair would write to a closed log, ask the user whether to reopen that log or leave the repair pending. Choosing a new log for new observations leaves the closed log and its repairs as they are, unless reopening it for repairs was also approved.
 
-Before appending or repairing, check the destination's current state. If it closed since approval, ask before writing or reopening. Reopen only the issue and work approved in the plan:
+Before appending or repairing, check the destination's current state. If it has closed since the scan, ask before writing or reopening. Reopen only the specific log the user agreed to reopen, for the agreed work:
 
 ```bash
 gh api "repos/${repo:?}/issues/${log:?}" -X PATCH -f state=open --jq '{html_url, state}'

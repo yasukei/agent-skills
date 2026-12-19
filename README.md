@@ -12,8 +12,10 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly in Claude Code or Codex. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code, `review-pr`) until each PR is ready to merge. Choose `--reviewers claude` (default), `codex` or `both` for parallel reviews. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |
 | [cleanup-local](skills/cleanup-local/SKILL.md) | Prune remote-tracking refs, remove merged worktrees and branches, and delete stale agent fetch refs. Use `--keep-worktrees` to preserve worktrees and `--pull` to fast-forward the main checkout. |
 | [collect-observations](skills/collect-observations/SKILL.md) | Collect the observations comments `orchestrate-issue` posted on merged PRs (given by PR or issue numbers, sub-issues or a milestone) into one log issue with a status table, creating the log or appending to one and skipping PRs already collected |
-| [triage-observations](skills/triage-observations/SKILL.md) | Recommend decisions for open observations in a log, then file approved issues, comment on existing issues and update the approved statuses |
+| [triage-observations](skills/triage-observations/SKILL.md) | Decide open observations, file issues or comment on existing ones, update the log and close it when all copied items have decisions |
 | [setup-dev-env](skills/setup-dev-env/SKILL.md) | Set up a freshly cloned repository (sbx sandbox, host PC or cloud): pinned runtime versions, devtools, frozen dependency install and a run of the existing tests, ending with a summary of what was set up |
+
+`collect-observations` and `triage-observations` write to GitHub by default. Add `--dry-run` for a short, read-only summary. Run again without the flag to apply changes based on the latest GitHub state.
 
 To open a PR without an issue, try `author-pr Fix the typo in the README` or `author-pr Open a PR for my current changes`. If the current branch already has an open PR, direct implementation requests update it by default. Ask for a separate PR to start fresh.
 
