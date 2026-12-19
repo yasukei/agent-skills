@@ -78,7 +78,7 @@ When appending or repairing, preserve the original signature and leave unsigned 
 
 - The status table: add the new rows after the existing ones. Do not change, reorder or delete existing rows; their statuses are decisions people made.
 - The **PRs with no observations** line: add the new PRs (add the line after the status values line if it is missing). See "PRs with no observations" below for which PRs go there.
-- The log marker: add `<!-- collect-observations:log -->` as the last line if the body does not have it (a log written before this skill). Mention the addition in the preview or report.
+- The log marker: add `<!-- collect-observations:log -->` as the last line if the body does not have it (a log written before this skill). Apply the destination checks in "Existing logs" before writing. Mention the addition in the preview or report.
 
 ## Status rows
 

@@ -12,7 +12,7 @@ Commands, with REST forms that work where GraphQL returns HTTP 403, are in `refe
 ## Arguments
 
 - Targets, one or more of: PR numbers, issue numbers (their merged PRs), sub-issues of an issue, a milestone. Optionally `OWNER/REPO`; else the current repository.
-- `--log <issue>`: select a log to append to. Without it, create a new log.
+- `--log <issue>`: select a log to append to. Otherwise reuse the sole matching open marked log, create one if none match, or ask which of several to use.
 - `--dry-run`: read only. Never write to GitHub or ask for approval in this mode.
 
 ## Rules
@@ -22,11 +22,12 @@ Commands, with REST forms that work where GraphQL returns HTTP 403, are in `refe
 - Every new status row is `open`. Never decide an item or change an existing row: decisions belong to `triage-observations`.
 - The log lives in the same repository as the PRs, because `#<PR>` references and item IDs only mean something there. Targets in several repositories need one log each.
 - Write by default. Ask before reopening a closed log because it may represent completed work.
+- If `--log` lacks the marker and neither its title nor an Item / Summary / Status table identifies a log, confirm before any write to avoid editing an unrelated issue. In dry runs only flag ambiguities.
 
 ## Workflow
 
 1. **Resolve the targets to PRs** ("Resolving the targets" in `references/github-commands.md`). Track PR numbers and issues without a merged PR.
-2. **Scan.** Run `scripts/scan.sh` with the PRs (and `--log`, if given). It reports each PR's `status`:
+2. **Scan.** Check "Existing logs" in `references/github-commands.md`. Run `scripts/scan.sh` with the PRs and pass the selected destination as `--log` if known. It reports each PR's `status`:
 
    | `status` | Meaning | Next |
    |---|---|---|
@@ -38,9 +39,7 @@ Commands, with REST forms that work where GraphQL returns HTTP 403, are in `refe
 
    A PR in `unmarked_mentions` is mentioned by an issue without the log marker. Most are ordinary issues; one that looks like a log (e.g. its title says "observations log") was written by hand or before this skill, and may already hold the PR's items. If it may duplicate the collection, clarify the destination before posting. In dry runs flag the risk only.
 
-   Check the state of the `--log` issue. Also look for existing logs for the scope ("Existing logs").
-
-   Then check for leftovers of an earlier run: in the `--log` issue and in every log `scan.sh` names under `collected`, compare the marked comments with the body ("Leftovers" in `references/log-format.md`). A run that posted comments but failed to update the body leaves its PRs `collected` with no rows, and only this check finds them.
+   Then check for leftovers of an earlier run: in the selected log and in every log `scan.sh` names under `collected`, compare the marked comments with the body ("Leftovers" in `references/log-format.md`). A run that posted comments but failed to update the body leaves its PRs `collected` with no rows, and only this check finds them.
 3. **Plan internally.** Choose the new log's title, labels, milestone and parent, or check whether the append target needs a log marker. Count items per PR and group repairs by the log holding each leftover, even outside the append target. With only repairs, skip creation and posting. With no work, report skips (counts only in dry runs) and stop.
    - With `--dry-run`, summarize in at most ten short lines and stop. Include the destination, PR and item counts, skips by status, repairs and any ambiguity. Group large sets and show at most three examples. Omit drafts and copied items.
    - Otherwise proceed directly. If new observations target a closed log, ask whether to reopen it or create a new log for new observations. Handle closed-log repairs separately ("Reopening a log").
@@ -58,7 +57,7 @@ If a post fails, stop and report what was posted, with the error. A later run pi
 
 ## Final report
 
-- The log URL, and whether it was created, reopened or appended to.
+- The log URL, why it was selected and whether it was created, reopened or appended to.
 - Each log comment's URL and the PRs and number of items in it.
 - The skipped PRs by status, issues with no merged PR, existing logs for the scope, repairs by log, and anything that failed, with the error.
 - A reminder that every new row is `open`, ready for triage.

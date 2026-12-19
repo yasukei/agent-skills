@@ -77,7 +77,7 @@ Take the PRs as they are, and resolve each issue to its merged PRs as above. Rem
 
 ## Existing logs
 
-List marked log issues in both states. Match the scope using the milestone, parent or scope named in the log. Without `--log`, create a new log and mention matching open logs in the report. Name matching closed logs as predecessors of a new log.
+List marked log issues in both states. Match the scope using the milestone, parent or scope named in the log. An explicit `--log` takes precedence. Otherwise append to the only open marked log for that scope so repeated runs stay together. Create a log only if none match and there is new work. If several match, ask which to use before writing. In a dry run report the ambiguity without asking or choosing. Pass the chosen issue to `scan.sh --log` even if selected after the initial scan, so missing cross-references cannot hide collected items. Name matching closed logs as predecessors of a new log.
 
 ```bash
 gh api --paginate "repos/${repo:?}/issues?state=all&per_page=100" | jq -s '
@@ -85,7 +85,7 @@ gh api --paginate "repos/${repo:?}/issues?state=all&per_page=100" | jq -s '
    | {number, title, html_url, state, milestone: .milestone.number}]'
 ```
 
-Read the body of a candidate if its title and milestone do not establish the scope. Read the explicit `--log` issue directly, since a log written by hand may lack the marker.
+Read the body of a candidate if its title and milestone do not establish the scope. Read the explicit `--log` issue directly, since a log written by hand may lack the marker. If unmarked, confirm the issue number and title before the first write unless the title clearly identifies an observations log or the body contains the Item / Summary / Status table. Only flag the ambiguity in a preview.
 
 ## Reading the log
 

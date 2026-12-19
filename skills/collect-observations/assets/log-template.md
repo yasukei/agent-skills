@@ -28,7 +28,7 @@ Status values: `open`, `issue #N`, `in #N` (folded into another issue), `dropped
 ## Acceptance criteria
 
 - Before closing (<when the log closes, e.g. at the end of the milestone>), every row must have a status other than `open`. Items still undecided can be marked `moved to` the next log with a link.
-- `triage-observations` closes this log as completed once every row is decided.
+- `triage-observations` closes this log as completed once every copied item has a row and every row is decided.
 
 ## Depends on
 
