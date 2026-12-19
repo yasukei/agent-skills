@@ -221,6 +221,7 @@ jq -n --argjson pr "$PR_JSON" --argjson checks "$CHECKS_JSON" \
     elif any(.[]; .bucket == "pending") then "pending"
     else "passing" end;
 
+  # Bots (Copilot, coverage reports, etc.) never Approve or signal completion, so they do not count as reviewers.
   def human: (.author.__typename // "User") != "Bot" and (.author.login // "" | endswith("[bot]") | not);
   def notMine: .body // "" | contains($marker) | not;
   def onHead: ($pr.headRefOid // "") != "" and .commit.oid == $pr.headRefOid;
