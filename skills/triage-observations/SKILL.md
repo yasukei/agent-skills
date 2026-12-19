@@ -37,6 +37,8 @@ Apply any ID filter to rows with status `open`. Keep the full result for preview
 
 Read `references/decisions.md` and the post formats in `references/formats.md`. Keep drafts internal. Make no writes while planning.
 
+Keep the IDs in `missing_rows` from step 1 for the report. Even if execution fails before the closure check, flag those IDs for `collect-observations` to repair because they have no rows to appear in the open-row report.
+
 1. For each selected open item, inspect the cited code at its recorded SHA, check Related and search open and closed issues in the log repository.
 2. Before drafting, check retry markers as in `references/github-commands.md`. Reuse verified posts by item ID even if grouping changed. Recheck uncovered items for duplicates. Check recovered parent links without repairing them yet.
 3. Give each item one decision, a valid Status and a one-line reason. Choose among a new issue, a fold into an open issue, drop and keep open. Leave uncertain or conflicting items `open` and explain why in the report.
@@ -61,7 +63,7 @@ Follow `references/formats.md` (at most ten short lines and three examples). Cou
 
 ## 6. Check the entire log for closure
 
-For execution, verify issues, fold comments and Status updates, then reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Never use `--rows-only` because it skips comments.
+For execution, verify issues, fold comments and Status updates, then reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Decide whether to close using only this fresh read. Never use `--rows-only` because it skips comments.
 
 Predict or perform closure only when all three conditions hold.
 
