@@ -6,7 +6,7 @@ Read this when opening the PR (step 4 in SKILL.md) and after pushing fixes for r
 
 - **Do not open it as a draft**; publish it directly.
 - Use the repository's PR template (e.g. `.github/pull_request_template.md`) if there is one; keep its headings as they are. Otherwise use `assets/pr-template.md` with its headings kept in English. Write the body following "Language" in SKILL.md.
-- Set "Related issue" to `Closes #<number>`.
+- For an issue, set "Related issue" to `Closes #<number>`. Without one, use the template's no-issue convention or write "None" in the PR language. Remove unused closing placeholders and omit optional issue sections when the template allows it. If the repository requires a real issue, explain and ask how to proceed.
 - Check only the testing boxes you actually did.
 - In "Review focus", honestly list the parts you are unsure about and the design decisions, so the reviewer spends time there.
 - For sections that do not apply (e.g. screenshots with no UI change), write "None" or delete them.

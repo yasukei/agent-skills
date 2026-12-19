@@ -30,6 +30,13 @@ In some environments, such as Claude Code on the web, the GitHub GraphQL API is 
 
 ## Before implementing
 
+Skip issue and PR reads when starting without either. Check for an existing PR against the intended base repository with the actual head owner and branch. Use REST to encode branch names and verify the head repository, including forks.
+
+```bash
+gh api --method GET "repos/${repo:?}/pulls" -f state=open -f head="${head_owner:?}:${branch:?}" --paginate \
+  --jq '.[] | {html_url, head_repo: .head.repo.full_name, head_ref: .head.ref}'
+```
+
 ```bash
 gh api repos/{owner}/{repo}/issues/<number> --jq 'if .pull_request then "pr" else "issue" end'   # is the target an issue or a PR?
 gh issue view <number> --comments                # read the issue and its comments

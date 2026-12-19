@@ -2,7 +2,7 @@
 <!-- What this PR does, in 1–3 lines -->
 
 ## Related issue
-Closes #
+<!-- Use the issue closing keyword and number, or None -->
 
 ## Changes
 -
