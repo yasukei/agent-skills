@@ -95,26 +95,15 @@ load_log() {
   fi
 }
 
-# The issues endpoint also returns PRs, and comments and body edits work on them too, so a PR given as
-# the log would be written to
-if [ -n "$log" ]; then
-  get "repos/$repo/issues/$log" "$work/issue"
-  if jq -e '.pull_request != null' "$work/issue" >/dev/null; then
-    fail "--log $log is a pull request, not an issue"
-  fi
-fi
-
-for pr in "${prs[@]}"; do
-  get "repos/$repo/pulls/$pr" "$work/pull"
-  list "repos/$repo/issues/$pr/comments?per_page=100" "$work/comments"
-  list "repos/$repo/issues/$pr/timeline?per_page=100" "$work/timeline"
-
+# Combine timeline references and --log, reusing cached lookups across PRs.
+load_candidates() {
+  local candidates n
+  local -a logs=()
   candidates="$(jq -r --arg api "https://api.github.com/repos/$repo" --arg log "$log" '
     ($api | ascii_downcase) as $api
     | [.[] | select(.event == "cross-referenced") | .source.issue // empty
      | select(.pull_request == null and (.repository_url // "" | ascii_downcase) == $api) | .number]
     + (if $log == "" then [] else [$log | tonumber] end) | unique | .[]' "$work/timeline")"
-  logs=()
   for n in $candidates; do
     load_log "$n"
     logs+=("$work/log_$n.json")
@@ -124,7 +113,10 @@ for pr in "${prs[@]}"; do
   else
     echo '[]' >"$work/logs"
   fi
+}
 
+report_pr() {
+  local pr="$1"
   jq -c --argjson pr "$pr" --arg m "$OBS_MARKER" --slurpfile logs "$work/logs" --slurpfile c "$work/comments" '
     ([$c[0][] | select(.body // "" | contains($m)) | {id, html_url}]) as $obs
     | ([$logs[0][] | .number as $log | .sources[] | select(.pr == $pr)
@@ -139,4 +131,22 @@ for pr in "${prs[@]}"; do
                 else "collected" end),
        observations: $obs, collected: $collected,
        unmarked_mentions: [$logs[0][] | select(.log | not) | .number]}' "$work/pull"
+}
+
+# The issues endpoint also returns PRs, and comments and body edits work on them too, so a PR given as
+# the log would be written to
+if [ -n "$log" ]; then
+  get "repos/$repo/issues/$log" "$work/issue"
+  if jq -e '.pull_request != null' "$work/issue" >/dev/null; then
+    fail "--log $log is a pull request, not an issue"
+  fi
+fi
+
+for pr in "${prs[@]}"; do
+  get "repos/$repo/pulls/$pr" "$work/pull"
+  list "repos/$repo/issues/$pr/comments?per_page=100" "$work/comments"
+  list "repos/$repo/issues/$pr/timeline?per_page=100" "$work/timeline"
+
+  load_candidates
+  report_pr "$pr"
 done
