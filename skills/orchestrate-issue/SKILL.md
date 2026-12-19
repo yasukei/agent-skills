@@ -1,6 +1,6 @@
 ---
 name: orchestrate-issue
-description: Resolve GitHub issues by orchestrating an implementer (author-pr) and a reviewer (review-pr) until each PR is ready to merge, or merged with --merge. Claude Code only; runs only when invoked explicitly. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
+description: Resolve GitHub issues by orchestrating an implementer (author-pr) and a reviewer (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
 disable-model-invocation: true
 ---
 
@@ -8,22 +8,15 @@ disable-model-invocation: true
 
 Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except the observations comment after a merge. That keeps each role's judgment separate. Also, a Claude Code subagent signs its comments with this session's ID, so your posts could be mistaken for the reviewer's.
 
-## Environment
-
-Claude Code only: the workflow needs subagents and background completion notifications. In any other agent (e.g. Codex), reply that `orchestrate-issue` is unsupported there and stop.
+Run only on explicit request. Stop and report any missing capability if you cannot launch and resume separate agents or wait for jobs to finish.
 
 ## Roles
 
-| Role | Default agent | Start with | Skill invocation |
-|---|---|---|---|
-| Implementer | Codex | `codex exec` (`references/codex.md`) | `$<author-pr> <issue> --worktree` |
-| Reviewer | Claude Code | Agent tool subagent with `effort: "high"` | `<review-pr> <PR> --worktree` |
-
-- Before starting an agent, read "Installed skill names" in `references/handoffs.md`. A wrong name does not fail loudly: the agent would work without the skill's procedure.
-- Replace a role's agent only when the user asks. A Claude Code implementer is a subagent; a Codex reviewer uses `codex exec` with `$<review-pr>`.
-- Start Codex with `codex exec`, not through the Codex plugin's companion. The companion runs `--write` tasks in `workspace-write`, which overrides the user's Codex configuration (as of 2026-11-09).
-- Do not set or change an agent's permissions, model or effort. Preparing them is the user's environment setup. The one exception is the reviewer's `effort: "high"` above.
-- Keep each role's handle: the Codex `thread_id` and the reviewer subagent's ID. Resume the same agent for fixes and re-checks (`codex exec resume`, SendMessage), so it keeps its context.
+- Default to Codex for implementation (`author-pr`) and Claude Code for review (`review-pr`). Change either only on request. Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
+- Always start Codex via `codex exec` (`references/codex.md`). The plugin companion overrides sandbox settings for writes.
+- In Claude Code, launch Claude Code agents with the Agent tool and resume via SendMessage. In Codex, use `claude -p` and `--resume` (`references/claude.md`).
+- Record each role's thread, subagent or session ID and resume that same agent for follow-ups to preserve context.
+- Respect the user's setup. Never change permissions, model or effort except to set high effort for a Claude Code reviewer (`effort: "high"` or `--effort high`).
 
 ## Arguments
 
@@ -36,7 +29,7 @@ Claude Code only: the workflow needs subagents and background completion notific
 
 - Pass `--worktree` to both skills without a path, unless the user gave one. The skills choose a suitable location for each agent. Record the absolute paths the agents report.
 - Do not use the Agent tool's `isolation: "worktree"`, because it would create a second worktree.
-- Run every agent, and every wait for CI, in the background, and wait for its completion notification. Do not poll: each check spends a turn.
+- Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
 - Merge only through the reviewer with `--merge`, never yourself.
 - Write handoffs, follow-ups and answers to agents in English, as "Language" in `references/handoffs.md` says. Talk to the user in the user's language.

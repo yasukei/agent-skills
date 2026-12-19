@@ -1,6 +1,6 @@
 # Running Codex
 
-Read before starting or resuming a Codex agent. Codex runs non-interactively with `codex exec`. Run it from the target repository's checkout with the Bash tool's background mode, and wait for the completion notification.
+Read before starting or resuming a Codex agent. Codex runs non-interactively with `codex exec`. Run it from the target repository's checkout in the background and wait for exit.
 
 ## Files
 
@@ -11,7 +11,7 @@ Keep each run's files in a scratch directory outside the repository, so they are
 - the final message (`-o`)
 - stderr
 
-Use a new set of file names for every run, so a resume cannot overwrite the first run's record. Write the prompt to its file with the Write tool, not with shell quoting. Handoffs contain apostrophes and `$agent-skills:...`, which break quoted strings or get expanded by the shell.
+Use a new set of file names for every run, so a resume cannot overwrite the first run's record. Write the prompt to its file with a file editor or a quoted heredoc. Handoffs contain apostrophes and `$agent-skills:...`, which break quoted strings or get expanded by the shell.
 
 ## First run
 
@@ -22,7 +22,7 @@ cd "${repo_checkout:?}" && codex exec --json -o "${last_message:?}" - \
 
 `-` reads the prompt from stdin, which is the prompt file. Do not leave stdin unredirected: on a stdin that is not a terminal, `codex exec` waits for more input.
 
-After the completion notification, read the thread ID from the first event:
+After exit, read the thread ID from the first event:
 
 ```bash
 head -1 "${events:?}" | jq -r 'select(.type == "thread.started") | .thread_id'

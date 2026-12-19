@@ -14,7 +14,9 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Installed skill names
 
-`<author-pr>` and `<review-pr>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code agent, use the name in your own skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
+`<author-pr>` and `<review-pr>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code subagent, use the name in your Claude Code skill list. For `claude -p`, check the target checkout and user `.claude/skills/<name>` directories for a standalone install, else use the plugin name. Do not infer Claude Code installations from the Codex skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
+
+Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
 
 ## Language
 
@@ -124,7 +126,7 @@ Also report each thing you noticed but did not raise as a finding: the head SHA 
 
 ## Reviewer: re-check
 
-Send it with SendMessage to the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
+Resume the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
 
 ```text
 The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree.
