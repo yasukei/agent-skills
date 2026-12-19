@@ -22,6 +22,16 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
 
+## Two reviewers
+
+For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. If only replies changed, say so instead of claiming a push.
+
+Append this to each first review and re-check before the closing lines:
+
+```text
+Review head <SHA> independently of the other reviewer (<agent>). Report the SHA actually checked, whether your own findings are clear, and all remaining merge blockers separately. If you need to ask about blocking threads, include their URLs and your own result with the question so I can coordinate with the other reviewer.
+```
+
 ## Language
 
 Write handoffs, follow-up messages and answers to agents in English, whatever language the user writes in. The templates are in English, and translating them can drift from the template or drop an item. Repository text is often English too, so an English handoff keeps the agent from reading in one language and writing in another.

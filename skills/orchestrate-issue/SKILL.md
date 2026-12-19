@@ -1,6 +1,6 @@
 ---
 name: orchestrate-issue
-description: Resolve GitHub issues by orchestrating an implementer (author-pr) and a reviewer (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
+description: Resolve GitHub issues by orchestrating an implementer (author-pr) and one or both reviewers (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
 disable-model-invocation: true
 ---
 
@@ -21,13 +21,14 @@ Run only on explicit request. Stop and report any missing capability if you cann
 ## Arguments
 
 - One or more issue numbers, optionally with `OWNER/REPO`.
+- `--reviewers claude|codex|both` (default `claude`). For `both`, read `references/dual-review.md` before handoffs. Run independent reviewers in parallel. Stop if either fails. Count the pair as one round. Require both to clear the same current head before reporting ready or requesting a merge. Only Claude Code gets the merge handoff to avoid competing merges.
 - `--merge`: when a PR is ready, ask the reviewer to merge it with `--merge`. Without it, stop at ready to merge. If the user approves a merge later, send it to the same reviewer as `--merge`.
 - `--no-delegate`: ask the user about type B design questions. By default, take the agent's recommendation (`references/decisions.md`).
 - `--keep-worktrees`: pass through to `cleanup-local`.
 
 ## Rules
 
-- Pass `--worktree` to both skills without a path, unless the user gave one. The skills choose a suitable location for each agent. Record the absolute paths the agents report.
+- Pass `--worktree` to both skills without a path, unless the user gave one or parallel reviewers need distinct paths to avoid a collision. Record the absolute paths the agents report.
 - Do not use the Agent tool's `isolation: "worktree"`, because it would create a second worktree.
 - Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
@@ -43,7 +44,7 @@ Read `references/handoffs.md` before writing handoffs. If the issue already has 
 2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports that the failure is unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
 4. **Fix and re-check.** If there are findings, resume the implementer with the review URL and the finding links. Wait for CI as in step 2, then resume the reviewer to re-check.
-5. **Round limit.** Count the first review and each re-check after a fix of review findings (step 4), including when the fix and a conflict resolution come from the same handoff. A re-check after only conflict resolutions and CI fixes (step 2) does not count. After the **3rd counted check**, follow the conflict procedure and run an uncounted re-check if a conflict is the sole blocker. Stop and ask the user if the latest result falls short of ready to merge, so two agents cannot loop forever. A CI failure the reviewer raises as a finding is part of that check.
+5. **Round limit.** Count the first review and each re-check after a fix of review findings (step 4), including when the fix and a conflict resolution come from the same handoff. A re-check after only conflict resolutions and CI fixes (step 2) does not count. After the **3rd counted check**, follow the conflict procedure and run an uncounted re-check if a conflict is the sole blocker. Stop and ask the user if the latest result falls short of ready to merge, so agents cannot loop forever. A CI failure the reviewer raises as a finding is part of that check.
 6. **Finish.** When the reviewer reports ready to merge, check for conflicts before the `--merge` handoff. Without `--merge`, stop and report. After confirming the merge, post observations (`references/observations.md`). Run `cleanup-local --pull` as scheduled in `references/cleanup.md`.
 
 Read `references/conflicts.md` when a check detects a conflict, before handing off review fixes or a merge, or when a conflict or changed merge state blocks the reviewer. Send the conflict to the implementer, wait for CI, and have the reviewer check the new head. If the implementer cannot resolve the conflict or asks about a large one, stop and ask the user.
