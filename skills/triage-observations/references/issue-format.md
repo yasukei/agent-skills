@@ -35,7 +35,7 @@ Use `assets/task-template.md` (Goal / Scope / Out of scope / Acceptance criteria
 - **Out of scope** states what is not included this time, to stop the scope from growing. If there really is nothing, write `- None` and keep the section, so it reads as "nothing" rather than "forgotten".
 - **Acceptance criteria** are checkable by a third party: not "X is implemented" but "tests for X exist and pass" or "CI runs X and it succeeds".
 - **Depends on** lists the issues that must be finished first as `- #<number>` (GitHub shows them with their titles). If none, `- None`.
-- For a task split from a parent issue, end with `Part of #<number>.`
+- For a task split from a parent issue, end the issue content with `Part of #<number>.` before the signature
 - Add `## Notes` after Acceptance criteria only when there is background material, reference links or open questions. Do not force it.
 
 ## 4. Bug template
@@ -60,3 +60,15 @@ Use the target repository for language lookups. See `references/github-commands.
 
 - If there is a parent issue, link it as a GitHub sub-issue as well as writing `Part of #N.` in the body (`sub_issue_id` is the child issue's `id`, not its number). If the API is unavailable, the line in the body is enough.
 - When splitting into several issues, create the ones others depend on first, so that Depends on contains real numbers.
+
+## Signature
+
+Sign each new issue body and any new comment once, including when using a repository template. Generate the signature before showing an exact draft for approval so the user sees what will be posted. Use this skill's absolute directory for `skill_dir` and a temporary file outside the repository for `SIG_FILE`.
+
+```bash
+"${skill_dir:?}/scripts/signature.sh" --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
+```
+
+Use your own agent (`claude-code`, `codex` or `chatgpt`). Pass model and effort only when stated in your instructions so the signature never relies on a guess. For Codex the script prefers each value from the current thread's latest `turn_context`, then its argument, then `unknown`.
+
+After the content, including any parent line, insert a blank line and the complete contents of `SIG_FILE`. Keep any retry marker on its own line immediately after the signature. Reuse the signed draft unchanged for publication and retries so the signature cannot be duplicated or change after approval.

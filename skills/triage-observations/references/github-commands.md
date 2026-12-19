@@ -47,7 +47,7 @@ For a recovered issue with a `Part of #N.` line, verify its parent relationship 
 
 ## Publish approved issues and comments
 
-Verify that each fold target is still an open issue in the log repository. Once a plan is approved, write its Markdown bodies to temporary files. Pass any approved metadata and use the returned issue number and URLs when updating the log and reporting.
+Verify that each fold target is still an open issue in the log repository. Once a plan is approved, use the exact approved Markdown files, including signatures and retry markers. Leave recovered posts untouched so their original attribution survives. Pass any approved metadata and use the returned issue number and URLs when updating the log and reporting.
 
 ```bash
 gh issue create -R "$host/$repo" --title "$title" --body-file "$issue_file"

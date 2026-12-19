@@ -34,7 +34,7 @@ The same calls work for the other locations in `references/issue-format.md` (`.g
 
 ## Creating the issue
 
-Write the body to a temporary file and pass it with `--body-file`, so shell quoting cannot break the body.
+Write the signed body ("Signature" in `references/issue-format.md`) to a temporary file and pass it with `--body-file`, so shell quoting cannot break the body.
 
 ```bash
 gh issue create --repo <owner>/<repo> \

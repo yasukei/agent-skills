@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print the signature that ends every comment author-pr, review-pr, orchestrate-issue and collect-observations post, right before their markers.
+# Print the signature for a new GitHub issue, PR, review or comment, before any trailing markers.
 #   signature.sh [--agent claude-code|codex|chatgpt] [--model MODEL] [--effort LEVEL]
 #
 # Output (format: "Signature" in references/review-protocol.md):

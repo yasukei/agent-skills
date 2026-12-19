@@ -36,4 +36,5 @@ Status values: `open`, `issue #N`, `in #N` (folded into another issue), `dropped
 
 Part of #<parent issue number>.
 
+<contents of SIG_FILE>
 <!-- collect-observations:log -->

@@ -15,7 +15,7 @@ Before writing the body, read `references/issue-format.md` for template preceden
 
 ## 2. Create the issue
 
-Write the body to a temporary file and pass it with `--body-file`, so shell quoting cannot break it (commands in `references/github-commands.md`).
+Include the signature from `scripts/signature.sh` in each new issue body ("Signature" in `references/issue-format.md`) so readers can identify its author. Write the signed body to a temporary file and pass it with `--body-file`, so shell quoting cannot break it (commands in `references/github-commands.md`).
 
 - If the user explicitly said "create it", create it. If asked only for a draft, or if you filled in much of the content by guessing, show the body and confirm before creating.
 - Apply the filing order and parent links from the issue format.
