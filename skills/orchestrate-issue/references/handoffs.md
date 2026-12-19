@@ -14,7 +14,11 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Installed skill names
 
-`<author-pr>` and `<review-pr>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code subagent, use the name in your Claude Code skill list. For `claude -p`, check the target checkout and user `.claude/skills/<name>` directories for a standalone install, else use the plugin name. Do not infer Claude Code installations from the Codex skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
+`<author-pr>` and `<review-pr>` stand for the installed skill names. Use plain `<name>` for a standalone skill and `agent-skills:<name>` for the plugin.
+
+- For a Claude Code subagent, use the name in your Claude Code skill list.
+- For `claude -p`, check `.claude/skills/<name>/SKILL.md` in the target checkout and then `~/.claude/skills/<name>/SKILL.md`. Use the plugin name if neither exists. The Codex skill list cannot tell you what Claude Code has installed.
+- For Codex, check `.agents/skills/<name>/SKILL.md` in the target checkout and then `~/.agents/skills/<name>/SKILL.md`. Use the plugin name if neither exists.
 
 Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
 
