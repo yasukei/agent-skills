@@ -73,7 +73,7 @@ assert_fails_with() {
 t "this repository's skills"
 run_validate "$ROOT/skills"
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "author-pr, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr" "validated skills"
+assert_contains "$OUT" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "valid skill"
@@ -87,7 +87,7 @@ t "validates the repository's skills/ when given no argument"
 RC=0
 (cd "$WORK" && "$SCRIPT") >"$WORK/out" 2>"$WORK/err" || RC=$?
 assert_eq 0 "$RC" "exit status"
-assert_contains "$(cat "$WORK/out")" "author-pr, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr" "validated skills"
+assert_contains "$(cat "$WORK/out")" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "name is quoted"
