@@ -91,4 +91,4 @@ Confirmed (fixed in abc1234).
 - **Fix confirmed**: say which commit fixed it, e.g. "Confirmed (fixed in abc1234).", then resolve the thread.
 - **Fix not sufficient, or not convinced**: give the concrete reason and leave the thread open.
 - **Approve** (different account only): record that every merge condition except branch protection is met and include the checked head SHA.
-- **Before merging** (`--merge` only): a short PR comment that all conditions are met, so the history can be followed later.
+- **Before merging**, follow "Merge authorization" in `merging.md`. For either `--merge` or an explicit merge request, post a short signed PR comment confirming that all conditions are met so readers can follow the history.

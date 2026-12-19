@@ -1,10 +1,14 @@
 # Deciding whether the PR can be merged, and merging
 
-Read this when deciding whether the PR can be merged (step 5 in SKILL.md), before posting an Approve, and before merging with `--merge`. Commands are in "Choosing the merge method" and "Merging" in `github-commands.md`.
+Read this when deciding whether the PR can be merged (step 5 in SKILL.md), before posting an Approve, and before merging. Commands are in "Choosing the merge method" and "Merging" in `github-commands.md`.
+
+## Merge authorization
+
+Only `--merge` or an explicit request to merge authorizes a merge. A readiness question gives no permission to merge. When in doubt, leave the PR open because merging is hard to undo.
 
 ## Merge conditions
 
-The PR can be merged when all of these hold:
+Check readiness on every pass, even without merge authorization. The PR is ready when all of these hold:
 
 1. Every finding thread this skill opened is resolved (deferred ones too, after checking the issue). That includes threads from another or unknown session ("Thread ownership" in `review-protocol.md`): while the user has not answered whether to resolve one, it stays open and the PR cannot be merged.
 2. No other reviewer's thread is unresolved and no Request changes remains. Another agent's `review-pr` thread (a different `agent` in the root comment's signature) is another reviewer's thread, even with the `<!-- pr-review -->` marker. If one remains, do not merge; ask the user.
@@ -21,13 +25,15 @@ When the PR author and the account running this skill differ, post an Approve re
 
 On the same account, the completion signal is a review pinned to the current head with all finding threads resolved, or a no-findings review with the completion marker when there are no threads. Post a fresh no-findings review with the marker when a re-check clears a new head.
 
-## Without `--merge`
+## Decide after checking readiness and approval
 
-Report whether the PR can be merged and list any unmet conditions.
+- If any condition is unmet, report all unmet conditions and end, even with merge authorization.
+- If ready without authorization, report "ready to merge" and stop. Leave the PR and branch intact.
+- If ready and authorized, proceed below.
 
 ## With `--merge`
 
-Merge only if every condition holds at this check. If any are unmet, report them and end.
+Use the same procedure for an explicit request to merge.
 
 1. Check which merge methods the repository allows.
 2. Infer the method used for existing merged PRs from the base branch history and use the same one.
