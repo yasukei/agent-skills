@@ -77,11 +77,11 @@ Take the PRs as they are, and resolve each issue to its merged PRs as above. Rem
 
 ## Existing logs
 
-List marked log issues in both states. Match the scope using the milestone, parent or scope named in the log. An explicit `--log` takes precedence. Otherwise append to the only open marked log for that scope so repeated runs stay together. Create a log only if none match and there is new work. If several match, ask which to use before writing. In a dry run report the ambiguity without asking or choosing. Pass the chosen issue to `scan.sh --log` even if selected after the initial scan, so missing cross-references cannot hide collected items. Name matching closed logs as predecessors of a new log.
+List marked log issues in both states. Before automatic selection, require the marker alone on the final line after trimming trailing whitespace. Inline examples and quoted markers can occur in ordinary issues. Match the scope using the milestone, parent or scope named in the log. An explicit `--log` takes precedence. Otherwise append to the only open marked log for that scope so repeated runs stay together. Create a log only if none match and there is new work. If several match, ask which to use before writing. In a dry run report the ambiguity without asking or choosing. Pass the chosen issue to `scan.sh --log` even if selected after the initial scan, so missing cross-references cannot hide collected items. Name matching closed logs as predecessors of a new log.
 
 ```bash
 gh api --paginate "repos/${repo:?}/issues?state=all&per_page=100" | jq -s '
-  [.[][] | select(.pull_request == null and (.body // "" | contains("<!-- collect-observations:log -->")))
+  [.[][] | select(.pull_request == null and (.body // "" | test("(^|\\n)<!-- collect-observations:log -->\\s*\\z")))
    | {number, title, html_url, state, milestone: .milestone.number}]'
 ```
 

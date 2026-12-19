@@ -111,6 +111,22 @@ assert_eq '"uncollected"' "$(field 1 .status)" "status"
 assert_eq '[51]' "$(field 1 .unmarked_mentions)" "unmarked mentions"
 
 # ---------------------------------------------------------------------------
+t "only a standalone final log marker identifies a log"
+reset
+pull 41 true
+write repos/o/r/issues/41/comments "[$(comment 222 "x$OBS")]"
+write repos/o/r/issues/41/timeline "[$(xref o/r 51 false), $(xref o/r 52 false), $(xref o/r 53 false)]"
+copied="[$(comment 901 "$(source_marker 41 222)")]"
+issue 51 "Example: $LOG" "$copied"
+issue 52 "$LOG"$'\nMore text' "$copied"
+issue 53 "> $LOG" "$copied"
+issue 54 $'Body\r\n'"$LOG"$' \t\r\n\n' "$copied"
+scan o/r --log 54 41
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq '[51,52,53]' "$(field 1 .unmarked_mentions)" "inline, nonfinal and quoted markers"
+assert_eq '[54]' "$(field 1 '[.collected[].log]')" "standalone marker with trailing whitespace"
+
+# ---------------------------------------------------------------------------
 t "a source marker for another PR or another comment does not count"
 reset
 pull 41 true
