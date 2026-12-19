@@ -120,9 +120,19 @@ gh api --paginate "repos/${repo:?}/labels?per_page=100" --jq '.[].name'
 gh api "repos/${repo:?}/issues/${n:?}" --jq .id
 ```
 
+## Signing new posts
+
+Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). For Codex, the script prefers the current thread's latest `turn_context` for model and effort, falling back per field to the arguments and then `unknown`. Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
+
+```bash
+"${skill_dir:?}/scripts/signature.sh" --agent claude-code --model MODEL_ID > SIG_FILE
+```
+
+Use `--agent codex` or `--agent chatgpt` when you are that agent. Use this file for the new log body and each new log comment.
+
 ## Creating the log
 
-Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` stay as they are. Use `-f` for strings and `-F` for numbers and files:
+Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` stay as they are. Replace the signature placeholder with the contents of `SIG_FILE` before the final log marker. Use `-f` for strings and `-F` for numbers and files:
 
 ```bash
 gh api "repos/${repo:?}/issues" -X POST -f title="TITLE" -F body=@BODY_FILE \
@@ -139,13 +149,7 @@ If linking fails, `Part of #<parent>.` in the body is enough; mention it in the 
 
 ## Posting a log comment
 
-Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). For Codex, the script prefers the current thread's latest `turn_context` for model and effort, falling back per field to the arguments and then `unknown`. Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
-
-```bash
-"${skill_dir:?}/scripts/signature.sh" --agent claude-code --model MODEL_ID > SIG_FILE
-```
-
-Use `--agent codex` or `--agent chatgpt` when you are that agent. Append a blank line, the signature and the source markers to the comment body, then post it:
+Append a blank line, the signature and the source markers to the comment body, then post it:
 
 ```bash
 { echo; cat SIG_FILE; cat MARKERS_FILE; } >> COMMENT_FILE

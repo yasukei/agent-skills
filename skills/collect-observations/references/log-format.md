@@ -70,11 +70,11 @@ A new log uses `assets/log-template.md`:
 - Replace `<scope>` and `<when the log closes>` with the scope the user gave (a milestone, a parent issue, a list of PRs).
 - Keep the section headings in English, like `create-issue`. The prose follows "Language" in SKILL.md.
 - Labels: an existing documentation label (e.g. `documentation`) if the repository has one. Do not create labels.
-- Milestone: the milestone, when the scope is one. Parent: the parent issue, when the scope is its sub-issues; end the body with `Part of #<parent>.` and drop that line otherwise.
+- Milestone: the milestone, when the scope is one. Parent: the parent issue, when the scope is its sub-issues; end the content before the signature with `Part of #<parent>.` and drop that line otherwise.
 - Leave out the **PRs with no observations** line when no copied source is a no-observations one.
-- The last line is `<!-- collect-observations:log -->`.
+- Replace `<contents of SIG_FILE>` with the generated signature after a blank line ("Signing new posts" in `github-commands.md`). The last line is `<!-- collect-observations:log -->`.
 
-When appending to an existing log, change only:
+When appending or repairing, preserve the original signature and leave unsigned bodies unsigned so the update cannot replace the creator's attribution. Change only these parts.
 
 - The status table: add the new rows after the existing ones. Do not change, reorder or delete existing rows; their statuses are decisions people made.
 - The **PRs with no observations** line: add the new PRs (add the line after the status values line if it is missing). See "PRs with no observations" below for which PRs go there.

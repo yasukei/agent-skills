@@ -16,6 +16,7 @@ Recommend a decision for each selected open observation and record only the deci
 
 - Post nothing before the user approves the plan. Issues and comments are public in public repositories and can notify people. The user may change any decision or approve only some items.
 - Write in the log's repository. Create the approved issues, add approved comments to existing issues, and update only the Status cells of approved log rows. Leave all other rows and the rest of the log intact. Close the log as completed only with the user's approval and only when every row is decided.
+- Sign each new issue and fold comment with `scripts/signature.sh` before its retry marker. Read "Signature" in `references/issue-format.md` even for a comment-only plan so the approved draft includes the signature. Preserve existing signatures when updating the log or recovering posts.
 - Link each issue and fold comment to its log items and include their retry marker. Never edit a fold target's body or comment on, edit or react to the source PRs.
 - Follow the target repository's language for issue and comment prose, else the user's language. Use the user's language in chat. Preserve IDs, SHAs, URLs and marker syntax.
 

@@ -34,23 +34,21 @@ EOF
   chmod +x "$WORK/skills/my-skill/scripts/run.sh"
 }
 
-# Add the skills author-pr and review-pr to $WORK/skills, each with an identical references/review-protocol.md
-# and scripts/signature.sh, and orchestrate-issue and collect-observations with the same scripts/signature.sh,
-# so that the shared-file check applies
+# Build a matching set of shared files for all six signing skills.
 add_shared_skills() {
   local skill
-  for skill in author-pr review-pr; do
+  for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations; do
     cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
     sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
-    echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
     printf '#!/bin/sh\n' >"$WORK/skills/$skill/scripts/signature.sh"
     chmod +x "$WORK/skills/$skill/scripts/signature.sh"
   done
-  # orchestrate-issue and collect-observations share only scripts/signature.sh
-  for skill in orchestrate-issue collect-observations; do
-    cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
-    sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
-    cp "$WORK/skills/review-pr/scripts/signature.sh" "$WORK/skills/$skill/scripts/signature.sh"
+  for skill in author-pr review-pr; do
+    echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
+  done
+  for skill in create-issue triage-observations; do
+    echo format >"$WORK/skills/$skill/references/issue-format.md"
+    touch "$WORK/skills/$skill/assets/"{task,bug}-template.md
   done
 }
 
@@ -268,7 +266,7 @@ make_skill
 add_shared_skills
 run_validate
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "5 skills ok: author-pr, collect-observations, my-skill, orchestrate-issue, review-pr" "stdout"
+assert_contains "$OUT" "7 skills ok: author-pr, collect-observations, create-issue, my-skill, orchestrate-issue, review-pr, triage-observations" "stdout"
 
 # ---------------------------------------------------------------------------
 t "shared files differ"
@@ -319,12 +317,14 @@ run_validate
 assert_fails_with "skills/orchestrate-issue/scripts/signature.sh: shared file not found"
 
 # ---------------------------------------------------------------------------
-t "collect-observations' signature script differs"
-make_skill
-add_shared_skills
-echo 'echo changed' >>"$WORK/skills/collect-observations/scripts/signature.sh"
-run_validate
-assert_fails_with "skills/author-pr/scripts/signature.sh and skills/collect-observations/scripts/signature.sh: shared files differ"
+for skill in collect-observations create-issue triage-observations; do
+  t "$skill signature script differs"
+  make_skill
+  add_shared_skills
+  echo 'echo changed' >>"$WORK/skills/$skill/scripts/signature.sh"
+  run_validate
+  assert_fails_with "skills/author-pr/scripts/signature.sh and skills/$skill/scripts/signature.sh: shared files differ"
+done
 
 # ---------------------------------------------------------------------------
 t "reports every problem when there are several"

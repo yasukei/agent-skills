@@ -50,7 +50,8 @@ table() {
 MD
 }
 
-t "open and decided rows link to the correct items across paginated comments"
+t "signed log rows link to the correct items across paginated comments"
+signature="$(env -i PATH="$PATH" "$ROOT/skills/collect-observations/scripts/signature.sh" --agent codex)"
 {
   table
   cat <<MD
@@ -61,6 +62,7 @@ t "open and decided rows link to the correct items across paginated comments"
 | [#41-3]($SECOND) | Obsolete | dropped (was A \| B) |
 | [#41-4]($SECOND) | Parked | moved to [next log](https://github.com/o/r/issues/51) |
 
+$signature
 $MARKER
 MD
 } | write_issue
