@@ -12,20 +12,29 @@ Comments and the PR body end with a signature (`scripts/signature.sh`, "Signatur
 
 ## Target
 
-For an explicit target (`#<n>`, `OWNER/REPO#<n>`, URL), verify its repository and whether it is an issue or PR (`references/github-commands.md`). Distinguish the target from links given as background. Ask if unclear.
+For an explicit target (`#<n>`, `OWNER/REPO#<n>`, URL), verify the repository and route by issue or PR (`references/github-commands.md`). Distinguish background links. Ask if unclear.
 
-Without an explicit target, check the original branch for open PRs before switching branches or creating a worktree. Stop on lookup failure and ask which PR if several match.
+Otherwise, look up open PRs on the original branch **before** switching branches or creating a worktree. Stop on lookup failure. Ask which PR if several match.
 
-- **No instructions or CI/review help**: use the current branch's PR. If none exists, ask for the target. Never infer permission to publish local changes from an empty invocation.
-- **Direct implementation request**: unless the user requests a separate PR, announce the current branch's open PR and use the PR workflow below. Ask before editing if the change may fall outside its scope. Start a new PR only if no PR matches or the user requests a separate one.
+| Request without an explicit target | Open PR | No open PR |
+|---|---|---|
+| Empty invocation or CI/review help | Use that PR | Ask for the target |
+| Implement a change | Announce and use that PR unless asked for a separate PR (use the new PR workflow then). Ask before editing if the change may fall outside its scope. | New PR without an issue |
+| Publish specified local changes | Report the URL and ask how to proceed to avoid duplicates | New PR without an issue |
+
+Never infer permission to publish local changes from an empty invocation.
 
 ### Workflow by target
 
-- **Issue**: follow steps 1–4, report the new PR URL and end.
-- **New PR without an issue** (implement a request or publish specified changes): read `references/without-issue.md` before changing anything. Follow steps 1–4, report the new PR URL and end. Do not create an issue or invent a number. Ask if the repository requires one.
-  - Check the proposed head and any source branch being published for an open PR. If found, report its URL and ask how to proceed to avoid duplicates. Stop if the lookup fails or the outgoing diff is empty.
-  - Preserve unrelated work, including staged edits. Ask if changes cannot be separated safely or a transfer conflicts. Never push to the default branch.
-- **PR or CI/review request**: follow steps 1–2. For a direct change, implement it on the PR head, run step 3 and push to that head. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`). If another account opened it, ask before pushing to their branch.
+**Issue** — Follow steps 1–4, report the new PR URL and end.
+
+**New PR without an issue** — Read `references/without-issue.md` before changing anything. Do not create an issue or invent a number. Ask if the repository requires one.
+
+- Check the proposed head and any source branch being published for an open PR. If found, report its URL and ask how to proceed to avoid duplicates. Stop on lookup failure or an empty outgoing diff.
+- Preserve unrelated work, including staged edits. Ask if changes cannot be separated safely or a transfer conflicts. Never push to the default branch.
+- Follow steps 1–4, report the new PR URL and end.
+
+**Existing PR or CI/review request** — Follow steps 1–2. For a direct change, implement it on the PR head, run step 3 and push to that head. If another account opened it, ask before pushing to their branch. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`).
 
 ## Isolated checkout (`--worktree`)
 
