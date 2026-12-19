@@ -13,10 +13,22 @@ In some environments, such as Claude Code on the web, the GitHub GraphQL API is 
 
 ### Recent issues without GraphQL
 
-The issues endpoint also returns PRs, so filter them out:
+The issues endpoint mixes PRs with issues. Read pages newest first and count only issues toward the ten-title sample.
 
 ```bash
-gh api "repos/<owner>/<repo>/issues?state=all&per_page=20" --jq '.[] | select(.pull_request == null) | .title'
+(
+  set -e
+  issues='[]'
+  for ((page = 1; ; page++)); do
+    rows=$(gh api "repos/<owner>/<repo>/issues?state=all&sort=created&direction=desc&per_page=100&page=$page")
+    issues=$(jq --argjson previous "$issues" \
+      '($previous + [.[] | select(.pull_request == null) | .title])[:10]' <<< "$rows")
+    if jq -e 'length == 10' <<< "$issues" >/dev/null || jq -e 'length < 100' <<< "$rows" >/dev/null; then
+      break
+    fi
+  done
+  jq -r '.[]' <<< "$issues"
+)
 ```
 
 ## Finding issue templates
