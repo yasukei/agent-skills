@@ -46,9 +46,11 @@ CLAUDE_VARS=(CLAUDECODE=1 ANTHROPIC_MODEL=claude-opus-5-5 CLAUDE_EFFORT=high
   CLAUDE_CODE_REMOTE_SESSION_ID=cse_remote CLAUDE_CODE_SESSION_ID=local-uuid)
 
 # ---------------------------------------------------------------------------
-t "both skills ship the same script, executable"
-if cmp -s "$SCRIPT" "$ROOT/skills/review-pr/scripts/signature.sh"; then pass; else fail "copies differ"; fi
-if [ -x "$SCRIPT" ] && [ -x "$ROOT/skills/review-pr/scripts/signature.sh" ]; then pass; else fail "not executable"; fi
+t "all four skills ship the same executable script"
+for skill in author-pr review-pr orchestrate-issue collect-observations; do
+  copy="$ROOT/skills/$skill/scripts/signature.sh"
+  if cmp -s "$SCRIPT" "$copy" && [ -x "$copy" ]; then pass; else fail "$skill: different or not executable"; fi
+done
 
 t "Claude Code cloud: the remote session ID wins over the container's session ID"
 sig CLAUDECODE=1 CLAUDE_EFFORT=high CLAUDE_CODE_REMOTE_SESSION_ID=cse_01ABC CLAUDE_CODE_SESSION_ID=0f6e-uuid \
@@ -63,11 +65,61 @@ t "arguments win over the environment"
 sig CLAUDECODE=1 ANTHROPIC_MODEL=from-env CLAUDE_EFFORT=low CLAUDE_CODE_SESSION_ID=s1 -- --model from-arg --effort max
 assert_signature "Claude Code" claude-code from-arg max s1 "arguments"
 
-t "Codex: CODEX_THREAD_ID is the session; model and effort only from arguments"
+t "Codex: CODEX_THREAD_ID is the session; use arguments when logs are unavailable"
 sig CODEX_THREAD_ID=019a-thread -- --model gpt-5.5-codex --effort xhigh
 assert_signature Codex codex gpt-5.5-codex xhigh 019a-thread "codex with arguments"
 sig CODEX_THREAD_ID=019a-thread
 assert_signature Codex codex unknown unknown 019a-thread "codex without arguments"
+
+t "Codex: prefer the current thread's latest context over both arguments"
+home="$WORK/custom home"
+dir="$home/sessions/2026/12/19"
+mkdir -p "$dir"
+log="$dir/rollout-2026-12-19T15-16-44-019a-thread.jsonl"
+codex_env=(CODEX_HOME="$home" CODEX_THREAD_ID=019a-thread)
+cat >"$log" <<'JSON'
+{"type":"turn_context","payload":{"model":"first","effort":"low"}}
+not json
+{"type":"turn_context","payload":{"model":"current","effort":"high"}}
+{"type":"event_msg","payload":{"model":"other","effort":"low"}}
+{"partial":
+JSON
+echo '{"type":"turn_context","payload":{"model":"unrelated"}}' >"$dir/rollout-2026-12-19T16-00-00-other.jsonl"
+sig "${codex_env[@]}" -- --agent codex --model generic --effort low
+assert_signature Codex codex current high 019a-thread "latest turn"
+assert_eq "" "$ERR" "no rollout content on stderr"
+sig "${codex_env[@]}" "${CLAUDE_VARS[@]}" -- --agent claude-code
+assert_signature "Claude Code" claude-code claude-opus-5-5 high cse_remote "ignore inherited Codex context"
+sig "${codex_env[@]}" -- --agent chatgpt
+assert_signature ChatGPT chatgpt unknown unknown unknown "ignore Codex context in ChatGPT"
+
+t "Codex: missing and unsafe fields fall back independently without borrowing from older turns"
+echo '{"type":"turn_context","payload":{"model":"next","effort":null}}' >>"$log"
+sig "${codex_env[@]}" -- --effort medium
+assert_signature Codex codex next medium 019a-thread "missing effort"
+sig "${codex_env[@]}"
+assert_signature Codex codex next unknown 019a-thread "no effort argument"
+printf '%s\n' '{"type":"turn_context","payload":{"model":"bad\nvalue","effort":"low"}}' >>"$log"
+sig "${codex_env[@]}" -- --model fallback
+assert_signature Codex codex fallback low 019a-thread "unsafe model"
+echo '{"type":"turn_context","payload":{"model":42,"effort":"a--b"}}' >>"$log"
+sig "${codex_env[@]}"
+assert_signature Codex codex unknown unknown 019a-thread "invalid fields"
+
+t "Codex: ambiguous rollouts and missing thread IDs never select another log"
+cp "$log" "$dir/rollout-2026-12-19T16-00-00-019a-thread.jsonl"
+echo '{"type":"turn_context","payload":{"model":"ambiguous"}}' >>"$log"
+sig "${codex_env[@]}" -- --model fallback
+assert_signature Codex codex fallback unknown 019a-thread "duplicate files"
+sig CODEX_HOME="$home" -- --agent codex
+assert_signature Codex codex unknown unknown unknown "missing ID"
+sig CODEX_HOME="$home" CODEX_THREAD_ID=absent -- --model explicit
+assert_signature Codex codex explicit unknown absent "missing file"
+
+t "Codex: use HOME/.codex when CODEX_HOME is unset"
+mv "$home" "$WORK/.codex"
+sig HOME="$WORK" CODEX_THREAD_ID=other
+assert_signature Codex codex unrelated unknown other "default Codex home"
 
 t "an explicit --agent with no environment hints"
 sig -- --agent chatgpt --model gpt-5.5
