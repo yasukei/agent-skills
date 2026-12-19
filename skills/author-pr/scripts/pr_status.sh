@@ -214,81 +214,97 @@ COMPLETE_MARKER='<!-- review-complete -->'
 
 jq -n --argjson pr "$PR_JSON" --argjson checks "$CHECKS_JSON" \
   --arg marker "$MARKER" --arg complete "$COMPLETE_MARKER" '
-  ($pr.author.login) as $author
-  | (if ($checks | length) == 0 then "none"
-     elif any($checks[]; .bucket == "fail" or .bucket == "cancel") then "failing"
-     elif any($checks[]; .bucket == "pending") then "pending"
-     else "passing" end) as $ci
-  # Reviewer activity (items without the marker). Excludes the replies of this skill itself and the PR body.
-  # GitHub creates empty COMMENTED reviews for replies. Keep an empty review only when it opened a reviewer thread.
-  # Bots (Copilot, coverage reports, etc.) never Approve or signal completion, so they do not count as reviewers
-  | def human: (.author.__typename // "User") != "Bot" and (.author.login // "" | endswith("[bot]") | not);
-    def notMine: .body // "" | contains($marker) | not;
-    def onHead: ($pr.headRefOid // "") != "" and .commit.oid == $pr.headRefOid;
-  [ $pr.reviewThreads.nodes[] | select(.comments.nodes[0] | human and notMine) ] as $reviewerThreads
-  | [ $reviewerThreads[].comments.nodes[0].pullRequestReview.id | select(. != null) ] as $findingReviewIds
-  | [ $pr.reviews.nodes[]
-      | .id as $id
-      | select(human and notMine and ((.body // "") != "" or .state != "COMMENTED" or ($findingReviewIds | index($id)) != null))
-      | . + { at: .submittedAt } ] as $reviewerReviews
-  | [ $pr.reviewThreads.nodes[].comments.nodes[] | select(human and notMine) | . + { at: .createdAt } ] as $reviewerThreadComments
-  | [ $pr.comments.nodes[] | select(human and notMine) | . + { at: .createdAt } ] as $reviewerIssueComments
-  | ($reviewerReviews + $reviewerThreadComments + $reviewerIssueComments) as $reviewerActivity
-  | (($reviewerActivity | length) > 0) as $activity
-  | any($reviewerActivity[]; .author.login != $author) as $hasOther
-  | ([ $pr.reviews.nodes[] | select(human and .author.login != $author and .state != "COMMENTED") ]
-     | group_by(.author.login) | map(max_by(.submittedAt))) as $latestOthers
-  | ([ $reviewerThreads[] | select(.isResolved | not) ] | length) as $unresolvedReviewer
-  | ($reviewerReviews | map(select(.at != null)) | max_by(.at)) as $latestReviewerReview
-  # A completion marker must be in a review of the head, with no later reviewer activity
-  | ([ $reviewerReviews[] | select(onHead and (.body // "" | contains($complete))) | .at ] | max) as $completedAt
-  | ($completedAt != null and all($reviewerActivity[]; .at <= $completedAt)) as $explicit
-  | (if $pr.state == "MERGED" then ["merged", "The PR was merged"]
-     elif $pr.state == "CLOSED" then ["closed", "The PR was closed"]
-     elif $ci == "failing" then ["ci_failing", "CI is failing"]
-     elif $ci == "pending" then ["ci_pending", "CI is running"]
-     elif $pr.mergeable == "CONFLICTING" then ["conflicting", "The PR conflicts with the base branch"]
-     elif $pr.mergeable != "MERGEABLE" then ["mergeable_unknown", "GitHub is still computing whether the PR can be merged"]
-     elif ($activity | not) then ["waiting_for_review", "No reviewer activity yet"]
-     elif $hasOther then
-       (if ($latestOthers | length) > 0 and all($latestOthers[]; .state == "APPROVED" and onHead)
-        then ["ready", "The latest non-author approvals are for the current head"]
-        elif any($latestOthers[]; .state == "APPROVED" and (.commit.oid // "") != "" and (onHead | not))
-        then ["review_in_progress", "An Approve is for an older commit. Waiting for Approve on the current head"]
-        else ["review_in_progress", "Waiting for Approve from a non-author account on the current head"] end)
-     elif $unresolvedReviewer > 0 then ["review_in_progress", "There are unresolved review threads"]
-     elif ($reviewerThreads | length) > 0 then
-       (if ($latestReviewerReview | onHead) then ["ready", "All review threads are resolved and the latest review is for the current head"]
-        else ["review_in_progress", "All review threads are resolved. Waiting for a review of the current head"] end)
-     elif $explicit then ["ready", "The reviewer signaled review complete with no findings"]
-     else ["review_in_progress", "No review completion signal for the current head yet"] end
-    ) as $v
+  def failed: .bucket == "fail" or .bucket == "cancel";
+  def ciSummary:
+    if length == 0 then "none"
+    elif any(.[]; failed) then "failing"
+    elif any(.[]; .bucket == "pending") then "pending"
+    else "passing" end;
+
+  def human: (.author.__typename // "User") != "Bot" and (.author.login // "" | endswith("[bot]") | not);
+  def notMine: .body // "" | contains($marker) | not;
+  def onHead: ($pr.headRefOid // "") != "" and .commit.oid == $pr.headRefOid;
+
+  # Approval history uses all human non-author decisions, independently of the reply marker.
+  def latestOtherReviews:
+    [ $pr.reviews.nodes[] | select(human and .author.login != $pr.author.login and .state != "COMMENTED") ]
+    | group_by(.author.login) | map(max_by(.submittedAt));
+
+  # Exclude bots, marked replies and the PR body from activity.
+  # GitHub creates empty COMMENTED reviews for replies. Keep one only if it opened a reviewer thread.
+  def reviewerActivity:
+    [ $pr.reviewThreads.nodes[] | select(.comments.nodes[0] | human and notMine) ] as $reviewerThreads
+    | [ $reviewerThreads[].comments.nodes[0].pullRequestReview.id | select(. != null) ] as $findingReviewIds
+    | [ $pr.reviews.nodes[]
+        | .id as $id
+        | select(human and notMine and ((.body // "") != "" or .state != "COMMENTED" or ($findingReviewIds | index($id)) != null))
+        | . + { at: .submittedAt } ] as $reviewerReviews
+    | [ $pr.reviewThreads.nodes[].comments.nodes[] | select(human and notMine) | . + { at: .createdAt } ] as $reviewerThreadComments
+    | [ $pr.comments.nodes[] | select(human and notMine) | . + { at: .createdAt } ] as $reviewerIssueComments
+    | ($reviewerReviews + $reviewerThreadComments + $reviewerIssueComments) as $reviewerActivity
+    | ($reviewerReviews | map(select(.at != null)) | max_by(.at)) as $latestReviewerReview
+    # A completion marker must be in a review of the head, with no later reviewer activity
+    | ([ $reviewerReviews[] | select(onHead and (.body // "" | contains($complete))) | .at ] | max) as $completedAt
+    | {
+        activity: (($reviewerActivity | length) > 0),
+        hasOther: any($reviewerActivity[]; .author.login != $pr.author.login),
+        latestOthers: latestOtherReviews,
+        threadCount: ($reviewerThreads | length),
+        unresolved: ([ $reviewerThreads[] | select(.isResolved | not) ] | length),
+        latestReview: $latestReviewerReview,
+        explicit: ($completedAt != null and all($reviewerActivity[]; .at <= $completedAt))
+      };
+
+  def verdict($ci; $review):
+    if $pr.state == "MERGED" then ["merged", "The PR was merged"]
+    elif $pr.state == "CLOSED" then ["closed", "The PR was closed"]
+    elif $ci == "failing" then ["ci_failing", "CI is failing"]
+    elif $ci == "pending" then ["ci_pending", "CI is running"]
+    elif $pr.mergeable == "CONFLICTING" then ["conflicting", "The PR conflicts with the base branch"]
+    elif $pr.mergeable != "MERGEABLE" then ["mergeable_unknown", "GitHub is still computing whether the PR can be merged"]
+    elif ($review.activity | not) then ["waiting_for_review", "No reviewer activity yet"]
+    elif $review.hasOther then
+      (if ($review.latestOthers | length) > 0 and all($review.latestOthers[]; .state == "APPROVED" and onHead)
+       then ["ready", "The latest non-author approvals are for the current head"]
+       elif any($review.latestOthers[]; .state == "APPROVED" and (.commit.oid // "") != "" and (onHead | not))
+       then ["review_in_progress", "An Approve is for an older commit. Waiting for Approve on the current head"]
+       else ["review_in_progress", "Waiting for Approve from a non-author account on the current head"] end)
+    elif $review.unresolved > 0 then ["review_in_progress", "There are unresolved review threads"]
+    elif $review.threadCount > 0 then
+      (if ($review.latestReview | onHead) then ["ready", "All review threads are resolved and the latest review is for the current head"]
+       else ["review_in_progress", "All review threads are resolved. Waiting for a review of the current head"] end)
+    elif $review.explicit then ["ready", "The reviewer signaled review complete with no findings"]
+    else ["review_in_progress", "No review completion signal for the current head yet"] end;
+
+  ($checks | ciSummary) as $ci
+  | reviewerActivity as $review
+  | verdict($ci; $review) as $v
   | {
       url: $pr.url,
       state: $pr.state,
       mergeable: $pr.mergeable,
       reviewDecision: $pr.reviewDecision,
-      author: $author,
+      author: $pr.author.login,
       head: $pr.headRefName,
       base: $pr.baseRefName,
       # PR verdict (see references/exit-conditions.md)
       verdict: { status: $v[0], done: ($v[0] | IN("ready", "merged", "closed")), reason: $v[1] },
       ci: {
         summary: $ci,
-        failing: [ $checks[] | select(.bucket == "fail" or .bucket == "cancel") ],
+        failing: [ $checks[] | select(failed) ],
         pending: [ $checks[] | select(.bucket == "pending") | .name ]
       },
       review: {
         # Whether there is a review, thread comment or PR comment without the marker. false means "waiting for review"
-        activity: $activity,
+        activity: $review.activity,
         # Whether a non-author account is reviewing (used by the exit decision)
-        mode: (if $hasOther then "other_account" elif $activity then "same_account" else "none" end),
-        explicitCompletion: $explicit,
-        reviewerThreadCount: ($reviewerThreads | length),
-        unresolvedReviewerThreadCount: $unresolvedReviewer
+        mode: (if $review.hasOther then "other_account" elif $review.activity then "same_account" else "none" end),
+        explicitCompletion: $review.explicit,
+        reviewerThreadCount: $review.threadCount,
+        unresolvedReviewerThreadCount: $review.unresolved
       },
-      hasOtherReviewer: $hasOther,
-      latestReviewByOthers: ($latestOthers | map(del(.id))),
+      hasOtherReviewer: $review.hasOther,
+      latestReviewByOthers: ($review.latestOthers | map(del(.id))),
       reviews: ($pr.reviews.nodes | map(del(.id))),
       unresolvedThreadCount: ([ $pr.reviewThreads.nodes[] | select(.isResolved | not) ] | length),
       threads: [
