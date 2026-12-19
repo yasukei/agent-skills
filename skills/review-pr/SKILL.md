@@ -11,11 +11,14 @@ When unsure, ask in chat before posting on the PR.
 
 ## Choose one path per invocation
 
+If given an issue, find its PR once (0). For a ready PR found this way or a PR given directly, choose the pass by what the user requested.
+
 | Request | Steps |
 |---|---|
-| Issue | Find its PR once (0). If one is ready for review, start at 1. |
 | First PR review | Prepare (1), review the diff (2), post one review (3), then check readiness (5). |
-| Re-check | Check new commits and replies once (4), then check readiness (5). |
+| Re-check an earlier review | Prepare (1), check new commits and replies once (4), then check readiness (5). |
+
+On a re-check, if no prior review qualifies as a baseline under `references/monitoring.md`, review the full diff in step 4 so no commits are missed. Still check replies and apply the thread ownership rules.
 
 On any path, **merge only** if all step 5 conditions hold in this pass and the user supplied `--merge` or explicitly asked to merge (e.g. "review and merge it"). 「レビューして」「PRを見て」 and "can it be merged?" do not authorize a merge. When in doubt, do not merge because it is hard to undo.
 
@@ -38,7 +41,7 @@ Read "Finding a PR from an issue" in `references/monitoring.md` before lookup.
 
 - If several candidates are open, ask the user which to review.
 - If there is no PR or the selected PR is a draft, report that and end.
-- If ready for review, announce the PR and continue at step 1.
+- If ready for review, announce the PR and follow the first review or re-check row above, just as for a direct PR request.
 
 In the review, check that the PR meets the issue's requirements and has no unrelated changes.
 
