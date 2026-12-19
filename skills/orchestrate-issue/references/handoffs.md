@@ -14,7 +14,13 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Installed skill names
 
-`<author-pr>` and `<review-pr>` are the names the skills are installed under: `agent-skills:<name>` from the plugin, plain `<name>` when installed as a standalone skill (`.claude/skills/<name>`, `.agents/skills/<name>`). For a Claude Code agent, use the name in your own skill list. For Codex, use `<name>` if the target checkout has `.agents/skills/<name>`, else `agent-skills:<name>`.
+`<author-pr>` and `<review-pr>` stand for the installed skill names. Use plain `<name>` for a standalone skill and `agent-skills:<name>` for the plugin.
+
+- For a Claude Code subagent, use the name in your Claude Code skill list.
+- For `claude -p`, check `.claude/skills/<name>/SKILL.md` in the target checkout and then `~/.claude/skills/<name>/SKILL.md`. Use the plugin name if neither exists. The Codex skill list cannot tell you what Claude Code has installed.
+- For Codex, check `.agents/skills/<name>/SKILL.md` in the target checkout and then `~/.agents/skills/<name>/SKILL.md`. Use the plugin name if neither exists.
+
+Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
 
 ## Language
 
@@ -109,7 +115,7 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Reviewer: first review
 
-Start it with the Agent tool, at `effort: "high"`, in the target repository's checkout.
+Start the reviewer in the target repository's checkout using the launch and effort settings in "Roles" in `SKILL.md`. Record its ID for re-checks. Omit the high-effort signature instruction below for a Codex reviewer because its effort depends on the user's settings.
 
 ```text
 Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
@@ -124,7 +130,7 @@ Also report each thing you noticed but did not raise as a finding: the head SHA 
 
 ## Reviewer: re-check
 
-Send it with SendMessage to the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
+Resume the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
 
 ```text
 The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree.

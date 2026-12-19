@@ -9,7 +9,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | [create-issue](skills/create-issue/SKILL.md) | Write GitHub issues in a fixed format (task and bug templates) |
 | [author-pr](skills/author-pr/SKILL.md) | Open a PR from an issue, a direct request or existing changes. Handle CI failures and review comments on any of your PRs (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
 | [review-pr](skills/review-pr/SKILL.md) | Review a PR with prioritized comments (P0–P3, Question), check responses and decide merge readiness; `--worktree` isolates local review, `--merge` merges |
-| [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Claude Code only, invoked explicitly. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code subagent, `review-pr`) until each PR is ready to merge. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |
+| [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly in Claude Code or Codex. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code, `review-pr`) until each PR is ready to merge. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |
 | [cleanup-local](skills/cleanup-local/SKILL.md) | Prune remote-tracking refs, remove merged worktrees and branches, and delete stale agent fetch refs. Use `--keep-worktrees` to preserve worktrees and `--pull` to fast-forward the main checkout. |
 | [collect-observations](skills/collect-observations/SKILL.md) | Collect the observations comments `orchestrate-issue` posted on merged PRs (given by PR or issue numbers, sub-issues or a milestone) into one log issue with a status table, creating the log or appending to one and skipping PRs already collected |
 | [triage-observations](skills/triage-observations/SKILL.md) | Recommend decisions for open observations in a log, then file approved issues, comment on existing issues and update the approved statuses |
@@ -53,7 +53,7 @@ Otherwise two skills with the same description are listed, and the old one may b
 
 [plugin.json](plugin.json) at the root is the plugin definition in the Agent Plugins 1.0 format, and
 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) is the distribution catalog.
-The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. `orchestrate-issue` reports itself unsupported outside Claude Code.
+The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. With Codex as orchestrator, `orchestrate-issue` defaults to `codex exec` for implementation and `claude -p` for review. Both CLIs need their respective skills and permissions for non-interactive use.
 `version` is omitted (it is optional in the [official schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)).
 
 #### Register the marketplace in Codex

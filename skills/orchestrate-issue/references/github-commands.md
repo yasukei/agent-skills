@@ -49,7 +49,7 @@ If no candidate closes the issue, treat the issue as having no PR. If more than 
 
 ## Waiting for CI
 
-Run `scripts/wait_ci.sh` once in the background. It loops by itself, so waiting spends no turns and its completion notification wakes you once. It reads check runs and commit statuses through REST, so it works where GraphQL returns HTTP 403, and it covers CI that reports only commit statuses. If the check-runs request returns HTTP 403, it reads jobs from the latest attempt of each GitHub Actions workflow run for that head SHA and still reads commit statuses. It checks mergeability during the wait and again when CI finishes. It returns as soon as GitHub reports a conflict because a conflicting PR may register no CI.
+Run `scripts/wait_ci.sh` once in the background. It loops by itself, so wait for the command to exit. It reads check runs and commit statuses through REST, so it works where GraphQL returns HTTP 403, and it covers CI that reports only commit statuses. If the check-runs request returns HTTP 403, it reads jobs from the latest attempt of each GitHub Actions workflow run for that head SHA and still reads commit statuses. It checks mergeability during the wait and again when CI finishes. It returns as soon as GitHub reports a conflict because a conflicting PR may register no CI.
 
 ```bash
 "${skill_dir:?}/scripts/wait_ci.sh" "${pr:?}" "${repo:?}"
@@ -72,7 +72,7 @@ The script waits for the PR's head when it starts. Start it after the implemente
 
 ## Checking for a conflict
 
-Use this mode at the checkpoints in `conflicts.md` that do not need a CI wait. Run it in the background for the same completion notification.
+Use this mode at the checkpoints in `conflicts.md` that do not need a CI wait. Run it in the background and wait as above.
 
 ```bash
 "${skill_dir:?}/scripts/wait_ci.sh" "${pr:?}" "${repo:?}" --mergeability-only
@@ -101,10 +101,10 @@ gh api --paginate "repos/${repo:?}/issues/${pr:?}/comments" \
 
 ## Posting the observations comment
 
-Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
+Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). Set `orchestrator` to your own agent (`codex` or `claude-code`) so the signature identifies the author. Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
 
 ```bash
-"${skill_dir:?}/scripts/signature.sh" --agent claude-code --model MODEL_ID > SIG_FILE
+"${skill_dir:?}/scripts/signature.sh" --agent "${orchestrator:?}" --model MODEL_ID > SIG_FILE
 ```
 
 Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` in it stay as they are. Append a blank line, the signature and the marker, and post it through REST, which works where GraphQL returns HTTP 403:
