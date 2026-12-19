@@ -1,7 +1,5 @@
 # GitHub commands
 
-Commands used by SKILL.md, and their REST replacements when GraphQL is not available.
-
 ## When GraphQL is not available
 
 In some environments, such as Claude Code on the web, the GitHub GraphQL API is rejected with `HTTP 403: GitHub GraphQL is not available ...`. Every `gh` command that uses GraphQL internally then fails: `gh issue create`, `gh issue list`, `gh pr list` and `gh label list`. Replace them with REST calls through `gh api` (`gh api repos/...` still works).
@@ -34,7 +32,7 @@ The same calls work for the other locations in `references/issue-format.md` (`.g
 
 ## Creating the issue
 
-Write the signed body ("Signature" in `references/issue-format.md`) to a temporary file and pass it with `--body-file`, so shell quoting cannot break the body.
+Both commands below use `/tmp/issue-body.md` as the signed draft.
 
 ```bash
 gh issue create --repo <owner>/<repo> \
