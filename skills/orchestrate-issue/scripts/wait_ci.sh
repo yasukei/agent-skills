@@ -111,7 +111,7 @@ finish() {
 ci_items() {
   jq -cs --arg field "$1" '
     if length > 0 and all(.[]; (.[$field] | type) == "array")
-    then [.[].[$field][]]
+    then [.[][$field][]]
     else error("expected an array in " + $field)
     end'
 }
