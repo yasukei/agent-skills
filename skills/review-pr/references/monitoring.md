@@ -23,4 +23,4 @@ Resolve only threads this run owns, as "Thread ownership" in `review-protocol.md
 - Look once for PRs linked to the issue (PRs that will close it with `Closes #123` etc., and PRs referencing it in its timeline). See "Finding the PR for an issue" in `github-commands.md`.
 - If there are several open candidates, ask the user which to review.
 - If there is no PR or the selected PR is a draft, report that and end.
-- If a PR is ready for review, say which PR you will review, then start the review.
+- If a PR is ready for review, announce the PR and follow the first review or re-check row in `SKILL.md`, just as for a direct PR request.
