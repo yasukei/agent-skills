@@ -7,13 +7,15 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | Skill | Purpose |
 |---|---|
 | [create-issue](skills/create-issue/SKILL.md) | Write GitHub issues in a fixed format (task and bug templates) |
-| [author-pr](skills/author-pr/SKILL.md) | Implement an issue, open a PR, and handle CI failures and review comments, also on a PR it did not open (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
+| [author-pr](skills/author-pr/SKILL.md) | Open a PR from an issue, a direct request or existing changes. Handle CI failures and review comments on any of your PRs (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
 | [review-pr](skills/review-pr/SKILL.md) | Review a PR with prioritized comments (P0–P3, Question), check responses and decide merge readiness; `--worktree` isolates local review, `--merge` merges |
 | [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Claude Code only, invoked explicitly. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code subagent, `review-pr`) until each PR is ready to merge. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |
 | [cleanup-local](skills/cleanup-local/SKILL.md) | Prune remote-tracking refs, remove merged worktrees and branches, and delete stale agent fetch refs. Use `--keep-worktrees` to preserve worktrees and `--pull` to fast-forward the main checkout. |
 | [collect-observations](skills/collect-observations/SKILL.md) | Collect the observations comments `orchestrate-issue` posted on merged PRs (given by PR or issue numbers, sub-issues or a milestone) into one log issue with a status table, creating the log or appending to one and skipping PRs already collected |
 | [triage-observations](skills/triage-observations/SKILL.md) | Recommend decisions for open observations in a log, then file approved issues, comment on existing issues and update the approved statuses |
 | [setup-dev-env](skills/setup-dev-env/SKILL.md) | Set up a freshly cloned repository (sbx sandbox, host PC or cloud): pinned runtime versions, devtools, frozen dependency install and a run of the existing tests, ending with a summary of what was set up |
+
+To open a PR without an issue, try `author-pr Fix the typo in the README` or `author-pr Open a PR for my current changes`. With no target or instructions, `author-pr` looks up the current branch's PR.
 
 `orchestrate-issue` runs in the session's effort. To use a different one, set `/effort` before invoking. Skill frontmatter can change effort only for the current turn, and the orchestrator works across many turns.
 

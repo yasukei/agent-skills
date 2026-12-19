@@ -15,6 +15,8 @@ git fetch --prune --no-tags --no-prune-tags --no-write-fetch-head \
 
 ## Check and remove a worktree
 
+Keep every Git lock regardless of its reason, including `issue-to-pr OWNER/REPO branch <branch-or-SHA>` for work without an issue or PR number.
+
 Capture the invoking session's directory before changing directories. Parse `git worktree list --porcelain -z` as NUL-delimited fields and compare physical paths so a symlink or a session in a subdirectory cannot hide the current worktree. Keep the main entry and any worktree containing the session. Keep a candidate while another registered worktree is nested inside it, because Git can recursively delete an ignored nested worktree even if that nested worktree is locked or dirty.
 
 For an attached checkout, use the upstream and merged PR checks under "Check a local branch" and verify the worktree HEAD matches the checked branch SHA. For a detached checkout, compare the full HEAD SHA with the `head_sha` values of merged PRs from the paginated target-repository lookup below. A closed but unmerged PR or an ancestor of a merged PR head does not qualify. Keep the worktree if a required check is inconclusive, including when the checkout is missing. Keep worktrees with a rebase or bisect in progress even if status is clean, because the operation may still hold unfinished work.

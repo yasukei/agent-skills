@@ -8,7 +8,7 @@ Check it with `git log --oneline -20` and `gh pr list --state all --limit 10`.
 
 ## Branch name
 
-`<type>/<issue number>-<summary>`. Keep the summary short, in lowercase ASCII letters and hyphens.
+`<type>/<issue number>-<summary>` for an issue. Without an issue, use `<type>/<summary>` (e.g. `docs/fix-readme-typo`) for a new branch. Keep the summary short, in lowercase ASCII letters and hyphens.
 
 Examples:
 
@@ -48,7 +48,7 @@ Another word may be used if it fits better.
 - Keep the subject to about 50 characters, without a trailing period.
 - In English, use the imperative mood ("add", not "added").
 - The body explains why rather than what. The diff shows what; the why is lost unless written down.
-- The footer names the related issue (`Closes #123`, etc.). Additional commits for review comments may use `Refs #123`.
+- Without a related issue, omit issue footers, including on follow-up commits. Otherwise the footer names the related issue (`Closes #123`, etc.). Additional commits for review comments may use `Refs #123`.
 
 Example:
 

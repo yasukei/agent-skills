@@ -6,14 +6,14 @@ Read before changing files or branches when `--worktree` is requested. It change
 
 - Record the target `OWNER/REPO`, the original checkout's absolute path and the installed skill's absolute directory before changing directories. Run helpers from that skill directory, because a target repository need not contain them. Use explicit repository arguments for GitHub operations so a fork remote cannot redirect them.
 - Choose the destination in this order: a path the user specified; a worktree location convention in the target repository's instructions; otherwise the running agent's default ("Destination" below). Check write permissions and request access if necessary. If creation fails, stop and report it rather than silently editing the original checkout.
-- Inspect `git worktree list --porcelain`, local branches and the destination before creating anything. Reuse only a worktree for this repository and issue or PR: verify its Git common directory, branch and PR head repository. A matching directory name alone is not evidence.
-- If the intended branch is held by the original checkout, report the conflict and ask how to proceed; do not switch that checkout or silently work there. This applies to both new issues and existing PRs.
+- Inspect `git worktree list --porcelain`, local branches and the destination before creating anything. Reuse only a worktree for this repository and task: verify its Git common directory, branch and PR head repository. A matching directory name alone is not evidence.
+- If the intended branch is held by the original checkout, report the conflict and ask how to proceed; do not switch that checkout or silently work there. For a request to copy existing changes, use a distinct new branch as described in `without-issue.md`.
 - Check the candidate with `git -C "${worktree:?}" status --porcelain --untracked-files=all`. If dirty or in use by another session, preserve it and ask before using it; do not stash, reset, clean, overwrite or delete someone else's work. If an unrelated path exists, choose another unused path.
 - Leave the original checkout's branch and files in place, including uncommitted changes. Worktrees share refs and objects, so fetches and the new branch are still visible in the repository. Do not use `--force` or `--ignore-other-worktrees`: Git's branch ownership protects concurrent work.
 
 ### Destination
 
-Without a user path or repository convention, use the location where the running agent keeps its own worktrees. It does not depend on the checkout's parent directory being writable; in sandboxes that directory often is not. `<main>` is the main worktree's root, `<repo>` is its directory name, and `<id>` is `issue-<number>`, or `pr-<number>` for a PR without a linked issue.
+Without a user path or repository convention, use the location where the running agent keeps its own worktrees. It does not depend on the checkout's parent directory being writable; in sandboxes that directory often is not. `<main>` is the main worktree's root, `<repo>` is its directory name, and `<id>` is `issue-<number>`, or `pr-<number>` for a PR without a linked issue. Before a PR or issue exists, use `task-<summary>-<unique-run-id>` to avoid collisions.
 
 | Agent | Destination |
 |---|---|
@@ -40,6 +40,14 @@ These rules apply to every destination, however it was chosen:
   ```
 - Tools run in the main or original checkout, such as linters and test globs, may pick up a nested worktree. Run checks only in the worktree ("Work and resume").
 
+## New work without an issue
+
+Use the new issue procedure below with these substitutions:
+
+- Use an unused `refs/agent-skills/author-pr/pending/<unique-run-id>` for the fetch. After recording the base SHA and creating the branch, delete only this temporary ref with `git update-ref -d "${fetch_ref:?}" "${base_sha:?}"`, including on failure after fetching. Cleanup only handles numbered refs.
+- For existing changes, choose the starting commit as in `without-issue.md` instead of always branching from the fetched base. Keep the fetched SHA for comparison.
+- For both creation and guarded startup, replace the entire numbered lock reason with `"issue-to-pr ${repo:?} branch ${branch:?}"`. Use the intended topic branch for a new checkout and the verified current branch for an existing one (the HEAD SHA if detached). Keep this lock through publication. Subsequent PR invocations use the real PR number.
+
 ## New issue
 
 Use the latest default branch of the target repository and the branch naming convention in `conventions.md`. The following variables are values already identified for this run; `base_remote` must point to the target repository (often `origin`), not an unrelated fork. Choose a unique `fetch_ref`, such as `refs/agent-skills/author-pr/<number>/<unique-run-id>`, so parallel fetches cannot replace the shared `FETCH_HEAD` between commands.
@@ -53,7 +61,7 @@ git worktree add --lock --reason "issue-to-pr ${repo:?}#${number:?}" \
   -b "${branch:?}" "${worktree:?}" "${base_sha:?}"
 ```
 
-If the branch already exists, inspect it and its registered worktree instead of recreating or resetting it. Reuse it only after confirming it belongs to this issue; ask if its purpose is unclear. Git cannot attach the same branch to two worktrees: use its verified, available worktree rather than detaching it from another checkout.
+If the branch already exists, inspect it and its registered worktree instead of recreating or resetting it. Reuse it only after confirming it belongs to this task; ask if its purpose is unclear. Git cannot attach the same branch to two worktrees: use its verified, available worktree rather than detaching it from another checkout.
 
 ## Existing PR or review fixes
 
