@@ -106,9 +106,7 @@ def read_fields(text):
     }
 
 
-def read_items(body):
-    body = body.replace("\r\n", "\n")
-    source_prs = set(SOURCE_MARKER.findall(body))
+def read_items(body, source_prs):
     items = {}
     group = None
     for block in BLOCK.split(body):
@@ -120,9 +118,11 @@ def read_items(body):
         if not match:
             continue
         pr, index, location = match.groups()
+        if pr not in source_prs:
+            continue
         item_id = f"#{pr}-{index}"
         fields = read_fields(text)
-        if item_id in items or not group or group[1] != pr or pr not in source_prs or fields is None:
+        if item_id in items or not group or group[1] != pr or fields is None:
             items[item_id] = None
             continue
         items[item_id] = {"pr": int(pr), "issue": int(group[2]), "sha": group[3], "location": location, **fields}
@@ -141,21 +141,32 @@ def read_log(repo, number, hostname, *, rows_only=False):
         raise ValueError(f"{repo}#{number} is missing the log marker")
 
     rows = read_rows(body)
-    if rows and not rows_only:
+    result = {"repository": repo, "number": number, "url": issue.get("html_url"),
+              "state": issue.get("state"), "rows": rows}
+    if not rows_only:
         comments = read_comments(f"{path}/comments?per_page=100", hostname)
-        linked_urls = {row["comment_url"].casefold() for row in rows}
-        linked_items = {
-            comment["html_url"].casefold(): read_items(comment["body"])
-            for comment in comments
-            if isinstance(comment.get("html_url"), str)
-            and comment["html_url"].casefold() in linked_urls
-            and isinstance(comment.get("body"), str)
-        }
+        # Collection can stop after posting a comment but before adding any rows.
+        collected = set()
+        linked_items = {}
+        for comment in comments:
+            body = comment.get("body")
+            if not isinstance(body, str):
+                raise ValueError("cannot verify observations without a comment body")
+            body = body.replace("\r\n", "\n")
+            sources = set(SOURCE_MARKER.findall(body))
+            if not sources:
+                continue
+            items = read_items(body, sources)
+            collected.update(items)
+            url = comment.get("html_url")
+            if isinstance(url, str):
+                linked_items[url.casefold()] = items
+        result["missing_rows"] = sorted(collected.difference(row["id"] for row in rows))
         for row in rows:
             row["item"] = linked_items.get(row["comment_url"].casefold(), {}).get(row["id"])
             if row["item"] is None:
                 row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
-    return {"repository": repo, "number": number, "url": issue.get("html_url"), "rows": rows}
+    return result
 
 
 def main():
