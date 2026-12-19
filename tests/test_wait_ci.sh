@@ -205,14 +205,16 @@ assert_eq 1 "$RC" "exit status"
 assert_eq '[{"name":"z","url":"first"},{"name":"a","url":"second"},{"name":"external","url":"ext"}]' \
   "$(jq -c .failing <<<"$OUT")" "failing"
 
-t "malformed check runs or statuses stop the wait"
-for endpoint in "$CHECKS_RESPONSE" "$FAKE_REST_DIR/repos_o_r_commits_${SHA}_status.json"; do
-  reset
-  printf '{}' >"$endpoint"
-  run_wait
-  assert_eq 2 "$RC" "exit status"
-  assert_eq "" "$OUT" "stdout"
-  assert_contains "$ERR" "invalid response for repos/o/r/commits/$SHA/" "stderr"
+for endpoint in check-runs status; do
+  for response in '' '{}' '{"check_runs": {}, "statuses": {}}'; do
+    t "reject invalid $endpoint response: ${response:-empty body}"
+    reset
+    printf '%s' "$response" >"$FAKE_REST_DIR/repos_o_r_commits_${SHA}_${endpoint}.json"
+    run_wait
+    assert_eq 2 "$RC" "exit status"
+    assert_eq "" "$OUT" "stdout"
+    assert_contains "$ERR" "invalid response for repos/o/r/commits/$SHA/$endpoint" "stderr"
+  done
 done
 
 t "an API error is not read as no CI"

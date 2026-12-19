@@ -107,11 +107,20 @@ finish() {
   finish_with_mergeability "$@"
 }
 
+# Require at least one page so an empty body cannot look like an empty CI list.
+ci_items() {
+  jq -cs --arg field "$1" '
+    if length > 0 and all(.[]; (.[$field] | type) == "array")
+    then [.[][$field][]]
+    else error("expected an array in " + $field)
+    end'
+}
+
 check_run_entries() {
   local wf_raw checks workflows
   # Workflow name and event are not in check runs. If the lookup fails, keep check suites separate.
   wf_raw="$(gh api --paginate "$workflows_path" 2>/dev/null)" || wf_raw='{"workflow_runs": []}'
-  checks="$(jq -sc '[.[].check_runs[]]' <<<"$1")" || return
+  checks="$(ci_items check_runs <<<"$1")" || return
   workflows="$(jq -sc '[.[].workflow_runs[]]' <<<"$wf_raw")" || return
   jq -cs '
     (.[1] | map({key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
@@ -180,7 +189,7 @@ read_ci() {
   runs="$(latest_runs "$entries")"
   # The combined status already holds the latest status per context. Its own "state" is "pending"
   # when no status exists at all, so only the individual statuses are read.
-  statuses="$(jq -cs '[.[].statuses[]]' <<<"$status_raw")" ||
+  statuses="$(ci_items statuses <<<"$status_raw")" ||
     api_error "invalid response for repos/${repo}/commits/${sha}/status"
 }
 
