@@ -174,6 +174,47 @@ run_wait
 assert_eq 3 "$RC" "exit status"
 assert_eq timeout "$(jq -r .state <<<"$OUT")" "state"
 
+t "a pending check delays a failed status until the next poll"
+reset
+checks '[{"name":"build","status":"queued"}]'
+printf '{"check_runs":[%s]}\n' "$run_completed" >"$CHECKS_RESPONSE.next"
+statuses '[{"context":"external","state":"failure","target_url":"ext"}]'
+run_wait --timeout 5
+assert_eq 1 "$RC" "exit status"
+assert_eq 2 "$(grep -c '/check-runs' "$FAKE_GH_LOG")" "polled again before reporting failure"
+assert_eq '{"state":"failure","sha":"abc123","mergeable":true,"failing":[{"name":"external","url":"ext"}],"checks_source":"check-runs"}' "$OUT" "result"
+
+t "a pending status delays a failed check through timeout"
+reset
+checks '[{"name":"build","status":"completed","conclusion":"failure"}]'
+statuses '[{"context":"external","state":"pending"}]'
+run_wait
+assert_eq 3 "$RC" "exit status"
+assert_eq '{"state":"timeout","sha":"abc123","mergeable":true,"failing":[],"checks_source":"check-runs"}' "$OUT" "result"
+
+t "tied checks keep the first entry and failures retain input order before statuses"
+reset
+checks '[
+  {"name":"z","status":"completed","conclusion":"failure","html_url":"first"},
+  {"name":"a","status":"completed","conclusion":"cancelled","html_url":"second"},
+  {"name":"z","status":"completed","conclusion":"success"},
+  {"name":"other","status":"completed","conclusion":"neutral"}]'
+statuses '[{"context":"external","state":"error","target_url":"ext"}]'
+run_wait
+assert_eq 1 "$RC" "exit status"
+assert_eq '[{"name":"z","url":"first"},{"name":"a","url":"second"},{"name":"external","url":"ext"}]' \
+  "$(jq -c .failing <<<"$OUT")" "failing"
+
+t "malformed check runs or statuses stop the wait"
+for endpoint in "$CHECKS_RESPONSE" "$FAKE_REST_DIR/repos_o_r_commits_${SHA}_status.json"; do
+  reset
+  printf '{}' >"$endpoint"
+  run_wait
+  assert_eq 2 "$RC" "exit status"
+  assert_eq "" "$OUT" "stdout"
+  assert_contains "$ERR" "invalid response for repos/o/r/commits/$SHA/" "stderr"
+done
+
 t "an API error is not read as no CI"
 reset
 rm "$FAKE_REST_DIR/repos_o_r_commits_${SHA}_status.json"
