@@ -14,6 +14,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | [collect-observations](skills/collect-observations/SKILL.md) | Collect the observations comments `orchestrate-issue` posted on merged PRs (given by PR or issue numbers, sub-issues or a milestone) into one log issue with a status table, creating the log or appending to one and skipping PRs already collected |
 | [triage-observations](skills/triage-observations/SKILL.md) | Decide open observations, file issues or comment on existing ones, update the log and close it when all copied items have decisions |
 | [setup-dev-env](skills/setup-dev-env/SKILL.md) | Set up a freshly cloned repository (sbx sandbox, host PC or cloud): pinned runtime versions, devtools, frozen dependency install and a run of the existing tests, ending with a summary of what was set up |
+| [check-agent-skills](skills/check-agent-skills/SKILL.md) | Compare the active plugin’s `skills/` files with the latest default branch of `yasukei/agent-skills` without updating the plugin |
 
 `collect-observations` and `triage-observations` write to GitHub by default. Add `--dry-run` for a short, read-only summary. Run again without the flag to apply changes based on the latest GitHub state.
 
