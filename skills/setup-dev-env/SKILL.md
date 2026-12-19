@@ -1,6 +1,6 @@
 ---
 name: setup-dev-env
-description: Set up the development environment of a freshly cloned repository (sbx sandbox, host PC or cloud), from runtime versions (.nvmrc, .python-version, ...) and devtools (npm, pnpm, yarn, uv, poetry, ...) through dependency install to a passing run of the existing tests, then summarize what was set up (e.g. 「開発環境をセットアップして」「cloneしたので環境構築して」「テストが通る状態にして」). Not for implementing changes (use issue-to-pr).
+description: Set up the development environment of a freshly cloned repository (sbx sandbox, host PC or cloud), from runtime versions (.nvmrc, .python-version, ...) and devtools (npm, pnpm, yarn, uv, poetry, ...) through dependency install to a passing run of the existing tests, then summarize what was set up (e.g. 「開発環境をセットアップして」「cloneしたので環境構築して」「テストが通る状態にして」). Not for implementing changes (use author-pr).
 ---
 
 # setup-dev-env

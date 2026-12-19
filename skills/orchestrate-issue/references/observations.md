@@ -7,7 +7,7 @@ Read before posting the observations comment or writing the final report. Observ
 Post the comment yourself; it is the one GitHub post this skill makes. Post it only after the PR is merged:
 
 - The reviewer reported the merge, and `merged` is `true` in "PR state" in `github-commands.md`.
-- Before the merge, the comment would disturb the loop. `issue-to-pr` counts every comment without its `<!-- issue-to-pr -->` marker as reviewer activity, and `pr-review` takes every comment without `<!-- pr-review -->` as the author's. After the merge, no agent works on the PR.
+- Before the merge, the comment would disturb the loop. `author-pr` counts every comment without its `<!-- issue-to-pr -->` marker as reviewer activity, and `review-pr` takes every comment without `<!-- pr-review -->` as the author's. After the merge, no agent works on the PR.
 
 | Case | What to do |
 |---|---|

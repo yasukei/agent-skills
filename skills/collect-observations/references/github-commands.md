@@ -36,7 +36,7 @@ gh api --paginate "repos/${repo:?}/issues/${issue:?}/timeline?per_page=100" | jq
    | .number] | unique'
 ```
 
-A mention does not make a PR the issue's implementation. In the fallback, keep a candidate only if it is merged and its body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `issue-to-pr` writes it:
+A mention does not make a PR the issue's implementation. In the fallback, keep a candidate only if it is merged and its body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `author-pr` writes it:
 
 ```bash
 gh api "repos/${repo:?}/pulls/${pr:?}" | jq --arg repo "${repo:?}" --arg issue "${issue:?}" '

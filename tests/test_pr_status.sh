@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Tests for skills/issue-to-pr/scripts/pr_status.sh.
+# Tests for skills/author-pr/scripts/pr_status.sh.
 # A fake gh (tests/fake-bin/gh) goes first in PATH, so the tests do not depend on GitHub authentication or the network.
 # Each case runs on both the GraphQL path and the REST / CCR route path used where GraphQL returns 403,
 # and checks that both give the same result (run_status).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="$ROOT/skills/issue-to-pr/scripts/pr_status.sh"
+SCRIPT="$ROOT/skills/author-pr/scripts/pr_status.sh"
 # shellcheck source=tests/lib.sh
 . "$ROOT/tests/lib.sh"
 

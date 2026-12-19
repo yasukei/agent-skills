@@ -42,7 +42,7 @@ These rules apply to every destination, however it was chosen:
 
 ## New issue
 
-Use the latest default branch of the target repository and the branch naming convention in `conventions.md`. The following variables are values already identified for this run; `base_remote` must point to the target repository (often `origin`), not an unrelated fork. Choose a unique `fetch_ref`, such as `refs/agent-skills/issue-to-pr/<number>/<unique-run-id>`, so parallel fetches cannot replace the shared `FETCH_HEAD` between commands.
+Use the latest default branch of the target repository and the branch naming convention in `conventions.md`. The following variables are values already identified for this run; `base_remote` must point to the target repository (often `origin`), not an unrelated fork. Choose a unique `fetch_ref`, such as `refs/agent-skills/author-pr/<number>/<unique-run-id>`, so parallel fetches cannot replace the shared `FETCH_HEAD` between commands.
 
 ```bash
 # REST works even when GraphQL is blocked. repo is OWNER/REPO.
@@ -68,7 +68,7 @@ fetched_sha=$(git rev-parse "${fetch_ref:?}^{commit}")
 ```
 
 Verify `fetched_sha` equals the API's `head_sha`; if it changed during preparation, refresh the metadata and fetch again. Stop if the head repository or branch is unavailable.
-The leading `+` updates only this run's private `refs/agent-skills/issue-to-pr/...` fetch ref when a remote head is rewritten. Never use a local branch or another run's ref as `fetch_ref`; branch fast-forwards and the prohibition on force-pushes still apply.
+The leading `+` updates only this run's private `refs/agent-skills/author-pr/...` fetch ref when a remote head is rewritten. Never use a local branch or another run's ref as `fetch_ref`; branch fast-forwards and the prohibition on force-pushes still apply.
 
 - If the head branch is already checked out, inspect and reuse that worktree only under the checks above.
 - If the local branch exists but is not checked out, attach it with `git worktree add --lock --reason "issue-to-pr ${repo:?}#${pr:?}" "${worktree:?}" "${head_ref:?}"` after verifying its identity and history. If it does not exist, use the same lock options with `git worktree add -b "${head_ref:?}" "${worktree:?}" "${fetched_sha:?}"`.
@@ -89,7 +89,7 @@ Acquire the shared guard before using the linked checkout. Under the guard, veri
 
 - If unlocked, run `git worktree lock --reason "issue-to-pr ${repo:?}#${number:?}" "${worktree:?}"`. Release the guard after locking succeeds and keep the Git lock for the run.
 - If already locked, an in-place run may continue under a pre-existing lock from outside these skills. For dedicated `--worktree` reuse, accept a pre-existing lock only if you can verify it belongs to this session's harness. A matching reason alone is insufficient. If continuing, report the existing lock and its reason and keep the guard until the run stops. This protects the checkout even if the owner releases its Git lock. Leave that Git lock to its owner.
-- Treat an existing `issue-to-pr` or `pr-review` lock as possible agent use and stop. Also stop if the guard is unavailable, verification fails, or a needed Git lock cannot be acquired. Release any guard this run acquired and report the reason.
+- Keep the original lock prefixes so older and newer runs recognize each other. Treat an existing `issue-to-pr` or `pr-review` lock as possible agent use and stop. Also stop if the guard is unavailable, verification fails, or a needed Git lock cannot be acquired. Release any guard this run acquired and report the reason.
 
 The startup and cleanup guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`. Use Git's absolute common directory and the linked worktree's absolute Git directory (`git -C "$worktree" rev-parse --path-format=absolute --git-common-dir` and `git -C "$worktree" rev-parse --absolute-git-dir`). Verify the common directory is the target repository's and that the Git directory is directly under its `worktrees/` directory. Use that Git directory's final component as the ID, because Git can give the worktree a different ID than its checkout basename.
 

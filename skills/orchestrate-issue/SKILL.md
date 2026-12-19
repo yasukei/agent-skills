@@ -1,6 +1,6 @@
 ---
 name: orchestrate-issue
-description: Resolve GitHub issues by orchestrating an implementer (issue-to-pr) and a reviewer (pr-review) until each PR is ready to merge, or merged with --merge. Claude Code only; runs only when invoked explicitly. Not for implementing an issue yourself (use issue-to-pr) or reviewing a PR (use pr-review).
+description: Resolve GitHub issues by orchestrating an implementer (author-pr) and a reviewer (review-pr) until each PR is ready to merge, or merged with --merge. Claude Code only; runs only when invoked explicitly. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
 disable-model-invocation: true
 ---
 
@@ -16,11 +16,11 @@ Claude Code only: the workflow needs subagents and background completion notific
 
 | Role | Default agent | Start with | Skill invocation |
 |---|---|---|---|
-| Implementer | Codex | `codex exec` (`references/codex.md`) | `$<issue-to-pr> <issue> --worktree` |
-| Reviewer | Claude Code | Agent tool subagent with `effort: "high"` | `<pr-review> <PR> --worktree` |
+| Implementer | Codex | `codex exec` (`references/codex.md`) | `$<author-pr> <issue> --worktree` |
+| Reviewer | Claude Code | Agent tool subagent with `effort: "high"` | `<review-pr> <PR> --worktree` |
 
 - Before starting an agent, read "Installed skill names" in `references/handoffs.md`. A wrong name does not fail loudly: the agent would work without the skill's procedure.
-- Replace a role's agent only when the user asks. A Claude Code implementer is a subagent; a Codex reviewer uses `codex exec` with `$<pr-review>`.
+- Replace a role's agent only when the user asks. A Claude Code implementer is a subagent; a Codex reviewer uses `codex exec` with `$<review-pr>`.
 - Start Codex with `codex exec`, not through the Codex plugin's companion. The companion runs `--write` tasks in `workspace-write`, which overrides the user's Codex configuration (as of 2026-11-09).
 - Do not set or change an agent's permissions, model or effort. Preparing them is the user's environment setup. The one exception is the reviewer's `effort: "high"` above.
 - Keep each role's handle: the Codex `thread_id` and the reviewer subagent's ID. Resume the same agent for fixes and re-checks (`codex exec resume`, SendMessage), so it keeps its context.

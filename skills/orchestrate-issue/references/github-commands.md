@@ -37,7 +37,7 @@ gh api --paginate "repos/${repo:?}/issues/${issue:?}/timeline" | jq -s --arg rep
    | {number, title, html_url}]'
 ```
 
-A mention does not make a PR the issue's implementation. Keep only a candidate whose body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `issue-to-pr` writes it. Then confirm its state and head:
+A mention does not make a PR the issue's implementation. Keep only a candidate whose body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `author-pr` writes it. Then confirm its state and head:
 
 ```bash
 gh api "repos/${repo:?}/pulls/${pr:?}" | jq --arg repo "${repo:?}" --arg issue "${issue:?}" '
