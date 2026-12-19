@@ -14,13 +14,18 @@ Comments and the PR body end with a signature (`scripts/signature.sh`, "Signatur
 
 For an explicit target (`#<n>`, `OWNER/REPO#<n>`, URL), verify its repository and whether it is an issue or PR (`references/github-commands.md`). Distinguish the target from links given as background. Ask if unclear.
 
-With no instructions or for CI/review help without a target, look up the current branch's PR. If there is no unique match, ask for the target. Never infer permission to publish local changes from an empty invocation.
+Without an explicit target, check the original branch for open PRs before switching branches or creating a worktree. Stop on lookup failure and ask which PR if several match.
+
+- **No instructions or CI/review help**: use the current branch's PR. If none exists, ask for the target. Never infer permission to publish local changes from an empty invocation.
+- **Direct implementation request**: unless the user requests a separate PR, announce the current branch's open PR and use the PR workflow below. Ask before editing if the change may fall outside its scope. Start a new PR only if no PR matches or the user requests a separate one.
+
+### Workflow by target
 
 - **Issue**: follow steps 1–4, report the new PR URL and end.
 - **New PR without an issue** (implement a request or publish specified changes): read `references/without-issue.md` before changing anything. Follow steps 1–4, report the new PR URL and end. Do not create an issue or invent a number. Ask if the repository requires one.
   - Check the proposed head and any source branch being published for an open PR. If found, report its URL and ask how to proceed to avoid duplicates. Stop if the lookup fails or the outgoing diff is empty.
   - Preserve unrelated work, including staged edits. Ask if changes cannot be separated safely or a transfer conflicts. Never push to the default branch.
-- **PR or CI/review request**: follow steps 1–2, then handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`). If another account opened it, ask before pushing to their branch.
+- **PR or CI/review request**: follow steps 1–2. For a direct change, implement it on the PR head, run step 3 and push to that head. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`). If another account opened it, ask before pushing to their branch.
 
 ## Isolated checkout (`--worktree`)
 

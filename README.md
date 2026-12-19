@@ -15,7 +15,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | [triage-observations](skills/triage-observations/SKILL.md) | Recommend decisions for open observations in a log, then file approved issues, comment on existing issues and update the approved statuses |
 | [setup-dev-env](skills/setup-dev-env/SKILL.md) | Set up a freshly cloned repository (sbx sandbox, host PC or cloud): pinned runtime versions, devtools, frozen dependency install and a run of the existing tests, ending with a summary of what was set up |
 
-To open a PR without an issue, try `author-pr Fix the typo in the README` or `author-pr Open a PR for my current changes`. With no target or instructions, `author-pr` looks up the current branch's PR.
+To open a PR without an issue, try `author-pr Fix the typo in the README` or `author-pr Open a PR for my current changes`. If the current branch already has an open PR, direct implementation requests update it by default. Ask for a separate PR to start fresh.
 
 `orchestrate-issue` runs in the session's effort. To use a different one, set `/effort` before invoking. Skill frontmatter can change effort only for the current turn, and the orchestrator works across many turns.
 
