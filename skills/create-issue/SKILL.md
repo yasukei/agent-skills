@@ -5,18 +5,21 @@ description: Write and create GitHub issues in a fixed format (task and bug temp
 
 # create-issue
 
-Write issues in a fixed format. The goal is issues with the same structure every time, that can be started and checked for completion just by reading them. In particular, the Acceptance criteria are used as is as the completion condition when the issue is later implemented and reviewed (e.g. with author-pr), so write them in a verifiable form.
+Write self-contained issues in a consistent format. Implementers and reviewers use the acceptance criteria as written to decide when the work is complete, so make them verifiable.
 
-Commands, and REST replacements for them, are in `references/github-commands.md`. If `gh` fails with `HTTP 403` saying GraphQL is not available, read that file and use the REST commands.
+For GitHub commands, see `references/github-commands.md`. If HTTP 403 says GraphQL is unavailable, use the REST alternatives there.
 
-## 1. Prepare the issue
+## 1. Prepare the draft
 
 Before writing the body, read `references/issue-format.md` for template precedence, format, metadata and filing order.
 
-## 2. Create the issue
+Sign each body once with `scripts/signature.sh` after any parent line so readers can identify the author. Follow "Signature" in the issue format. Save the signed draft in a temporary file to avoid shell quoting errors.
 
-Include the signature from `scripts/signature.sh` in each new issue body ("Signature" in `references/issue-format.md`) so readers can identify its author. Write the signed body to a temporary file and pass it with `--body-file`, so shell quoting cannot break it (commands in `references/github-commands.md`).
+## 2. Decide whether to publish
 
-- If the user explicitly said "create it", create it. If asked only for a draft, or if you filled in much of the content by guessing, show the body and confirm before creating.
-- Apply the filing order and parent links from the issue format.
-- After creating, post the issue URL.
+- If the user asked only for a draft or you guessed much of the content, show the signed draft and wait for confirmation before creating the issue.
+- Otherwise, if the user explicitly asked to create the issue, proceed.
+
+## 3. File the issue
+
+Pass the signed file with `--body-file` or the REST equivalent. Reuse it unchanged for retries. Follow the filing order and parent linking rules in the issue format. After creation, post the issue URL.
