@@ -13,7 +13,7 @@ When unsure, ask in chat before posting on the PR.
 
 | Request | Steps |
 |---|---|
-| Issue | Find its PR once (0). If ready, start at 1. |
+| Issue | Find its PR once (0). If one is ready for review, start at 1. |
 | First PR review | Prepare (1), review the diff (2), post one review (3), then check readiness (5). |
 | Re-check | Check new commits and replies once (4), then check readiness (5). |
 
