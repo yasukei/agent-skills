@@ -39,15 +39,15 @@ gh api --paginate "repos/$repo/issues/comments?per_page=100" --hostname "$host" 
   --jq '.[] | {issue_url, html_url, body}'
 ```
 
-Look for a standalone line anywhere in the body that exactly matches the marker format for this log (repository names are case-insensitive). Ignore markers and backlinks inside code blocks or quoted examples. Require a backlink for each marked item that pairs its log comment URL with its item ID. Text after the marker, such as an appended footer, leaves the match valid. Compare individual item IDs, since groups may differ on retry. Check that any matched comment is on an issue in the log repository and host by reading its `issue_url` and ruling out PRs. A marked issue body supplies `issue #N`, and a marked fold comment supplies `in #N`. Include its URL in the plan. If multiple posts claim one item, report the conflict and leave its row open pending clarification.
+Look for a standalone line anywhere in the body that exactly matches the marker format for this log (repository names are case-insensitive). Ignore markers and backlinks inside code blocks or quoted examples. Require a backlink for each marked item that pairs its log comment URL with its item ID. Text after the marker, such as an appended footer, leaves the match valid. Compare individual item IDs, since groups may differ on retry. Check that any matched comment is on an issue in the log repository and host by reading its `issue_url` and ruling out PRs. A marked issue body supplies `issue #N`, and a marked fold comment supplies `in #N`. Include its URL in the final report. If multiple posts claim one item, report the conflict and leave its row open pending clarification.
 
-Read markers while planning and refresh the check before executing the approved plan or retrying a post. If a marker already covers an item, skip posting it and use the existing result when it matches the approved plan. If only some members of a planned group are covered or the recovered outcome differs from the plan, present the updated plan for approval before posting anything for that group. On a failed or uncertain POST, check the markers before considering any retry. If the lookup fails, stop and report the uncertainty instead of posting again.
+Read markers while planning and refresh them before posting or retrying. Reuse verified results even if the grouping changed. For partial matches, remove covered items and recheck the remaining group for duplicates before drafting again. Leave conflicting or uncertain items open and report them. On a failed or uncertain POST, check markers before considering any retry. If the lookup fails, stop and report the uncertainty instead of posting again.
 
-For a recovered issue with a `Part of #N.` line, verify its parent relationship while planning (see "Link approved sub-issues" below). Include a missing link in the plan for approval before recording the row's status. If the sub-issues API is unavailable, report the body-only fallback in the plan.
+For a recovered issue with a `Part of #N.` line, verify its parent relationship while planning (see "Link sub-issues" below). Restore a missing link during execution before recording the status. If the sub-issues API is unavailable, mention the body-only fallback.
 
-## Publish approved issues and comments
+## Publish issues and comments
 
-Verify that each fold target is still an open issue in the log repository. Once a plan is approved, use the exact approved Markdown files, including signatures and retry markers. Leave recovered posts untouched so their original attribution survives. Pass any approved metadata and use the returned issue number and URLs when updating the log and reporting.
+Verify that each fold target is still an open issue in the log repository. Use the prepared Markdown files, including signatures and retry markers. Leave recovered posts untouched so their original attribution survives. Pass the selected metadata and use the returned issue number and URLs when updating the log and reporting.
 
 ```bash
 gh issue create -R "$host/$repo" --title "$title" --body-file "$issue_file"
@@ -63,9 +63,9 @@ gh api "repos/$repo/issues/$target/comments" --hostname "$host" -X POST -F body=
   --jq '{html_url}'
 ```
 
-Append the approved metadata to issue creation as needed. For REST use `-f 'labels[]=LABEL'`, `-f 'assignees[]=LOGIN'`, and `-F milestone=N`, with the milestone number from `gh api --paginate "repos/$repo/milestones?state=all&per_page=100" --hostname "$host"`. For `gh issue create` use `--label`, `--assignee` and `--milestone`.
+Append the selected metadata to issue creation as needed. For REST use `-f 'labels[]=LABEL'`, `-f 'assignees[]=LOGIN'`, and `-F milestone=N`, with the milestone number from `gh api --paginate "repos/$repo/milestones?state=all&per_page=100" --hostname "$host"`. For `gh issue create` use `--label`, `--assignee` and `--milestone`.
 
-### Link approved sub-issues
+### Link sub-issues
 
 Use the child issue's REST `id` as `sub_issue_id`. If creation returned only the URL or the issue was recovered by its marker, get the ID by its issue number.
 
@@ -77,9 +77,9 @@ gh api "repos/$repo/issues/$parent/sub_issues" --hostname "$host" \
 
 To verify the relationship, check `gh api --paginate "repos/$repo/issues/$parent/sub_issues?per_page=100" --hostname "$host" --jq '.[].id'` for the child ID. Refresh this check before linking a recovered issue and skip the POST if the relationship already exists. If the API is unavailable, follow the body-only fallback in `references/issue-format.md`. If the link cannot be verified or applied for another reason, stop before recording that issue's status and report the issue URL and the link state so a retry can recover it.
 
-## Record the approved statuses
+## Record the statuses
 
-After posting or recovering the approved work, get a fresh copy of the log, prepare the body, and PATCH it immediately. Select rows by their item IDs and log comment links in the Item / Summary / Status table. Compare them with the approved plan and preserve rows that are missing, no longer open or otherwise changed. Write no issue or fold status without a verified issue or comment. Keep open requires no write.
+After posting or recovering the work, get a fresh copy of the log, prepare the body, and PATCH it immediately. Select rows by their item IDs and log comment links in the Item / Summary / Status table. Compare them with the plan and preserve rows that are missing, no longer open or otherwise changed. Write no issue or fold status without a verified issue or comment. Keep open requires no write.
 
 ```bash
 gh api "repos/$repo/issues/$log" --hostname "$host" > "$fresh_issue"
@@ -89,11 +89,11 @@ gh api "repos/$repo/issues/$log" --hostname "$host" -X PATCH -F body=@"$updated_
 
 Verify the fresh issue is the marked log. Change only the Status cell text of the selected rows. Preserve the cell padding, all other text and the final newline as received. Check the diff against the freshly fetched body before patching. Skip the patch when there are no changes. If time passes or a concurrent edit is reported before the patch, start from a new read. GitHub accepts the whole body here, so the fresh read reduces the window for overwriting concurrent edits.
 
-Check the resulting statuses and report errors. If the patch fails, leave the approved posts in place. Their markers let a later run propose recording the missing statuses without repeating those posts.
+Check the resulting statuses and report errors. If the patch fails, leave the posts in place. Their markers let a later run record the missing statuses without repeating those posts.
 
 ## Close the log
 
-After verifying the approved issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host" --rows-only`. This returns the entire table without fetching the linked comments. Check every row, including those outside any filter. If the read fails or any row is `open`, report the reason and skip closure. If closure was approved and every row is decided, immediately send a state-only PATCH:
+After verifying the issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host" --rows-only`. This returns the entire table without fetching the linked comments. Check every row, including those outside any filter. If the read fails or any row is `open`, report the reason and skip closure. If every row is decided and the user did not request keeping the log open, immediately send a state-only PATCH:
 
 ```bash
 gh api "repos/$repo/issues/$log" --hostname "$host" -X PATCH \

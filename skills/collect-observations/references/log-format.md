@@ -78,7 +78,7 @@ When appending or repairing, preserve the original signature and leave unsigned 
 
 - The status table: add the new rows after the existing ones. Do not change, reorder or delete existing rows; their statuses are decisions people made.
 - The **PRs with no observations** line: add the new PRs (add the line after the status values line if it is missing). See "PRs with no observations" below for which PRs go there.
-- The log marker: add `<!-- collect-observations:log -->` as the last line if the body does not have it (a log written before this skill). The plan says so first.
+- The log marker: add `<!-- collect-observations:log -->` as the last line if the body does not have it (a log written before this skill). Mention the addition in the preview or report.
 
 ## Status rows
 
@@ -90,7 +90,7 @@ One row per item, in the order of the log comments:
 | Summary | A short phrase (about 60 characters) saying what the Observation is about. Describe it; do not judge it |
 | Status | `open` |
 
-Never set a status other than `open`, and never write a reason in the Summary. Deciding each item (an issue, folding it into one, dropping it) is the user's step after this skill.
+Never set a status other than `open`, and never write a reason in the Summary. Deciding each item (an issue, folding it into one, dropping it) belongs to `triage-observations`.
 
 An ID already in the table is not added again.
 
@@ -100,7 +100,7 @@ If the body would exceed 65,536 characters, do not cut rows. Stop and tell the u
 
 The line lists only PRs whose copied source is the no-observations line (`No observations were reported in this session for PR #<PR> ...`): a recorded "none". `orchestrate-issue` posts that line so a log can tell "none" from "forgotten".
 
-Never list a `no-comment` or `not-merged` PR there. Nothing was recorded for them, so listing them would turn "forgotten" into "none". They appear only in the plan and the final report.
+Never list a `no-comment` or `not-merged` PR there. Nothing was recorded for them, so listing them would turn "forgotten" into "none". They appear only in the skip counts or final report.
 
 ## Leftovers
 
@@ -109,4 +109,4 @@ A run that posted log comments and then failed to update the body leaves items i
 - An item ID in a comment with a source marker but not in the status table: add its row.
 - A PR whose copied source is the no-observations line but not on the **PRs with no observations** line: add it.
 
-List these in the plan as repairs. They are written in step 6 even when no comment is posted.
+Count these as repairs. They are written in step 6 even when no comment is posted.
