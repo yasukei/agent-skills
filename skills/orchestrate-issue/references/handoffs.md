@@ -111,7 +111,7 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Reviewer: first review
 
-Start it with the Agent tool, at `effort: "high"`, in the target repository's checkout.
+Start the reviewer in the target repository's checkout using the launch and effort settings in "Roles" in `SKILL.md`. Record its ID for re-checks. Omit the high-effort signature instruction below for a Codex reviewer because its effort depends on the user's settings.
 
 ```text
 Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
