@@ -248,6 +248,24 @@ assert_eq 2 "$RC" "exit status"
 assert_eq '' "$OUT" "no JSON"
 assert_contains "$ERR" 'duplicate status row: #40-1' "duplicate ID is reported"
 
+t "two complete copies of an item in one linked comment make only that item ambiguous"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Empty input | open |
+| [#40-2]($FIRST) | Earlier fix | open |
+
+$MARKER
+MD
+} | write_issue
+# Repeat the first SHA group, leaving the second group intact.
+jq '[. | .body |= (split("### PR #40") | [.[0], .[1], .[1], .[2]] | join("### PR #40"))]' <<<"$first" >"$COMMENTS"
+read_log o/r 50
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq 'true' "$(field '.rows[0] | .id == "#40-1" and has("item") and .item == null')" "ambiguous item is null"
+assert_contains "$(field '.rows[0].item_error')" "ambiguous" "duplicate item is explained"
+assert_eq '"The fallback is unused."' "$(field '.rows[1].item.observation')" "other item remains readable"
+
 # Change one part of the valid first comment at a time.
 assert_malformed_item() {
   jq "$1 | [.]" <<<"$first" >"$COMMENTS"
