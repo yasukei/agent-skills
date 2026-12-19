@@ -39,18 +39,18 @@ Then verify, in the same kind of shell the install and tests will run in, that t
 
 ### 4. Devtools
 
-Get the package manager the repository declares (`packageManager`, lockfile, README), at the declared version when one is given (e.g. corepack for pnpm/yarn, `pipx`/`uv tool` for poetry). Details per ecosystem are in the references above.
+Get the package manager the repository declares (`packageManager`, lockfile, README), at the declared version when one is given. Details per ecosystem are in the references above.
 
 ### 5. Dependencies
 
-- Install with the frozen/locked command for that manager (`npm ci`, `pnpm install --frozen-lockfile`, `uv sync --locked`, ... in the references). Follow CI's extras/groups/workspace options.
+- Use the frozen or locked install command for that manager (see the ecosystem references). Follow CI's extras/groups/workspace options.
 - Monorepos: one install at the workspace root; separate projects with their own lockfile get their own install.
 - Copy `.env.example` to `.env` only if the tests need it and `.env` is git-ignored, and only with non-secret defaults.
 - Start services the tests need (database, etc.) the way the repository does (compose file, CI service definitions), when Docker is available.
 
 ### 6. Tests
 
-Run the existing test suite with the command CI uses, else the standard one (`npm test`, `uv run --no-sync pytest`, ...). Set `CI=true` so runners do not stay in watch mode. Long suites may run in the background.
+Run the existing test suite with the command CI uses, or the standard command for that ecosystem if CI gives none. Set `CI=true` so runners do not stay in watch mode. Long suites may run in the background.
 
 When something fails, classify each failure before acting:
 
