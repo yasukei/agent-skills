@@ -19,6 +19,8 @@ To open a PR without an issue, try `author-pr Fix the typo in the README` or `au
 
 `orchestrate-issue` runs in the session's effort. To use a different one, set `/effort` before invoking. Skill frontmatter can change effort only for the current turn, and the orchestrator works across many turns.
 
+`author-pr`, `review-pr`, `orchestrate-issue` and `collect-observations` sign their GitHub comments. In Codex, the signature script uses `jq` to read the latest `turn_context` from the current thread's local session log. For each of model and effort, it prefers the recorded value, then the script argument, then `unknown`.
+
 Each skill lives in `skills/<name>/SKILL.md`.
 
 ## Installation

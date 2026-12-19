@@ -139,7 +139,7 @@ If linking fails, `Part of #<parent>.` in the body is enough; mention it in the 
 
 ## Posting a log comment
 
-Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
+Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). For Codex, the script prefers the current thread's latest `turn_context` for model and effort, falling back per field to the arguments and then `unknown`. Pass `--model` only with the model ID your own instructions state, and `--effort` only if they state one; never guess:
 
 ```bash
 "${skill_dir:?}/scripts/signature.sh" --agent claude-code --model MODEL_ID > SIG_FILE
