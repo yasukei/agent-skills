@@ -5,7 +5,7 @@ Use this procedure for `--reviewers both` throughout the batch. In the ordinary 
 ## Start and track each review
 
 - After CI, give Claude Code and Codex the same PR and the head SHA from the CI wait. Launch both before waiting for either. Keep the implementer and both reviewers in separate sessions even when two roles use the same CLI. Record IDs, worktree paths, checked SHAs, findings, review URLs, observations and verdicts by PR and role so a resume reaches the right agent.
-- Use each reviewer's own detached worktree. If a shared path is specified, clarify separate destinations before launching so the agents cannot change each other's checkout.
+- Before launching either reviewer, determine each detached worktree destination from the user's path, then the repository convention at the PR's base SHA, then the agent's default. Keep distinct destinations. If they coincide, specify separate sibling paths in the handoffs (e.g. append `-claude` and `-codex` to the directory name) so the agents cannot race to create or lock the same checkout. If a mandatory path prevents this, ask for separate destinations before launching. Reuse each reviewer's recorded path on resume.
 - Wait for both reports before requesting fixes or deciding readiness. If either run fails or cannot resume, stop the batch and report the missing review and any partial results. Never substitute the implementer's status or a single GitHub approval for the pair.
 
 ## Combine the results
@@ -17,6 +17,6 @@ Use this procedure for `--reviewers both` throughout the batch. In the ordinary 
 
 ## Confirm readiness
 
-If both have cleared their own findings on the current head but one reported a blocker solely because the other's threads were still open, resume each affected reviewer once after resolution. Ask it to repeat only the merge decision on that SHA, including any required approval. This adds no review round because the code and findings have not changed. If a blocker persists, report it and follow the ordinary stop or recovery rules.
+Once both reviewers have cleared their own findings on the current head, check for stale verdicts. If the only blockers were the partner's open threads or a missing required approval, resume the affected reviewer once after the partner resolves those threads or posts the approval on that SHA. This applies even when neither reviewer opened a thread. Ask it to repeat only the merge decision on the unchanged SHA, including any required approval, and verify branch protection again. This adds no review round because the code and findings have not changed. If a blocker persists, report it and follow the ordinary stop or recovery rules.
 
 Require both ready verdicts on the current head. For `--merge` or later approval, check for conflicts and send only Claude Code the merge handoff. If the head changes, return to CI and both reviewers before retrying. Include both reviewers' results in the final report and keep both sets of observations under the existing `reviewer` source in the single observations comment after merge.

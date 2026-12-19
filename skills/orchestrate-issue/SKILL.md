@@ -28,7 +28,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 ## Rules
 
-- Pass `--worktree` to both skills without a path, unless the user gave one. The skills choose a suitable location for each agent. Record the absolute paths the agents report.
+- Pass `--worktree` to both skills without a path, unless the user gave one or parallel reviewers need distinct paths to avoid a collision. Record the absolute paths the agents report.
 - Do not use the Agent tool's `isolation: "worktree"`, because it would create a second worktree.
 - Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).

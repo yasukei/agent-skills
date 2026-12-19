@@ -84,10 +84,10 @@ This mode returns `no_conflict` with exit 0 when `mergeable` is `true`. The `con
 
 ## PR state
 
-To confirm the merge before posting observations (`observations.md`) and running `cleanup-local` (`cleanup.md`):
+Read the current head and base for parallel reviews. Use the same query to confirm the merge before posting observations (`observations.md`) and running `cleanup-local` (`cleanup.md`).
 
 ```bash
-gh api "repos/${repo:?}/pulls/${pr:?}" --jq '{number, state, merged, merge_commit_sha}'
+gh api "repos/${repo:?}/pulls/${pr:?}" --jq '{number, state, head_sha: .head.sha, base_sha: .base.sha, merged, merge_commit_sha}'
 ```
 
 ## Finding the observations comment
