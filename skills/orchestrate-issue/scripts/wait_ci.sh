@@ -153,6 +153,53 @@ action_job_entries() {
   done <<<"$workflows"
 }
 
+latest_runs() {
+  # Keep the most recently started check per name, workflow and event, preserving input order for ties.
+  jq -s '
+    to_entries | map(.value + {i: .key})
+    | group_by(.key) | map(max_by([.started, -.i])) | sort_by(.i) | map(.run)' <<<"$1"
+}
+
+# Set checks_source, runs and statuses for this poll.
+read_ci() {
+  local runs_raw entries status_raw
+  if runs_raw="$(gh api --paginate "$check_runs_path?per_page=100" 2>"$check_runs_error")"; then
+    cat "$check_runs_error" >&2
+    checks_source=check-runs
+    entries="$(check_run_entries "$runs_raw")" || api_error "invalid response for $check_runs_path"
+  elif grep -Eq '(^|[ (])HTTP 403\)?$' "$check_runs_error"; then
+    checks_source=actions
+    entries="$(action_job_entries)" || exit 2
+  else
+    cat "$check_runs_error" >&2
+    api_error "$check_runs_path"
+  fi
+  status_raw="$(gh api --paginate "repos/${repo}/commits/${sha}/status?per_page=100")" ||
+    api_error "repos/${repo}/commits/${sha}/status"
+
+  runs="$(latest_runs "$entries")"
+  # The combined status already holds the latest status per context. Its own "state" is "pending"
+  # when no status exists at all, so only the individual statuses are read.
+  statuses="$(jq -cs '[.[].statuses[]]' <<<"$status_raw")" ||
+    api_error "invalid response for repos/${repo}/commits/${sha}/status"
+}
+
+evaluate_ci() {
+  # Wait for all checks and statuses so a failure report includes every failing result.
+  jq -cs '
+    .[0] as $runs | .[1] as $statuses
+    | if ($runs | length) + ($statuses | length) == 0 then {state: "none"}
+      elif any($runs[]; .status != "completed") or any($statuses[]; .state == "pending")
+      then {state: "pending"}
+      else
+        ([$runs[] | select(.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not)
+                  | {name, url: .html_url}]
+         + [$statuses[] | select(.state == "failure" or .state == "error")
+                        | {name: .context, url: .target_url}]) as $failing
+        | if $failing == [] then {state: "success"} else {state: "failure", failing: $failing} end
+      end' <<<"$1"$'\n'"$2"
+}
+
 read_pull
 if [ "$mergeability_only" = true ]; then
   finish_with_mergeability no_conflict '[]' 0
@@ -169,40 +216,8 @@ while :; do
     emit_result conflicting '[]' 4
   fi
 
-  if runs_raw="$(gh api --paginate "$check_runs_path?per_page=100" 2>"$check_runs_error")"; then
-    cat "$check_runs_error" >&2
-    checks_source=check-runs
-    entries="$(check_run_entries "$runs_raw")" || api_error "invalid response for $check_runs_path"
-  elif grep -Eq '(^|[ (])HTTP 403\)?$' "$check_runs_error"; then
-    checks_source=actions
-    entries="$(action_job_entries)" || exit 2
-  else
-    cat "$check_runs_error" >&2
-    api_error "$check_runs_path"
-  fi
-  status_raw="$(gh api --paginate "repos/${repo}/commits/${sha}/status?per_page=100")" ||
-    api_error "repos/${repo}/commits/${sha}/status"
-  # Keep the most recently started check per name, workflow and event, preserving input order for ties.
-  runs="$(jq -s '
-    to_entries | map(.value + {i: .key})
-    | group_by(.key) | map(max_by([.started, -.i])) | sort_by(.i) | map(.run)' <<<"$entries")"
-  # The combined status already holds the latest status per context. Its own "state" is "pending"
-  # when no status exists at all, so only the individual statuses are read.
-  statuses="$(jq -cs '[.[].statuses[]]' <<<"$status_raw")" ||
-    api_error "invalid response for repos/${repo}/commits/${sha}/status"
-
-  ci="$(jq -cs '
-    .[0] as $runs | .[1] as $statuses
-    | if ($runs | length) + ($statuses | length) == 0 then {state: "none"}
-      elif any($runs[]; .status != "completed") or any($statuses[]; .state == "pending")
-      then {state: "pending"}
-      else
-        ([$runs[] | select(.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not)
-                  | {name, url: .html_url}]
-         + [$statuses[] | select(.state == "failure" or .state == "error")
-                        | {name: .context, url: .target_url}]) as $failing
-        | if $failing == [] then {state: "success"} else {state: "failure", failing: $failing} end
-      end' <<<"$runs"$'\n'"$statuses")"
+  read_ci
+  ci="$(evaluate_ci "$runs" "$statuses")"
   case "$(jq -r .state <<<"$ci")" in
     none)
       if [ "$SECONDS" -ge "$register_timeout" ]; then
