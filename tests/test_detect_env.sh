@@ -176,4 +176,68 @@ t "not a directory: exit status 2"
 detect "$WORK/does-not-exist"
 assert_eq 2 "$RC" "exit status"
 
+t "report order and distinct lockfile and manifest exclusions"
+R="$WORK/tree"
+for sub in .git .venv venv vendor node_modules build dist target apps/web apps/web/deep; do
+  mkdir -p "$R/$sub"
+  touch "$R/$sub/uv.lock" "$R/$sub/pyproject.toml"
+done
+detect "$R"
+assert_eq '## environment
+## version pins
+## package managers
+uv: apps/web/uv.lock
+uv: build/uv.lock
+uv: dist/uv.lock
+uv: target/uv.lock
+## manifests
+apps/web/pyproject.toml
+## setup hints
+## tools' "$(sed -n '/^## environment/p; /^## version pins/,/^## tools/p' <<<"$OUT")" "sections and paths"
+
+t "version arguments, stderr, empty output and download switches with and without timeout"
+for tool in go java bun; do
+  cat >"$FAKE/$tool" <<'SH'
+#!/bin/sh
+echo "$1 $PWD $COREPACK_ENABLE_DOWNLOAD_PROMPT $COREPACK_ENABLE_AUTO_PIN $MISE_AUTO_INSTALL" >&2
+echo "second line"
+SH
+  chmod +x "$FAKE/$tool"
+done
+fake_tool deno ""
+mkdir -p "$WORK/sdk/bin"
+echo ': sdkman' >"$WORK/sdk/bin/sdkman-init.sh"
+for mode in default no-timeout; do
+  if [ "$mode" = no-timeout ]; then rm -f "$BASE/timeout"; fi
+  detect "$WORK/empty" SDKMAN_DIR="$WORK/sdk" CODEX_SANDBOX_NETWORK_DISABLED=1
+  assert_eq 0 "$RC" "$mode exit"
+  assert_contains "$OUT" "kind: codex sandbox (network disabled)" "$mode sandbox"
+  assert_contains "$OUT" "go: version / 0 0 0 ($FAKE/go)" "$mode go"
+  assert_contains "$OUT" "java: -version / 0 0 0 ($FAKE/java)" "$mode java"
+  assert_contains "$OUT" "bun: --version / 0 0 0 ($FAKE/bun)" "$mode bun"
+  assert_contains "$OUT" "deno: unknown version ($FAKE/deno)" "$mode empty"
+  assert_contains "$OUT" "sdkman: installed ($WORK/sdk/bin/sdkman-init.sh" "$mode sdkman"
+done
+
+t "ordered JSON pin sources with the default reader and Python fallback"
+R="$WORK/json"
+mkdir -p "$R"
+cat >"$R/package.json" <<'JSON'
+{"engines":{"node":">=18"},"volta":{"node":"20"},"devEngines":{"runtime":[{"name":"node","version":"22"}]}}
+JSON
+echo '{"sdk":{"version":"8.0.1"}}' >"$R/global.json"
+for reader in default python; do
+  if [ "$reader" = python ]; then
+    [ -x "$BASE/python3" ] || continue
+    rm -f "$BASE/jq"
+  fi
+  detect "$R"
+  assert_eq '## version pins
+node: >=18 (package.json engines.node)
+node: 20 (package.json volta.node)
+node: 22 (package.json devEngines.runtime)
+dotnet: 8.0.1 (global.json sdk.version)
+## package managers' "$(sed -n '/^## version pins/,/^## package managers/p' <<<"$OUT")" "$reader pins"
+done
+
 done_testing
