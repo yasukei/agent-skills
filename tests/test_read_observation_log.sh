@@ -165,6 +165,16 @@ assert_eq 2 "$RC" "full closure read fails"
 assert_eq '' "$OUT" "no rows usable for closure"
 assert_contains "$ERR" "#40-1 = 'opne'" "typo identified"
 
+t "a failed comments read preserves known Status errors"
+printf 'gh: Service unavailable (HTTP 503)\n' >"$COMMENTS.err"
+read_log o/r 50
+assert_eq 2 "$RC" "combined failure"
+assert_eq '' "$OUT" "no partial JSON"
+assert_contains "$ERR" "#40-1 = 'opne'" "typo still reported"
+assert_contains "$ERR" "correct before triage" "correction requested"
+assert_contains "$ERR" "HTTP 503" "comments failure still reported"
+rm "$COMMENTS.err"
+
 t "an issue path inside a query or fragment cannot enable closure"
 cp "$ISSUE" "$WORK/complete"
 for destination in 'https://github.com/search?q=o/r/issues/51' 'https://github.com/o/r#notes/issues/51'; do

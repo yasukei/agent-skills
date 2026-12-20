@@ -165,6 +165,32 @@ def read_items(body, source_prs):
     return items
 
 
+def attach_items(result, path, hostname):
+    rows = result["rows"]
+    comments = read_comments(f"{path}/comments?per_page=100", hostname)
+    # Collection can stop after posting a comment but before adding any rows.
+    collected = set()
+    linked_items = {}
+    for comment in comments:
+        body = comment.get("body")
+        if not isinstance(body, str):
+            raise ValueError("cannot verify observations without a comment body")
+        body = body.replace("\r\n", "\n")
+        sources = set(SOURCE_MARKER.findall(body))
+        if not sources:
+            continue
+        items = read_items(body, sources)
+        collected.update(items)
+        url = comment.get("html_url")
+        if isinstance(url, str):
+            linked_items[url.casefold()] = items
+    result["missing_rows"] = sorted(collected.difference(row["id"] for row in rows))
+    for row in rows:
+        row["item"] = linked_items.get(row["comment_url"].casefold(), {}).get(row["id"])
+        if row["item"] is None:
+            row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
+
+
 def read_log(repo, number, hostname, *, rows_only=False):
     path = f"repos/{repo}/issues/{number}"
     issue = json.loads(gh_api(path, hostname))
@@ -179,36 +205,21 @@ def read_log(repo, number, hostname, *, rows_only=False):
     rows = read_rows(body)
     result = {"repository": repo, "number": number, "url": issue.get("html_url"),
               "state": issue.get("state"), "rows": rows}
-    if not rows_only:
-        comments = read_comments(f"{path}/comments?per_page=100", hostname)
-        # Collection can stop after posting a comment but before adding any rows.
-        collected = set()
-        linked_items = {}
-        for comment in comments:
-            body = comment.get("body")
-            if not isinstance(body, str):
-                raise ValueError("cannot verify observations without a comment body")
-            body = body.replace("\r\n", "\n")
-            sources = set(SOURCE_MARKER.findall(body))
-            if not sources:
-                continue
-            items = read_items(body, sources)
-            collected.update(items)
-            url = comment.get("html_url")
-            if isinstance(url, str):
-                linked_items[url.casefold()] = items
-        result["missing_rows"] = sorted(collected.difference(row["id"] for row in rows))
-        for row in rows:
-            row["item"] = linked_items.get(row["comment_url"].casefold(), {}).get(row["id"])
-            if row["item"] is None:
-                row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
-    # Finish the full read first so a typo cannot hide missing rows.
+    errors = []
     unknown = [f"{row['id']} = {row['status']!r}" for row in rows if not valid_status(row["status"])]
     if unknown:
-        errors = ["Unknown Status (correct before triage): " + ", ".join(unknown)]
+        errors.append("Unknown Status (correct before triage): " + ", ".join(unknown))
         if result["state"] == "closed":
             open_ids = [row["id"] for row in rows if row["status"] == "open"]
             errors.append("Closed log, open rows: " + (", ".join(open_ids) or "none"))
+
+    # Still check for missing rows, preserving table diagnostics on failure.
+    if not rows_only:
+        try:
+            attach_items(result, path, hostname)
+        except (OSError, ValueError) as error:
+            errors.append(str(error))
+    if errors:
         if result.get("missing_rows"):
             errors.append("Missing rows for collect-observations to repair: " + ", ".join(result["missing_rows"]))
         raise ValueError("\n".join(errors))
