@@ -46,8 +46,9 @@ Draft from the available facts. Leave investigation and reproduction attempts to
 - Always include reproduction information. Give confirmed steps when available. Otherwise describe the circumstances, so a single observation does not imply reliable reproduction.
 - Record frequency (e.g. `Observed once`, `Intermittent`, `Consistent`, `Unknown`) separately from deliberate retries. Several errors in one run still count as one observed run.
 - Preserve known counts for both. Count only deliberate retries in results such as `Reproduced (2/10)` or `Not reproduced (0/5)`. Use `Not attempted` only when someone explicitly says there were no retries. If the retry history is missing, use `Unknown`.
+- Redact credentials and personal data from evidence regardless of which template you use.
 
-In the fallback template, omit empty Impact, Evidence, Workaround, Verification and Notes sections. Redact credentials and personal data from evidence. Keep hypotheses in Notes, clearly separate from observations.
+In the fallback template, omit empty Impact, Evidence, Workaround, Verification and Notes sections. Keep hypotheses in Notes, clearly separate from observations.
 
 Include known ways to verify the outcome. Always preserve explicit owner confirmation and closure requirements, including instructions to keep the issue open after a fix merges. Avoid promising a regression test or a particular fix before investigation. Record any approach already decided in Notes.
 
