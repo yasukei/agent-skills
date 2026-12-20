@@ -23,11 +23,17 @@ fake_tool pnpm 9.1.0
 # shellcheck disable=SC2016 # expanded by the fake, not here
 printf '#!/bin/sh\necho "pwd=$PWD go=$GOTOOLCHAIN rustup=$RUSTUP_AUTO_INSTALL corepack=$COREPACK_ENABLE_NETWORK"\n' >"$FAKE/cargo"
 chmod +x "$FAKE/cargo"
-# Keep the basic commands the script needs, but no real node / python / jq from this machine
+# Keep optional tools separate so each case can select its own PATH.
 BASE="$WORK/base"
 mkdir -p "$BASE"
-for cmd in sed awk find sort basename head grep uname timeout cat env; do
+for cmd in sed awk find sort basename head grep uname cat env; do
   real="$(command -v "$cmd")" && ln -s "$real" "$BASE/$cmd"
+done
+
+OPTIONAL="$WORK/optional"
+mkdir -p "$OPTIONAL"
+for cmd in timeout jq python3; do
+  real="$(command -v "$cmd")" && ln -s "$real" "$OPTIONAL/$cmd"
 done
 
 # detect <dir> [VAR=value]...: runs the script with a controlled environment; stores OUT and RC
@@ -35,14 +41,9 @@ detect() {
   local d="$1"
   shift
   RC=0
-  OUT="$(env -i PATH="$FAKE:$BASE" HOME="$WORK/home" SETUP_DEV_ENV_SBX_FILE="$WORK/none" "$@" \
+  OUT="$(env -i PATH="$FAKE:$BASE:$OPTIONAL" HOME="$WORK/home" SETUP_DEV_ENV_SBX_FILE="$WORK/none" "$@" \
     /bin/bash "$SCRIPT" "$d" 2>"$WORK/err")" || RC=$?
 }
-
-# A real jq or python3 is needed to read package.json; link whichever exists
-for cmd in jq python3; do
-  real="$(command -v "$cmd")" && ln -s "$real" "$BASE/$cmd"
-done
 
 # ---------------------------------------------------------------------------
 t "node and pnpm project: pins from every source, lockfile, packageManager, workspaces"
@@ -195,7 +196,7 @@ apps/web/pyproject.toml
 ## setup hints
 ## tools' "$(sed -n '/^## environment/p; /^## version pins/,/^## tools/p' <<<"$OUT")" "sections and paths"
 
-t "version arguments, stderr, empty output and download switches with and without timeout"
+# Check version arguments, stderr, empty output and download switches.
 for tool in go java bun; do
   cat >"$FAKE/$tool" <<'SH'
 #!/bin/sh
@@ -207,9 +208,32 @@ done
 fake_tool deno ""
 mkdir -p "$WORK/sdk/bin"
 echo ': sdkman' >"$WORK/sdk/bin/sdkman-init.sh"
-for mode in default no-timeout; do
-  if [ "$mode" = no-timeout ]; then rm -f "$BASE/timeout"; fi
-  detect "$WORK/empty" SDKMAN_DIR="$WORK/sdk" CODEX_SANDBOX_NETWORK_DISABLED=1
+# Record actual probes so ignoring an available timeout cannot pass both cases.
+mkdir -p "$WORK/with-timeout"
+cat >"$WORK/with-timeout/timeout" <<'SH'
+#!/bin/sh
+echo "$*" >>"$TRACE"
+exec "$REAL_TIMEOUT" "$@"
+SH
+chmod +x "$WORK/with-timeout/timeout"
+for mode in with-timeout no-timeout; do
+  t "version probes: $mode"
+  path="$FAKE:$BASE"
+  if [ "$mode" = with-timeout ]; then
+    if [ ! -x "$OPTIONAL/timeout" ]; then
+      echo "SKIP: timeout unavailable"
+      continue
+    fi
+    path="$WORK/with-timeout:$path"
+  fi
+  : >"$WORK/trace"
+  detect "$WORK/empty" PATH="$path" TRACE="$WORK/trace" REAL_TIMEOUT="$OPTIONAL/timeout" \
+    SDKMAN_DIR="$WORK/sdk" CODEX_SANDBOX_NETWORK_DISABLED=1
+  if [ "$mode" = with-timeout ]; then
+    assert_contains "$(cat "$WORK/trace")" "go version" "timeout ran the Go probe"
+  else
+    assert_eq "" "$(cat "$WORK/trace")" "direct probes"
+  fi
   assert_eq 0 "$RC" "$mode exit"
   assert_contains "$OUT" "kind: codex sandbox (network disabled)" "$mode sandbox"
   assert_contains "$OUT" "go: version / 0 0 0 ($FAKE/go)" "$mode go"
@@ -219,19 +243,23 @@ for mode in default no-timeout; do
   assert_contains "$OUT" "sdkman: installed ($WORK/sdk/bin/sdkman-init.sh" "$mode sdkman"
 done
 
-t "ordered JSON pin sources with the default reader and Python fallback"
 R="$WORK/json"
 mkdir -p "$R"
 cat >"$R/package.json" <<'JSON'
 {"engines":{"node":">=18"},"volta":{"node":"20"},"devEngines":{"runtime":[{"name":"node","version":"22"}]}}
 JSON
 echo '{"sdk":{"version":"8.0.1"}}' >"$R/global.json"
-for reader in default python; do
-  if [ "$reader" = python ]; then
-    [ -x "$BASE/python3" ] || continue
-    rm -f "$BASE/jq"
+for reader in jq python3; do
+  t "ordered JSON pin sources: $reader"
+  if [ ! -x "$OPTIONAL/$reader" ]; then
+    echo "SKIP: $reader unavailable"
+    continue
   fi
-  detect "$R"
+  # Only this reader can produce the expected pins.
+  mkdir -p "$WORK/$reader"
+  ln -s "$OPTIONAL/$reader" "$WORK/$reader/$reader"
+  detect "$R" PATH="$FAKE:$BASE:$WORK/$reader"
+  assert_eq 0 "$RC" "$reader exit"
   assert_eq '## version pins
 node: >=18 (package.json engines.node)
 node: 20 (package.json volta.node)
