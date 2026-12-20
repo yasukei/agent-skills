@@ -29,7 +29,7 @@ Use positive issue numbers, a nonempty drop reason and an issue reference or lin
 
 ## Acceptance criteria
 
-- Before closing (<when the log closes, e.g. at the end of the milestone>), every row must have a documented decision above. Items still undecided can be marked `moved to` the next log with a link.
+- Before closing (<when the log closes, e.g. at the end of the milestone>), every row must have a documented Status other than `open`. Items still undecided can be marked `moved to` the next log with a link.
 - `triage-observations` closes this log as completed once every copied item has a row and every row is decided.
 
 ## Depends on

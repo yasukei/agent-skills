@@ -95,7 +95,7 @@ Check the resulting statuses and report errors. If the patch fails, leave the po
 
 ## Close the log
 
-After verifying the issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host"`. Never use `--rows-only` for closure because it skips comments. For both preview and execution require `state == "open"`, a nonempty table, a valid decision in every row across the entire table and `missing_rows == []`. In a preview use projected statuses and stop before writing. If the read fails or any check fails, skip closure and report why. Refer missing rows to `collect-observations` for repair. Otherwise, unless the user requested keeping the log open, immediately send a state-only PATCH:
+After verifying the issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host"`. Never use `--rows-only` for closure because it skips comments. For both preview and execution require `state == "open"`, a nonempty table, a valid Status in every row, no `open` rows anywhere in the table and `missing_rows == []`. In a preview use projected statuses and stop before writing. If the read fails or any check fails, skip closure and report why. Refer missing rows to `collect-observations` for repair. Otherwise, unless the user requested keeping the log open, immediately send a state-only PATCH:
 
 ```bash
 gh api "repos/$repo/issues/$log" --hostname "$host" -X PATCH \

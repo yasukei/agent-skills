@@ -74,7 +74,7 @@ For execution, verify issues, fold comments and Status updates, then reread the 
 Predict or perform closure only when all three conditions hold.
 
 - The log is open and its table is nonempty.
-- Every row has a valid decision, including unselected rows. `moved to <next log>` counts as decided.
+- Every Status is valid and none is `open`, including in unselected rows. `moved to <next log>` counts as decided.
 - `missing_rows` is empty. Report missing rows for `collect-observations` to repair because copied items still need triage.
 
 If the read or any check fails, skip closure and report why. If all checks pass during execution, close only this log as completed unless the user requested it stay open. Verify the outcome.
