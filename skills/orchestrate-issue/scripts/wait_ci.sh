@@ -137,7 +137,7 @@ action_job_entries() {
   response="$(gh api --paginate "$workflows_path")" || api_error "$workflows_path"
   workflows="$(jq -cs '
     if length > 0 and all(.[]; (.workflow_runs | type) == "array")
-    then .[].workflow_runs[] | {id, name, event, status, run_started_at, created_at}
+    then .[].workflow_runs[] | {id, name, event, status, conclusion, html_url, run_started_at, created_at}
     else error("expected workflow runs")
     end' <<<"$response")" || api_error "$workflows_path"
   while IFS= read -r workflow; do
@@ -151,9 +151,9 @@ action_job_entries() {
       then [.[].jobs[]]
       else error("expected jobs")
       end
-      # A workflow can register before its jobs. Give it a separate key so it counts as pending.
-      | if length == 0 and ($workflow.status // "completed") != "completed" then
-          {key: [$workflow.id], started: "", run: {status: $workflow.status}}
+      # A run can fail before creating jobs. Keep its result separate from job names.
+      | if length == 0 then
+          {key: [$workflow.id], started: "", run: ($workflow | {name, status, conclusion, html_url})}
         else
           .[]
           | {started: (.started_at // $workflow.run_started_at // $workflow.created_at // ""),

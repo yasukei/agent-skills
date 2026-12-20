@@ -353,6 +353,16 @@ run_wait
 assert_eq 3 "$RC" "exit status with a passed status"
 assert_eq timeout "$(jq -r .state <<<"$OUT")" "state with a passed status"
 
+t "A workflow failure before jobs start outweighs a passing commit status"
+reset
+use_actions '[{"id":42,"name":"CI","status":"completed","conclusion":"failure","html_url":"https://ci/run"}]'
+echo '{"jobs":[]}' >"$JOBS_RESPONSE"
+statuses '[{"context":"external","state":"success"}]'
+run_wait
+assert_eq 1 "$RC" "exit status"
+assert_eq failure "$(jq -r .state <<<"$OUT")" "state"
+assert_eq '[{"name":"CI","url":"https://ci/run"}]' "$(jq -c .failing <<<"$OUT")" "workflow details"
+
 t "Actions fallback handles a full page of jobs with step details"
 reset
 use_actions "[$action_run]"

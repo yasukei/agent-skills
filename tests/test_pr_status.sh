@@ -784,6 +784,18 @@ run_once
 assert_eq pending "$(field .ci.summary)" "waiting for jobs"
 assert_eq CI "$(field '.ci.pending[0]')" "workflow name"
 
+t "A workflow failure before jobs start blocks readiness despite a passing status"
+write_pr OPEN MERGEABLE "[$(review me COMMENTED "$COMPLETE")]" '[]' '[]'
+echo '{"workflow_runs":[{"id":42,"name":"CI","status":"completed","conclusion":"failure","html_url":"https://ci/run"}]}' >"$(rest_file repos/o/r/actions/runs)"
+echo '{"jobs":[]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"statuses":[{"context":"external","state":"success"}]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+for route in run_once run_rest; do
+  "$route"
+  assert_verdict ci_failing false "$route"
+  assert_eq failing "$(field .ci.summary)" "workflow failed"
+  assert_eq "CI FAILURE https://ci/run" "$(field '.ci.failing[0] | [.name,.state,.link] | join(" ")')" "workflow details"
+done
+
 t "Missing job data cannot look like no CI"
 echo '{}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
 run_once

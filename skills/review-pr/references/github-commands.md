@@ -85,16 +85,17 @@ gh api --paginate "repos/OWNER/REPO/commits/HEAD_SHA/status?per_page=100" --jq '
 gh api --paginate "repos/OWNER/REPO/commits/HEAD_SHA/check-runs?per_page=100" --jq '.check_runs[] | {name, status, conclusion, details_url, started_at, suite: .check_suite.id}'
 ```
 
-If check-runs reports HTTP 403 or `Resource not accessible`, keep the commit statuses and fetch the latest attempt’s jobs for **each** workflow run. Report that CI covered only Actions jobs and commit statuses and could not see check runs from other GitHub Apps. If a required request fails or returns invalid data, CI is unverified.
+If check-runs reports HTTP 403 or `Resource not accessible`, keep the commit statuses and fetch the latest attempt’s jobs for **each** workflow run. Report that CI covered only Actions jobs, workflow runs without jobs and commit statuses and could not see check runs from other GitHub Apps. If a required request fails or returns invalid data, CI is unverified.
 
 ```bash
-gh api --paginate "repos/OWNER/REPO/actions/runs?head_sha=HEAD_SHA&per_page=100" --jq '.workflow_runs[] | {id, name, event, status, run_started_at, created_at, check_suite_id}'
+gh api --paginate "repos/OWNER/REPO/actions/runs?head_sha=HEAD_SHA&per_page=100" --jq '.workflow_runs[] | {id, name, event, status, conclusion, html_url, run_started_at, created_at, check_suite_id}'
 # Repeat for each RUN_ID from the list above.
 gh api --paginate "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?filter=latest&per_page=100" --jq '.jobs[] | {name, status, conclusion, started_at, html_url}'
 ```
 
 - Keep the latest start per job or check name, workflow name and event (first on ties). For queued jobs use the run start or creation time. Match check suites by `check_suite_id` using the runs list above and keep unknown suites separate.
-- A non-null conclusion means finished even if status still says `in_progress`. Only `success`, `skipped` and `neutral` pass. A completed job or check with no conclusion fails. Otherwise a missing conclusion means pending, as does an unfinished workflow with no jobs.
+- If a run has no jobs across all pages, evaluate the run itself under its own ID. A workflow can fail before creating jobs. Report its name, conclusion and URL on failure.
+- A non-null conclusion means finished even if status still says `in_progress`. Only `success`, `skipped` and `neutral` pass. A completed job, check or workflow with no conclusion fails. Otherwise a missing conclusion means pending.
 - Check individual commit statuses. `error` and `failure` fail, and `pending` is still running. The combined state can be pending even when there are no statuses.
 
 ## 2. Posting a review

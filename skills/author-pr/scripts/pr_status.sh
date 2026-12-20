@@ -185,7 +185,7 @@ rest_checks_json() {
         | (.workflow // $workflow[$suite]) as $wf
         | ((.conclusion // .status // "") | ascii_upcase) as $state
         | { i: $i,
-            key: (if .waiting then [.id] elif $wf then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
+            key: (if .workflowRun then [.id] elif $wf then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
             startedAt: (.started_at // ""),
             check: { name, state: $state, bucket: bucket($state),
                      link: (.details_url // .html_url // ""),
@@ -219,9 +219,9 @@ action_jobs() {
     id="$(jq -er '.id | numbers' <<<"$workflow")"
     paginate jobs "$base/actions/runs/$id/jobs?filter=latest&per_page=100" >"$TMP/jobs.json"
     jq -c --argjson wf "$workflow" '
-      if length == 0 and ($wf.status // "completed") != "completed" then
-        # A run may register before its jobs. Keep it pending under its own key.
-        $wf | {id, name, status, waiting: true}
+      if length == 0 then
+        # A run can fail before creating jobs. Keep its result separate from job names.
+        $wf | {id, name, status, conclusion, html_url, workflowRun: true, workflow: {name, event}}
       else
         .[] | .workflow = ($wf | {name, event})
         | .started_at //= ($wf.run_started_at // $wf.created_at)
