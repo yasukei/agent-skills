@@ -72,7 +72,7 @@ Commits, the PR and its comments follow the target repository's language, else t
 
 Read the request, PR and all target issues (including `Refs`) with all discussions for changed requirements and closure conditions.
 Check all investigations against current code and later evidence. Separate hypotheses from confirmed causes. Ask about conflicts before implementation.
-If evidence shows no change is needed, explain why and what verification remains. Stop without a PR.
+Before opening a PR, if evidence shows no change is needed, explain why and what verification remains, then stop without a PR.
 Read the related code and follow its design and style.
 
 ## 2. Branch and commits
