@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # orchestrate-issue
 
-Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except recording observations (`references/observations.md`). That keeps each role's judgment separate. Also, a Claude Code subagent signs its comments with this session's ID, so your posts could be mistaken for the reviewer's.
+Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except recording observations. That keeps each role's judgment separate. Also, a Claude Code subagent signs its comments with this session's ID, so your posts could be mistaken for the reviewer's.
 
 Run only on explicit request. Stop and report any missing capability if you cannot launch and resume separate agents or wait for jobs to finish.
 
@@ -34,7 +34,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
 - Merge only through the reviewer with `--merge`, never yourself.
 - Write handoffs, follow-ups and answers to agents in English, as "Language" in `references/handoffs.md` says. Talk to the user in the user's language.
-- Find the observations recording issue before launching agents, so asking about it cannot block an unattended run.
+- Before launching agents, find the observations recording issue (`references/observations.md`). Ask if several match, or before creating one, so asking cannot block an unattended run.
 - For your own GitHub calls, use `references/github-commands.md`. It has REST fallbacks for GraphQL HTTP 403.
 
 ## Workflow for one issue
@@ -78,5 +78,5 @@ For each issue, report:
 - PR URL and state: merged, ready to merge, or stopped and why.
 - Recommendations taken by default, with the alternatives.
 - Observations, as `references/observations.md` says.
-- Local cleanup results (removed worktrees and refs, paths or refs kept and why, main checkout state).
+- Local cleanup results, as `references/cleanup.md` says.
 - Irregularities and how they were handled.

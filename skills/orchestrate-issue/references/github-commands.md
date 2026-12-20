@@ -87,15 +87,9 @@ gh api --paginate "repos/${repo:?}/issues?state=open&labels=observations&per_pag
   --jq '.[] | select(.pull_request == null) | select(.body // "" | contains("<!-- orchestrate-issue:observations-log -->")) | {number, title, html_url}'
 ```
 
-Record the run's start time for "Finding this run's comment" below:
-
-```bash
-date -u +%Y-%m-%dT%H:%M:%SZ
-```
-
 ## Creating the recording issue
 
-Only after the user approved it (`observations.md`). Create the label if it is missing; a 404 from the first command means it is:
+Only after the user approved it (`observations.md`). Create the label if it is missing; a 404 from the first command means it is. If creating the label fails, stop here (`observations.md`):
 
 ```bash
 gh api "repos/${repo:?}/labels/observations" --jq .name
@@ -108,18 +102,18 @@ Write a short body in the repository's language to `BODY_FILE`, saying that `orc
 ```bash
 { echo; cat SIG_FILE; echo '<!-- orchestrate-issue:observations-log -->'; } >> BODY_FILE
 gh api "repos/${repo:?}/issues" -X POST -f title=TITLE -F body=@BODY_FILE \
-  -f 'labels[]=observations' --jq '{number, html_url}'
+  -f 'labels[]=observations' --jq '{number, html_url, labels: [.labels[].name]}'
 ```
 
-Use a title such as "Observations" in the repository's language.
+Use a title such as "Observations" in the repository's language. If `labels` in the response lacks `observations`, GitHub dropped it: do not use the issue (`observations.md`).
 
-## Finding this run's comment
+## Finding a posted comment
 
-Before retrying a failed post, list the recording issue's comments since the run started that carry the marker, and look for one whose heading names this PR. An empty result, or no such heading, means none was posted:
+Before retrying a failed post, look for a comment carrying that post's ID line (`POST_ID` from "Posting the observations comment"). An empty result means it was not posted:
 
 ```bash
-gh api --paginate "repos/${repo:?}/issues/${log:?}/comments?since=${run_start:?}" \
-  --jq '.[] | select(.body // "" | contains("<!-- orchestrate-issue:observations -->")) | {html_url, created_at, heading: (.body | split("\n")[0])}'
+gh api --paginate "repos/${repo:?}/issues/${log:?}/comments" \
+  --jq '.[] | select(.body // "" | contains("<!-- orchestrate-issue:observations-post POST_ID -->")) | {html_url, created_at}'
 ```
 
 ## Posting the observations comment
@@ -130,7 +124,13 @@ Generate the signature once into `SIG_FILE`, a file outside the repository (e.g.
 "${skill_dir:?}/scripts/signature.sh" --agent "${orchestrator:?}" --model MODEL_ID > SIG_FILE
 ```
 
-Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` in it stay as they are. Append a blank line, the signature and the marker, and post it through REST, which works where GraphQL returns HTTP 403:
+Generate a post ID once per comment you intend to post, from the PR number and a random part, and write it down: reuse it for that comment's retries, and generate a new one for a later comment on the same PR (`observations.md`). Replace `POST_ID` below with it:
+
+```bash
+echo "${pr:?}-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
+```
+
+Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` in it stay as they are. Append a blank line, the signature, the post ID line and the marker, and post it through REST, which works where GraphQL returns HTTP 403:
 
 ```bash
 cat > BODY_FILE <<'EOF'
@@ -139,7 +139,8 @@ cat > BODY_FILE <<'EOF'
 ### At 1a2b3c4
 ...
 EOF
-{ echo; cat SIG_FILE; echo '<!-- orchestrate-issue:observations -->'; } >> BODY_FILE
+{ echo; cat SIG_FILE; echo '<!-- orchestrate-issue:observations-post POST_ID -->'
+  echo '<!-- orchestrate-issue:observations -->'; } >> BODY_FILE
 gh api "repos/${repo:?}/issues/${log:?}/comments" -X POST -F body=@BODY_FILE --jq .html_url
 ```
 
