@@ -55,7 +55,7 @@ Before writing, follow "Reopening a log" in `references/github-commands.md`. If 
 ## 4–5. Collect new sources
 
 4. **Prepare the destination.** Create a new log when needed from `assets/log-template.md` with only the status table's header rows. Insert the signature from `scripts/signature.sh` before the final log marker. Note the log number and URL.
-5. **Post signed comments** ("Log comment" in `references/log-format.md`). Before posting and before any retry, reread the destination's comments for the source markers about to be posted. Skip a PR whose marker is already there. A lost response can hide a successful post.
+5. **Post signed comments** ("Log comment" in `references/log-format.md`). Before posting and before each retry, reread the destination's comments. Skip only sources whose marker matches both the PR number and the source comment ID. Post the remaining sources. A lost response can hide a successful post.
 
 If a post fails, stop and report what was posted and the error. A later run uses the markers to skip posted sources and repair missing entries.
 
