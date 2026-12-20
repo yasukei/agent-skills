@@ -4,7 +4,7 @@ Read when a PR has been merged. The agents keep their checkouts on exit. Use `cl
 
 ## Order
 
-1. Confirm the PR is merged ("PR state" in `github-commands.md`) and post the observations comment (`observations.md`). Its line lookups read Git objects, so they work even if a worktree is already gone.
+1. Confirm the PR is merged ("PR state" in `github-commands.md`) and post its observations comment (`observations.md`).
 2. For one issue, run the installed `cleanup-local` skill yourself with `OWNER/REPO --pull` after posting observations. Run commands from the target repository's main checkout and give `cleanup-local` the actual session directory for its worktree checks. Pass `--keep-worktrees` when supplied to preserve worktrees and the branches they hold while still allowing eligible ref cleanup and a fast-forward.
 3. For several issues, defer step 2 until the final report, and run cleanup once per target checkout with a confirmed merge, even when the batch stops early. Agents branch from the remote default branch, so a batch needs no intervening local pull.
 

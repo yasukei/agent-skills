@@ -47,7 +47,7 @@ CLAUDE_VARS=(CLAUDECODE=1 ANTHROPIC_MODEL=claude-opus-5-5 CLAUDE_EFFORT=high
 
 # ---------------------------------------------------------------------------
 t "all signing skills ship the same executable script"
-for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations investigate-issue review-issue; do
+for skill in author-pr review-pr orchestrate-issue create-issue investigate-issue review-issue; do
   copy="$ROOT/skills/$skill/scripts/signature.sh"
   if cmp -s "$SCRIPT" "$copy" && [ -x "$copy" ]; then pass; else fail "$skill: different or not executable"; fi
 done

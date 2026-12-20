@@ -20,7 +20,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex. Most work here is editing
 - Keep these in SKILL.md and preserve their meaning when shortening them:
   - The workflow and instructions needed on every run, because moving them saves no context and adds a file read every time.
   - Prohibitions, exit and stop conditions, and when the skill must ask the user. Preserve each of these rules' short reason clauses so agents can handle edge cases.
-  - Markers, labels and completion signals shared by `author-pr` and `review-pr` or by `orchestrate-issue` and `collect-observations`, because another skill relies on them.
+  - Markers, labels and completion signals shared by `author-pr` and `review-pr` because another skill relies on them.
   - A one-line pointer for each reference file that says when to read it, so the agent can load it when the workflow reaches that point.
 - Move conditional workflow details first, such as handling an alternate target, resuming earlier work or using an optional mode. Put supporting commands, tables, examples and templates in `references/` or `assets/`.
 - Move text word for word before editing it in the reference if needed, so the move can be checked for missing rules. Leave a one-line pointer in SKILL.md that says when to read the reference.
@@ -30,9 +30,6 @@ Agent skills shared by Claude Code, ChatGPT and Codex. Most work here is editing
 - Skills install independently, so keep CI fallback, deduplication and completion rules aligned in `skills/author-pr/scripts/pr_status.sh`, `skills/orchestrate-issue/scripts/wait_ci.sh` and `skills/review-pr/references/github-commands.md`. Update all three in the same PR when these rules change.
 - `author-pr` and `review-pr` interoperate through comment markers, priority labels and completion signals. Change both in the same PR.
 - `cleanup-local`, `author-pr` and `review-pr` share the worktree guard path, worktree ID rule, guard lifetime and Git lock reason format. Update all three in the same PR when changing this contract, so cleanup and agent startup stay coordinated.
-- `collect-observations` reads the observations comments `orchestrate-issue` posts (their marker, groups and item IDs). Change both in the same PR.
-- `triage-observations` reads the log that `collect-observations` writes (its markers, status table and status values). Change both in the same PR when changing this contract.
-- `create-issue` and `triage-observations` share the issue format reference and the task and bug templates. Change both copies in the same PR so the two skills file issues in the same format.
 
 ## Before pushing
 
