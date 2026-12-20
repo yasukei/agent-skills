@@ -183,12 +183,31 @@ t "manual moves can use issue references and links"
 | [#40-2]($FIRST) | Other repository | moved to o/other#52 |
 | [#41-1]($SECOND) | URL | moved to https://git.example.com/o/r/issues/53?view=1#notes |
 | [#41-2]($SECOND) | Autolink | moved to <https://github.com/o/r/issues/54> |
+| [#41-3]($SECOND) | Nested | moved to [Observations [v2]](https://github.com/o/r/issues/51) |
+| [#41-4]($SECOND) | Wrapped | moved to [next](<https://github.com/o/r/issues/51>) |
+| [#42-1]($SECOND) | Titled | moved to [next](https://github.com/o/r/issues/51 "Next log") |
+| [#42-2]($SECOND) | Pending | open |
 
 $MARKER
 MD
 } | write_issue
-read_log o/r 50 --rows-only
+read_log o/r 50
 assert_eq 0 "$RC" "manual decisions accepted ($ERR)"
+
+t "a Markdown label or title cannot substitute for the destination"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Search | moved to [next](https://github.com/search?q=o/r/issues/51 "Next log") |
+| [#40-2]($FIRST) | Broken | moved to [next [log](https://github.com/o/r/issues/51) |
+
+$MARKER
+MD
+} | write_issue
+read_log o/r 50
+assert_eq 2 "$RC" "reject malformed moves"
+assert_contains "$ERR" '#40-1 =' "validate the destination"
+assert_contains "$ERR" '#40-2 =' "require balanced brackets"
 
 t "report every unknown value alongside missing IDs and closed log state"
 {

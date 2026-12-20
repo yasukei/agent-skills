@@ -14,9 +14,11 @@ TABLE_HEADER = ["Item", "Summary", "Status"]
 ITEM_LINK = re.compile(r"\[(#[1-9][0-9]*-[1-9][0-9]*)\]\((https://[^\s)]+)\)")
 # Only the path before a query or fragment can identify the next log.
 LOG_URL = r"https://[^/?#<>\s)]+/[\w.-]+/[\w.-]+/issues/[1-9][0-9]*/?(?:[?#][^<>\s)]*)?"
-STATUS = re.compile(
-    r"open|(?:issue|in) #[1-9][0-9]*|dropped \(\s*\S.*\)"
-    rf"|moved to (?:(?:[\w.-]+/[\w.-]+)?#[1-9][0-9]*|{LOG_URL}|<{LOG_URL}>|\[[^\]]+\]\({LOG_URL}\))"
+STATUS = re.compile(r"open|(?:issue|in) #[1-9][0-9]*|dropped \(\s*\S.*\)")
+LOG_REF = re.compile(r"(?:[\w.-]+/[\w.-]+)?#[1-9][0-9]*")
+LINK_TARGET = re.compile(
+    r"\(\s*([^\s()]+)"
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?\s*\)"""
 )
 GROUP = re.compile(r"### PR #([0-9]+) \(issue #([0-9]+)\) — at ([a-fA-F0-9]{4,40})")
 ITEM = re.compile(r"\*\*#([0-9]+)-([0-9]+)\*\* — (.+)")
@@ -70,6 +72,34 @@ def cells(line):
     if len(pipes) != 4 or pipes[0] != 0 or pipes[-1] != len(line) - 1:
         return None
     return [line[left + 1:right].strip() for left, right in zip(pipes, pipes[1:])]
+
+
+def valid_status(status):
+    if not status.startswith("moved to "):
+        return bool(STATUS.fullmatch(status))
+
+    target = status[len("moved to "):]
+    if LOG_REF.fullmatch(target):
+        return True
+    if target.startswith("["):
+        # Find the label's matching bracket, skipping escaped punctuation.
+        depth = 0
+        for token in re.finditer(r"\\.|\[|\]", target):
+            if token[0] == "[":
+                depth += 1
+            elif token[0] == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+        else:
+            return False
+        link = LINK_TARGET.fullmatch(target[token.end():])
+        if not link:
+            return False
+        target = link[1]
+    if target.startswith("<") and target.endswith(">"):
+        target = target[1:-1]
+    return bool(re.fullmatch(LOG_URL, target))
 
 
 def read_rows(body):
@@ -173,7 +203,7 @@ def read_log(repo, number, hostname, *, rows_only=False):
             if row["item"] is None:
                 row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
     # Finish the full read first so a typo cannot hide missing rows.
-    unknown = [f"{row['id']} = {row['status']!r}" for row in rows if not STATUS.fullmatch(row["status"])]
+    unknown = [f"{row['id']} = {row['status']!r}" for row in rows if not valid_status(row["status"])]
     if unknown:
         errors = ["Unknown Status (correct before triage): " + ", ".join(unknown)]
         if result["state"] == "closed":
