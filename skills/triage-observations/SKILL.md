@@ -23,9 +23,15 @@ Decide and record selected open observations automatically.
 
 ## 1. Select open rows
 
-Resolve the log host, repository and number. Use `references/github-commands.md` for GitHub reads and writes, including REST alternatives. Run `scripts/read-log.py OWNER/REPO ISSUE --hostname HOST` for the full log. Stop if the read fails.
+Resolve the log host, repository and number. Use `references/github-commands.md` for GitHub reads and writes, including REST alternatives. Run `scripts/read-log.py OWNER/REPO ISSUE --hostname HOST` for the full log.
 
-Check log state before filtering. A closed log means finished work, even with open rows. Report all open rows and any `missing_rows` (summarize within `--dry-run` limits), tell the user to reopen the log to resume triage, and stop without writing. See the closed-log scenarios in `references/formats.md`.
+Before filtering or exiting, even in preview, report all that apply:
+
+- Refer `missing_rows` IDs to `collect-observations` for repair. They lack rows and cannot appear in open-row reports.
+- For unknown Status values, report each ID and value and request correction. A typo is never a decision.
+- Closed logs mean finished work. Report all open rows and tell the user to reopen to resume. See scenarios in `references/formats.md`.
+
+Stop without writing on any read failure (including unknown Status) or closed log.
 
 For an open log, filter `open` rows by the requested IDs, if any. Keep the full read for preview. Reread before closing.
 
@@ -38,8 +44,6 @@ For an open log, filter `open` rows by the requested IDs, if any. Keep the full 
 ## 2. Recover posts and plan
 
 Read `references/decisions.md` and the post formats in `references/formats.md`. Keep drafts internal. Make no writes while planning.
-
-Keep the IDs in `missing_rows` from step 1 for the report. Even if execution fails before the closure check, flag those IDs for `collect-observations` to repair because they have no rows to appear in the open-row report.
 
 1. For each selected open item, inspect the cited code at its recorded SHA, check Related and search open and closed issues in the log repository.
 2. Before drafting, check retry markers as in `references/github-commands.md`. Reuse verified posts by item ID even if grouping changed. Recheck uncovered items for duplicates. Check recovered parent links without repairing them yet.
@@ -70,7 +74,7 @@ For execution, verify issues, fold comments and Status updates, then reread the 
 Predict or perform closure only when all three conditions hold.
 
 - The log is open and its table is nonempty.
-- Every row is decided, including unselected rows. `moved to <next log>` counts as decided.
+- Every row has a valid decision, including unselected rows. `moved to <next log>` counts as decided.
 - `missing_rows` is empty. Report missing rows for `collect-observations` to repair because copied items still need triage.
 
 If the read or any check fails, skip closure and report why. If all checks pass during execution, close only this log as completed unless the user requested it stay open. Verify the outcome.

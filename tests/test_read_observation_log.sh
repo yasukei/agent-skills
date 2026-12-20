@@ -157,6 +157,60 @@ assert_eq 'api repos/o/r/issues/50 --hostname github.com' "$(cat "$FAKE_GH_LOG")
 
 assert_eq false "$(field 'has("missing_rows")')" "no claim about completeness without comments"
 
+t "a typo alone blocks closure of an otherwise complete, decided log"
+jq '.body |= (sub(" open "; " opne ") | sub(" open "; " in #73 "))' "$ISSUE" >"$WORK/typo"
+mv "$WORK/typo" "$ISSUE"
+read_log o/r 50
+assert_eq 2 "$RC" "full closure read fails"
+assert_eq '' "$OUT" "no rows usable for closure"
+assert_contains "$ERR" "#40-1 = 'opne'" "typo identified"
+
+t "manual moves can use issue references and links"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Same repository | moved to #51 |
+| [#40-2]($FIRST) | Other repository | moved to o/other#52 |
+| [#41-1]($SECOND) | URL | moved to https://git.example.com/o/r/issues/53 |
+| [#41-2]($SECOND) | Autolink | moved to <https://github.com/o/r/issues/54> |
+
+$MARKER
+MD
+} | write_issue
+read_log o/r 50 --rows-only
+assert_eq 0 "$RC" "manual decisions accepted ($ERR)"
+
+t "report every unknown value alongside missing IDs and closed log state"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Missing number | issue # |
+| [#40-2]($FIRST) | Zero | in #0 |
+| [#41-1]($SECOND) | Blank reason | dropped ( ) |
+| [#41-2]($SECOND) | No destination | moved to |
+| [#41-3]($SECOND) | Blank | |
+| [#42-1]($SECOND) | Trailing text | issue #72 extra |
+| [#42-2]($SECOND) | No link | moved to nowhere |
+| [#42-3]($SECOND) | Pending | open |
+
+$MARKER
+MD
+} | write_issue
+jq '.state = "closed"' "$ISSUE" >"$WORK/closed"
+mv "$WORK/closed" "$ISSUE"
+read_log o/r 50
+assert_eq 2 "$RC" "invalid decisions fail even on a closed log"
+assert_eq '' "$OUT" "no partial JSON"
+for invalid in "#40-1 = 'issue #'" "#40-2 = 'in #0'" "#41-1 = 'dropped ( )'" "#41-2 = 'moved to'" \
+  "#41-3 = ''" "#42-1 = 'issue #72 extra'" "#42-2 = 'moved to nowhere'"; do
+  assert_contains "$ERR" "$invalid" "unknown Status"
+done
+assert_contains "$ERR" 'Closed log, open rows: #42-3' "closed log still reports open items"
+assert_contains "$ERR" 'collect-observations to repair: #41-4' "missing row still reported"
+read_log o/r 50 --rows-only
+assert_eq 2 "$RC" "rows-only read also rejects unknown values"
+assert_contains "$ERR" "#40-2 = 'in #0'" "invalid value reported without comments"
+
 t "decided rows cannot hide missing items in linked and unlinked comments"
 {
   table

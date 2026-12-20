@@ -13,6 +13,8 @@ gh api --paginate "repos/$repo/issues/$log/comments?per_page=100" --hostname "$h
 
 The helper returns one JSON object with `repository`, `number`, `url`, `state`, ordered `rows`, and `missing_rows` (item IDs in source-marked comments absent from the table, including comments no row links to). Each row has `id`, `summary`, `status`, `comment_url`, and `item`. An item has `pr`, `issue` (the issue from its PR heading), `sha`, `location`, `observation`, `not_raised_because`, `related` and `source`. The helper follows the link in each row. When it cannot recover the item from that log comment, it returns `item: null` and `item_error` for that row. Usage, API and log structure errors exit with status 2 and no JSON.
 
+Unknown Status values also exit with status 2 and no JSON. Report every offending ID and value from stderr. A full read includes missing IDs and, for a closed log, the open rows in that diagnostic. Use positive issue numbers and nonblank drop reasons. A move can cite `#51`, `OWNER/REPO#51` or an HTTPS issue URL (bare, angle-bracketed or a Markdown link).
+
 - Read a referenced issue and its discussion with `gh issue view N -R "$host/$repo" --comments`. With REST use `gh api "repos/$repo/issues/N" --hostname "$host"` and `gh api --paginate "repos/$repo/issues/N/comments?per_page=100" --hostname "$host"`. Inspect `pull_request` to exclude PRs when looking for issues.
 - Use the paginated REST search below for open and closed issues. Inspect the full records of matches and narrow queries that hit GitHub's search result limit.
 - Read a file from a verified checkout with `git show "$sha:$path"`. Without the Git object, resolve the SHA with `gh api "repos/$repo/commits/$sha" --hostname "$host" --jq .sha` and fetch the file at the resulting `full_sha`. Use a URL-encoded path in the Contents API.
@@ -93,7 +95,7 @@ Check the resulting statuses and report errors. If the patch fails, leave the po
 
 ## Close the log
 
-After verifying the issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host"`. Never use `--rows-only` for closure because it skips comments. For both preview and execution require `state == "open"`, a nonempty table, no open rows across the entire table and `missing_rows == []`. In a preview use projected statuses and stop before writing. If the read fails or any check fails, skip closure and report why. Refer missing rows to `collect-observations` for repair. Otherwise, unless the user requested keeping the log open, immediately send a state-only PATCH:
+After verifying the issues, fold comments and Status updates, reread the marked log with `scripts/read-log.py "$repo" "$log" --hostname "$host"`. Never use `--rows-only` for closure because it skips comments. For both preview and execution require `state == "open"`, a nonempty table, a valid decision in every row across the entire table and `missing_rows == []`. In a preview use projected statuses and stop before writing. If the read fails or any check fails, skip closure and report why. Refer missing rows to `collect-observations` for repair. Otherwise, unless the user requested keeping the log open, immediately send a state-only PATCH:
 
 ```bash
 gh api "repos/$repo/issues/$log" --hostname "$host" -X PATCH \
