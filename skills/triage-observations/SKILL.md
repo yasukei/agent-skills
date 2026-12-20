@@ -48,7 +48,7 @@ Read `references/decisions.md` and the post formats in `references/formats.md`. 
 1. For each selected open item, inspect the cited code at its recorded SHA, check Related and search open and closed issues in the log repository.
 2. Before drafting, check retry markers as in `references/github-commands.md`. Reuse verified posts by item ID even if grouping changed. Recheck uncovered items for duplicates. Check recovered parent links without repairing them yet.
 3. Give each item one decision, a valid Status and a one-line reason. Choose among a new issue, a fold into an open issue, drop and keep open. Leave uncertain or conflicting items `open` and explain why in the report.
-4. Read `references/issue-format.md` before drafting an issue. Group items only if one issue can cover all their acceptance criteria. Check that each draft has testable acceptance criteria and duplicates neither an existing issue nor another draft.
+4. Read `references/issue-format.md` before drafting. Group items only if one issue covers all their criteria. Require testable acceptance criteria for tasks. Verification is optional for fallback bug drafts. Check for duplicates among drafts and existing issues.
 
 ## 3. Preview and stop with `--dry-run`
 
