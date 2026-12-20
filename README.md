@@ -8,6 +8,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 |---|---|
 | [create-issue](skills/create-issue/SKILL.md) | Write GitHub issues in a fixed format (task and bug templates) |
 | [investigate-issue](skills/investigate-issue/SKILL.md) | Investigate a reported GitHub bug and post signed findings. Use `--dry-run` for chat only and `--feedback` for private feedback on the skill. Investigation is optional before implementation. |
+| [review-issue](skills/review-issue/SKILL.md) | Check whether an issue or parent plan is ready for implementation. Post one signed review on the target and update it on re-check. Use `--dry-run` for chat only and `--feedback` for private skill feedback. |
 | [author-pr](skills/author-pr/SKILL.md) | Open a PR from an issue, a direct request or existing changes. Handle CI failures and review comments on any of your PRs (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
 | [review-pr](skills/review-pr/SKILL.md) | Review a PR with prioritized comments (P0–P3, Question), check responses and decide merge readiness; `--worktree` isolates local review, `--merge` merges |
 | [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly in Claude Code or Codex. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code, `review-pr`) until each PR is ready to merge. Choose `--reviewers claude` (default), `codex` or `both` for parallel reviews. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |
@@ -23,7 +24,7 @@ To open a PR without an issue, try `author-pr Fix the typo in the README` or `au
 
 `orchestrate-issue` runs in the session's effort. To use a different one, set `/effort` before invoking. Skill frontmatter can change effort only for the current turn, and the orchestrator works across many turns.
 
-`create-issue`, `triage-observations` and `collect-observations` sign new issue bodies. The latter two also sign new comments and preserve the original log signature during updates. `investigate-issue` signs its investigation comments. `author-pr`, `review-pr` and `orchestrate-issue` sign their PR posts. In Codex, the signature script uses `jq` to read the latest `turn_context` from the current thread's local session log. For each of model and effort, it prefers the recorded value, then the script argument, then `unknown`.
+`create-issue`, `triage-observations` and `collect-observations` sign new issue bodies. The latter two also sign new comments and preserve the original log signature during updates. `investigate-issue` and `review-issue` sign their issue comments. `author-pr`, `review-pr` and `orchestrate-issue` sign their PR posts. In Codex, the signature script uses `jq` to read the latest `turn_context` from the current thread's local session log. For each of model and effort, it prefers the recorded value, then the script argument, then `unknown`.
 
 Each skill lives in `skills/<name>/SKILL.md`.
 

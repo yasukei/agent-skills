@@ -30,7 +30,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
 - `SKILL.md` is at most 200 lines and 7,000 bytes (UTF-8, frontmatter included) (`SKILL_MAX_LINES` and `SKILL_MAX_BYTES`), the budget in [AGENTS.md](../AGENTS.md). Bytes and lines stand in for tokens.
 - Files shared between skills are byte-identical. Each skill is installed on its own, so a shared file is copied into each skill that uses it. `SHARED_FILES` lists the groups below. A missing copy is an error. A group is skipped only when none of its skills exists.
   - `author-pr` and `review-pr` share `references/review-protocol.md`.
-  - `author-pr`, `review-pr`, `orchestrate-issue`, `collect-observations`, `create-issue`, `investigate-issue` and `triage-observations` share `scripts/signature.sh`.
+  - `author-pr`, `review-pr`, `orchestrate-issue`, `collect-observations`, `create-issue`, `investigate-issue`, `review-issue` and `triage-observations` share `scripts/signature.sh`.
   - `create-issue` and `triage-observations` share `references/issue-format.md`, `assets/task-template.md` and `assets/bug-template.md`.
 
 ## `scripts/check-plugin-policy.py`
@@ -51,7 +51,7 @@ Runs without authentication, so CI has no API key configured. The Claude Code ve
 Runs [lint.sh](lint.sh) (`bash -n` and `shellcheck` on `scripts/*.sh`, `skills/*/scripts/*.sh` and the tests) and every `test_*.sh`. Each test file sources [lib.sh](lib.sh) for its assertions.
 
 - **`test_pr_status.sh`** (`skills/author-pr/scripts/pr_status.sh`): puts a fake `gh` ([fake-bin/gh](fake-bin/gh)) first in `PATH` to control its output and exit status. Each case runs on both the GraphQL path and the REST / CCR route path used where GraphQL returns 403, and checks that both give the same output.
-- **`test_signature.sh`** (`scripts/signature.sh` of `author-pr`, `review-pr`, `orchestrate-issue`, `collect-observations`, `create-issue`, `investigate-issue` and `triage-observations`): runs the script under `env -i` with only the variables each case sets (Claude Code cloud and local, Codex, an explicit `--agent`, inherited or mixed hints, no environment), and feeds `pr_status.sh` (with the fake `gh`, on both paths) comments that carry a signature before the original markers.
+- **`test_signature.sh`** (`scripts/signature.sh` of `author-pr`, `review-pr`, `orchestrate-issue`, `collect-observations`, `create-issue`, `investigate-issue`, `review-issue` and `triage-observations`): runs the script under `env -i` with only the variables each case sets (Claude Code cloud and local, Codex, an explicit `--agent`, inherited or mixed hints, no environment), and feeds `pr_status.sh` (with the fake `gh`, on both paths) comments that carry a signature before the original markers.
 - **`test_scan_observations.sh`** (`skills/collect-observations/scripts/scan.sh`): answers its REST calls with the fake `gh` and checks each status (uncollected, collected through a cross-reference or `--log`, partial, no comment, not merged), that an issue without the log marker or a source marker for another PR or comment does not count, that cross-references from PRs and other repositories are ignored, paginated lists, and usage and API errors.
 - **`test_detect_env.sh`** (`skills/setup-dev-env/scripts/detect.sh`): builds repositories in a temporary directory (Node, Python, Yarn classic and berry, other ecosystems, empty) and runs the script under `env -i` with fake tools on `PATH`, so the report does not depend on what this machine has installed.
 - **`test_wait_ci.sh`** (`skills/orchestrate-issue/scripts/wait_ci.sh`): uses the fake `gh` to drive check runs, commit statuses, and PR mergeability. It checks success, failure, timeout, no CI, re-runs, conflicts, head changes, and usage and API errors. It also exercises the HTTP 403 fallback to Actions, including queued workflows and jobs, failed jobs and commit statuses, latest attempts, deduplication across paginated runs and jobs, large and empty responses, and forbidden Actions endpoints.
@@ -67,3 +67,12 @@ Dependabot updates the pinned action SHAs together with their `# vX.Y.Z` comment
 ## CI jobs
 
 The results of all jobs are combined in the `ci-ok` job. Branch protection only needs `ci-ok` as the required check; when adding a job, add it to `ci-ok`'s `needs`.
+
+## Manual review-issue scenarios
+
+Use a disposable repository for publication checks. Repeat each case with `--dry-run` and verify that the report appears in chat and no GitHub data changes.
+
+- Give standalone #10 observable criteria and a linked PR. With complete evidence and no defects, expect **Ready for implementation**, zero findings and one signed comment on #10. Verify no PR activity.
+- Have parent #20 require export and import. Child #21 produces CSV and #22 validates JSON from #21 without declaring that prerequisite. Use `per_page=1` so #22 appears on page two. Expect a single signed **Not ready for implementation** comment on #20 citing #21 and #22 for the format conflict and missing ordering edge, and #20 for the uncovered import requirement. Check that no child receives a comment. Withhold page two and verify the report names the coverage gap and still withholds readiness.
+- Supply a private agreement defining a required delimiter absent from the plan and excluding a new compression feature in #21. Expect the missing public detail in the first pass and the scope mismatch in the comparison, without publishing private text.
+- Have two reviewer sessions on one account review #20. Align the formats and reply about ordering without fixing the dependency. Re-check as the first reviewer. Verify only that comment changes, retaining the resolved format finding and outstanding ordering and import findings. Add the dependency and import coverage, reconcile any remaining blockers and re-check. Expect **Ready for implementation** even with an optional P3. From a new session without confirmed ownership, request a re-check and expect a question with no write.
