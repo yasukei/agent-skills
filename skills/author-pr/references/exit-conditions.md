@@ -15,6 +15,8 @@ Read this before reporting the result of a pass. `scripts/pr_status.sh <PR numbe
 | `review_in_progress` | Under review (unresolved findings, waiting for Approve, or waiting for the completion signal) | Report what remains after handling current findings |
 | `ready` | Review is complete and all CI checks pass | Report the result |
 
+When `checks_source` is `actions`, state in every verdict report that CI covered only Actions jobs, workflow runs without jobs and commit statuses. Check runs from other GitHub Apps were invisible, even when the verdict is `ready` or `ci.summary` is `none`.
+
 The script treats `ci.summary` of `none` as passing. If CI is expected for the current head and its checks have yet to register, report that CI has not reported yet and leave merge readiness undetermined.
 
 ## Reviewer activity
