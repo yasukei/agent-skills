@@ -6,8 +6,10 @@ Use REST directly, including when GraphQL returns HTTP 403. Set `repo` and `numb
 
 Set `item` to `$repo/issues/$number` initially. For each child use its own repository and number from its returned URL. Confirm each `html_url` and reject a non-null `pull_request`. Check each command's exit status even if it printed results. Compare distinct children with `sub_issues_summary.total` and comments with `comments` when available.
 
+For each issue, count distinct issue URLs across all pages of each dependency endpoint separately. Compare `blocked_by` with `issue_dependencies_summary.total_blocked_by` and `blocking` with `issue_dependencies_summary.total_blocking` when available. Relationships can change between reads, so refresh the issue and its listings on a mismatch. If counts still disagree, report the coverage gap and withhold readiness.
+
 ```bash
-gh api "repos/${item:?}" --jq '{html_url,pull_request,title,body,state,comments,sub_issues_summary,updated_at}'
+gh api "repos/${item:?}" --jq '{html_url,pull_request,title,body,state,comments,sub_issues_summary,issue_dependencies_summary,updated_at}'
 gh api --paginate "repos/${item:?}/comments?per_page=100" \
   --jq '.[] | {id,html_url,issue_url,author:.user.login,updated_at,body}'
 gh api --paginate "repos/${item:?}/sub_issues?per_page=100" --jq '.[].html_url'
