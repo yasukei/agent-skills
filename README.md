@@ -7,6 +7,7 @@ Agent skills shared by Claude Code, ChatGPT and Codex.
 | Skill | Purpose |
 |---|---|
 | [create-issue](skills/create-issue/SKILL.md) | Write GitHub issues in a fixed format (task and bug templates) |
+| [investigate-issue](skills/investigate-issue/SKILL.md) | Investigate a reported GitHub bug and post signed findings. Use `--dry-run` for chat only and `--feedback` for private feedback on the skill. Investigation is optional before implementation. |
 | [author-pr](skills/author-pr/SKILL.md) | Open a PR from an issue, a direct request or existing changes. Handle CI failures and review comments on any of your PRs (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
 | [review-pr](skills/review-pr/SKILL.md) | Review a PR with prioritized comments (P0–P3, Question), check responses and decide merge readiness; `--worktree` isolates local review, `--merge` merges |
 | [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly in Claude Code or Codex. Orchestrate an implementer (Codex, `author-pr`) and a reviewer (Claude Code, `review-pr`) until each PR is ready to merge. Choose `--reviewers claude` (default), `codex` or `both` for parallel reviews. Take agents' recommendations on eligible design questions by default, or use `--no-delegate` to ask the user. `--merge` merges through the reviewer and runs `cleanup-local --pull`. Pass `--keep-worktrees` to preserve worktrees. |

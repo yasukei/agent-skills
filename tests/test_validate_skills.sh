@@ -34,10 +34,10 @@ EOF
   chmod +x "$WORK/skills/my-skill/scripts/run.sh"
 }
 
-# Build a matching set of shared files for all six signing skills.
+# Build a matching set of shared files for all seven signing skills.
 add_shared_skills() {
   local skill
-  for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations; do
+  for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations investigate-issue; do
     cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
     sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
     printf '#!/bin/sh\n' >"$WORK/skills/$skill/scripts/signature.sh"
@@ -73,7 +73,7 @@ assert_fails_with() {
 t "this repository's skills"
 run_validate "$ROOT/skills"
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
+assert_contains "$OUT" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, investigate-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "valid skill"
@@ -87,7 +87,7 @@ t "validates the repository's skills/ when given no argument"
 RC=0
 (cd "$WORK" && "$SCRIPT") >"$WORK/out" 2>"$WORK/err" || RC=$?
 assert_eq 0 "$RC" "exit status"
-assert_contains "$(cat "$WORK/out")" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
+assert_contains "$(cat "$WORK/out")" "author-pr, check-agent-skills, cleanup-local, collect-observations, create-issue, investigate-issue, orchestrate-issue, review-pr, setup-dev-env, triage-observations" "validated skills"
 
 # ---------------------------------------------------------------------------
 t "name is quoted"
@@ -266,7 +266,7 @@ make_skill
 add_shared_skills
 run_validate
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "7 skills ok: author-pr, collect-observations, create-issue, my-skill, orchestrate-issue, review-pr, triage-observations" "stdout"
+assert_contains "$OUT" "8 skills ok: author-pr, collect-observations, create-issue, investigate-issue, my-skill, orchestrate-issue, review-pr, triage-observations" "stdout"
 
 # ---------------------------------------------------------------------------
 t "shared files differ"
@@ -317,7 +317,7 @@ run_validate
 assert_fails_with "skills/orchestrate-issue/scripts/signature.sh: shared file not found"
 
 # ---------------------------------------------------------------------------
-for skill in collect-observations create-issue triage-observations; do
+for skill in collect-observations create-issue triage-observations investigate-issue; do
   t "$skill signature script differs"
   make_skill
   add_shared_skills
