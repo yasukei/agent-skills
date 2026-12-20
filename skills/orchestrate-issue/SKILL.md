@@ -43,8 +43,8 @@ Read `references/handoffs.md` before writing handoffs. If the issue already has 
 1. **Implement.** Start the implementer. From its final report, record the PR URL, worktree, branch, checks run and CI state. Confirm the PR number with `gh`.
 2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports that the failure is unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
-4. **Fix and re-check.** If there are findings, resume the implementer with the review URL and the finding links. Wait for CI as in step 2, then resume the reviewer to re-check.
-5. **Check the round limit** below before another fix cycle.
+4. **Respond and re-check.** For findings or questions, resume the implementer with the review URL and relevant links. After replies or fixes, wait for CI (step 2) and resume the reviewer.
+5. **Check the round limit** below before another response.
 6. **Finish.** When the reviewer reports ready to merge, check for conflicts before the `--merge` handoff. Without `--merge`, stop and report. After confirming the merge, post observations (`references/observations.md`). Run `cleanup-local --pull` as scheduled in `references/cleanup.md`.
 
 Read `references/conflicts.md` when a check detects a conflict, before handing off review fixes or a merge, or when a conflict or changed merge state blocks the reviewer. Send the conflict to the implementer, wait for CI, and have the reviewer check the new head. If the implementer cannot resolve the conflict or asks about a large one, stop and ask the user.
@@ -56,10 +56,10 @@ Collect the observations each agent reports that are not findings. Do not pass t
 | Event | Rounds added |
 |---|---|
 | First review | 1 |
-| Re-check after fixing findings, even with conflict resolution in the same handoff | 1 |
+| Re-check after replies to reviewers, review fixes or both, even with conflict resolution | 1 |
 | Re-check after only CI fixes, conflict resolutions or both | 0 |
 
-A CI failure raised as a finding belongs to that review. Apply the table once per reviewer pair.
+Count once per pass for one reviewer or a pair. A CI failure raised as a finding belongs to that review.
 
 After the **3rd counted check**, if only a conflict blocks readiness, follow the conflict procedure and run an uncounted re-check. If the latest result falls short of ready to merge, stop and ask the user so agents cannot loop forever.
 

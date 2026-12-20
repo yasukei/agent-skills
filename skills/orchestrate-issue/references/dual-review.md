@@ -13,7 +13,9 @@ Use this procedure for `--reviewers both` throughout the batch. In the ordinary 
 1. Compare both checked SHAs with the CI head and the current PR head ("PR state" in `github-commands.md`). If the SHAs differ, discard stale verdicts, retain outstanding thread links, repeat the CI wait and have both check the current head. Ask for a missing SHA before relying on a verdict.
 2. A reviewer may ask about the other reviewer's unresolved threads before that reviewer finishes. Match the URLs to the partner's recorded findings for this PR, including earlier rounds. For those threads, tell the asking reviewer to leave them to their owner and report its own result. This is procedural (type C). Relay unrelated blockers and ownership questions under the usual rules in `decisions.md`.
 3. Send all outstanding findings and questions together after the conflict check. Group duplicates so one fix can cover both, retaining each priority and link for separate replies. Ask the user about contradictory requests before sending fixes. Each reviewer resolves only its own threads.
-4. After fixes, wait for CI and resume both sessions, even if one was clear before. Include reply-only responses and conflict resolutions. Apply the ordinary three-round limit to the pair, including the existing exceptions for CI and conflict recovery.
+4. After replies, fixes or conflict resolution, wait for CI and resume both sessions, even if one reviewer was clear before. Apply the three-round limit once per pair. As with one reviewer, a reply-only re-check adds one round, even on the same SHA. Replies mixed with fixes also add one round. CI or conflict recovery alone adds zero.
+
+For example, with one reviewer or both, the first review counts as round 1. A re-check after replies and fixes brings the total to 2. A reply-only re-check brings it to 3. If a finding remains open, stop and ask the user before another response.
 
 ## Confirm readiness
 
