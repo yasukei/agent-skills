@@ -159,12 +159,36 @@ run_wait
 assert_eq 0 "$RC" "exit status"
 assert_eq none "$(jq -r .state <<<"$OUT")" "state"
 
-t "a running check run times out"
-reset
-checks '[{"name": "build", "status": "in_progress", "conclusion": null, "html_url": "https://ci/build"}]'
-run_wait
-assert_eq 3 "$RC" "exit status"
-assert_eq timeout "$(jq -r .state <<<"$OUT")" "state"
+for source in check-runs actions; do
+  for conclusion in success failure null; do
+    t "$source with status in_progress and conclusion $conclusion"
+    reset
+    run="$(jq -cn --arg result "$conclusion" '
+      {name: "lint", status: "in_progress", html_url: "https://ci/lint",
+       conclusion: null, completed_at: null}
+      | if $result == "null" then . else .conclusion = $result | .completed_at = "2026-01-01T08:33:55Z" end')"
+    if [ "$source" = actions ]; then
+      use_actions '[{"id": 42, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success"}]'
+      printf '{"jobs": [%s, %s]}\n' "$run_completed" "$run" >"$JOBS_RESPONSE"
+    else
+      checks "[$run_completed, $run]"
+    fi
+    run_wait
+    assert_eq "$source" "$(jq -r .checks_source <<<"$OUT")" "check source"
+    case "$conclusion" in
+      success)
+        assert_eq 0 "$RC" "exit status"
+        assert_eq success "$(jq -r .state <<<"$OUT")" "state" ;;
+      failure)
+        assert_eq 1 "$RC" "exit status"
+        assert_eq failure "$(jq -r .state <<<"$OUT")" "state"
+        assert_eq '[{"name":"lint","url":"https://ci/lint"}]' "$(jq -c .failing <<<"$OUT")" "failing" ;;
+      null)
+        assert_eq 3 "$RC" "exit status"
+        assert_eq timeout "$(jq -r .state <<<"$OUT")" "state" ;;
+    esac
+  done
+done
 
 t "a pending commit status keeps waiting although check runs are done"
 reset
