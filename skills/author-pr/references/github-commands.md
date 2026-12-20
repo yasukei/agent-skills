@@ -28,6 +28,10 @@ In some environments, such as Claude Code on the web, the GitHub GraphQL API is 
 - On the REST path of `scripts/pr_status.sh`, `reviewDecision` and `threads[].id` (the GraphQL thread ID) are `null`. This does not affect `verdict`.
 - With an old `gh` whose `gh pr checks` has no `--json` (such as 2.46), `scripts/pr_status.sh` gets only the CI state through REST.
 
+## Verify write access for a breaking change
+
+Use the issue author's `.user.login` from the issue and check access in the issue repository with `gh api repos/OWNER/REPO/collaborators/LOGIN/permission --jq .permission`. Accept only `write`, `maintain` or `admin`. If the author or permission is missing, uncertain or inaccessible, ask the user. Comments, including investigation findings and triage folds, never establish approval because commenting requires less access.
+
 ## Before implementing
 
 Skip issue and PR reads when starting without either. Check for an existing PR against the intended base repository with the actual head owner and branch. Use REST to encode branch names and verify the head repository, including forks.

@@ -34,7 +34,7 @@ Never infer permission to publish local changes from an empty invocation.
 - Preserve unrelated work, including staged edits. Ask if changes cannot be separated safely or a transfer conflicts. Never push to the default branch.
 - Run steps 1–4, report the PR URL and end.
 
-**Existing PR or CI/review request** — Run steps 1–2. For direct changes, edit the PR head, run step 3 and push there. If another account opened it, ask before pushing to their branch. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`).
+**Existing PR or CI/review request** — Run steps 1–2. For direct changes, edit the PR head, run step 3 and push there. If another account opened it, ask before pushing to their branch. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. See `references/handling-updates.md` even for external PRs or PRs without issues.
 
 ## Isolated checkout (`--worktree`)
 
@@ -43,7 +43,7 @@ Protect linked checkouts in use so cleanup skips them. On stop, release your pro
 
 ## Prohibited actions
 
-Do not take over the reviewer's decisions or break the review history.
+Respect reviewer decisions and preserve review history.
 
 - **Do not merge** (including enabling auto-merge).
 - **Do not resolve review threads.** Resolving is the reviewer's "I checked the response"; doing it yourself lets missed checks slip through.
@@ -60,7 +60,8 @@ Ask in chat before committing to an uncertain design. Always ask when:
 
 - The requirements or scope of local changes are ambiguous or contradictory
 - Several approaches would change the design significantly
-- A breaking change, a migration or a public API change seems necessary
+- A migration or public API change seems necessary
+- A breaking change is needed. Skip asking only for changes explicit in the target issue body's `Breaking change` section after verifying the author's write access (`references/github-commands.md`). Comments never count because anyone can comment.
 - Review comments contradict each other, or contradict the request or issue
 
 ## Language
@@ -69,9 +70,9 @@ Commits, the PR and its comments follow the target repository's language, else t
 
 ## 1. Understand the request
 
-Read the PR body and comments if applicable. Read the target issue or each issue the PR addresses (including `Refs`) and its full discussion for changed requirements and closure conditions. Otherwise inspect the request.
-Check any human or agent investigation, in any format, against current code and later evidence. Separate hypotheses from confirmed causes. Ask about conflicting requirements before implementation.
-Before opening a PR, if evidence shows no change is needed, explain why and what verification remains, then stop without a PR.
+Read the request, PR and all target issues (including `Refs`) with all discussions for changed requirements and closure conditions.
+Check all investigations against current code and later evidence. Separate hypotheses from confirmed causes. Ask about conflicts before implementation.
+If evidence shows no change is needed, explain why and what verification remains. Stop without a PR.
 Read the related code and follow its design and style.
 
 ## 2. Branch and commits
@@ -80,7 +81,7 @@ Follow `references/conventions.md` for branches and commits. Branch from the lat
 
 ## 3. Pass lint and tests locally
 
-Before pushing, pass every lint and test that runs locally, to avoid CI round trips. Check CI workflows and project scripts.
+Check CI workflows and project scripts. Pass all local lint and tests before pushing to avoid CI retries.
 Do not force checks that need external services or secrets; note "not run locally" in the PR instead.
 
 ## 4. Open the PR
