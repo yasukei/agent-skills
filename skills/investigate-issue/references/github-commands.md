@@ -31,4 +31,4 @@ Replace AGENT with your own agent (`claude-code`, `codex` or `chatgpt`). Add `--
   gh api "repos/${repo:?}/issues/${number:?}/comments" -X POST -F body=@"$signed" --jq .html_url
 ```
 
-Reuse the signed file unchanged for a retry after verifying the comment is absent.
+Before retrying, return to step 4 to refresh the issue and all comments. If the post is absent, reuse the signed file only if the findings and next steps are still current and material. If new evidence such as owner verification changes the draft, revise the unsigned findings and sign the revision once. Skip the post if nothing new remains.
