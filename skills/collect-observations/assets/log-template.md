@@ -18,6 +18,8 @@ Keep a log of observations that reviewers and implementers noted during <scope> 
 
 Status values: `open`, `issue #N`, `in #N` (folded into another issue), `dropped (reason)`, `moved to <next log>`.
 
+Use positive issue numbers, a nonempty drop reason and an issue reference or link for the next log. Correct unknown Status values before triage.
+
 **PRs with no observations**: PR #<PR>, PR #<PR>
 
 ## Out of scope
@@ -27,7 +29,7 @@ Status values: `open`, `issue #N`, `in #N` (folded into another issue), `dropped
 
 ## Acceptance criteria
 
-- Before closing (<when the log closes, e.g. at the end of the milestone>), every row must have a status other than `open`. Items still undecided can be marked `moved to` the next log with a link.
+- Before closing (<when the log closes, e.g. at the end of the milestone>), every row must have a documented Status other than `open`. Items still undecided can be marked `moved to` the next log with a link.
 - `triage-observations` closes this log as completed once every copied item has a row and every row is decided.
 
 ## Depends on

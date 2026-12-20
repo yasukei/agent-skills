@@ -157,6 +157,99 @@ assert_eq 'api repos/o/r/issues/50 --hostname github.com' "$(cat "$FAKE_GH_LOG")
 
 assert_eq false "$(field 'has("missing_rows")')" "no claim about completeness without comments"
 
+t "a typo alone blocks closure of an otherwise complete, decided log"
+jq '.body |= (sub(" open "; " opne ") | sub(" open "; " in #73 "))' "$ISSUE" >"$WORK/typo"
+mv "$WORK/typo" "$ISSUE"
+read_log o/r 50
+assert_eq 2 "$RC" "full closure read fails"
+assert_eq '' "$OUT" "no rows usable for closure"
+assert_contains "$ERR" "#40-1 = 'opne'" "typo identified"
+
+t "a failed comments read preserves known Status errors"
+printf 'gh: Service unavailable (HTTP 503)\n' >"$COMMENTS.err"
+read_log o/r 50
+assert_eq 2 "$RC" "combined failure"
+assert_eq '' "$OUT" "no partial JSON"
+assert_contains "$ERR" "#40-1 = 'opne'" "typo still reported"
+assert_contains "$ERR" "correct before triage" "correction requested"
+assert_contains "$ERR" "HTTP 503" "comments failure still reported"
+rm "$COMMENTS.err"
+
+t "an issue path inside a query or fragment cannot enable closure"
+cp "$ISSUE" "$WORK/complete"
+for destination in 'https://github.com/search?q=o/r/issues/51' 'https://github.com/o/r#notes/issues/51'; do
+  jq --arg move "moved to $destination" '.body |= sub("opne"; $move)' "$WORK/complete" >"$ISSUE"
+  read_log o/r 50
+  assert_eq 2 "$RC" "reject $destination"
+  assert_eq '' "$OUT" "no closure data"
+  assert_contains "$ERR" "#40-1 = 'moved to $destination'" "invalid move identified"
+done
+
+t "manual moves can use issue references and links"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Same repository | moved to #51 |
+| [#40-2]($FIRST) | Other repository | moved to o/other#52 |
+| [#41-1]($SECOND) | URL | moved to https://git.example.com/o/r/issues/53?view=1#notes |
+| [#41-2]($SECOND) | Autolink | moved to <https://github.com/o/r/issues/54> |
+| [#41-3]($SECOND) | Nested | moved to [Observations [v2]](https://github.com/o/r/issues/51) |
+| [#41-4]($SECOND) | Wrapped | moved to [next](<https://github.com/o/r/issues/51>) |
+| [#42-1]($SECOND) | Titled | moved to [next](https://github.com/o/r/issues/51 "Next log") |
+| [#42-2]($SECOND) | Pending | open |
+
+$MARKER
+MD
+} | write_issue
+read_log o/r 50
+assert_eq 0 "$RC" "manual decisions accepted ($ERR)"
+
+t "a Markdown label or title cannot substitute for the destination"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Search | moved to [next](https://github.com/search?q=o/r/issues/51 "Next log") |
+| [#40-2]($FIRST) | Broken | moved to [next [log](https://github.com/o/r/issues/51) |
+
+$MARKER
+MD
+} | write_issue
+read_log o/r 50
+assert_eq 2 "$RC" "reject malformed moves"
+assert_contains "$ERR" '#40-1 =' "validate the destination"
+assert_contains "$ERR" '#40-2 =' "require balanced brackets"
+
+t "report every unknown value alongside missing IDs and closed log state"
+{
+  table
+  cat <<MD
+| [#40-1]($FIRST) | Missing number | issue # |
+| [#40-2]($FIRST) | Zero | in #0 |
+| [#41-1]($SECOND) | Blank reason | dropped ( ) |
+| [#41-2]($SECOND) | No destination | moved to |
+| [#41-3]($SECOND) | Blank | |
+| [#42-1]($SECOND) | Trailing text | issue #72 extra |
+| [#42-2]($SECOND) | No link | moved to nowhere |
+| [#42-3]($SECOND) | Pending | open |
+
+$MARKER
+MD
+} | write_issue
+jq '.state = "closed"' "$ISSUE" >"$WORK/closed"
+mv "$WORK/closed" "$ISSUE"
+read_log o/r 50
+assert_eq 2 "$RC" "invalid decisions fail even on a closed log"
+assert_eq '' "$OUT" "no partial JSON"
+for invalid in "#40-1 = 'issue #'" "#40-2 = 'in #0'" "#41-1 = 'dropped ( )'" "#41-2 = 'moved to'" \
+  "#41-3 = ''" "#42-1 = 'issue #72 extra'" "#42-2 = 'moved to nowhere'"; do
+  assert_contains "$ERR" "$invalid" "unknown Status"
+done
+assert_contains "$ERR" 'Closed log, open rows: #42-3' "closed log still reports open items"
+assert_contains "$ERR" 'collect-observations to repair: #41-4' "missing row still reported"
+read_log o/r 50 --rows-only
+assert_eq 2 "$RC" "rows-only read also rejects unknown values"
+assert_contains "$ERR" "#40-2 = 'in #0'" "invalid value reported without comments"
+
 t "decided rows cannot hide missing items in linked and unlinked comments"
 {
   table

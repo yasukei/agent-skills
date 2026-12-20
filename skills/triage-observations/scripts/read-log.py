@@ -12,6 +12,14 @@ LOG_MARKER = "<!-- collect-observations:log -->"
 SOURCE_MARKER = re.compile(r"^<!-- collect-observations:source pr=([0-9]+) comment=[0-9]+ -->$", re.M)
 TABLE_HEADER = ["Item", "Summary", "Status"]
 ITEM_LINK = re.compile(r"\[(#[1-9][0-9]*-[1-9][0-9]*)\]\((https://[^\s)]+)\)")
+# Only the path before a query or fragment can identify the next log.
+LOG_URL = r"https://[^/?#<>\s)]+/[\w.-]+/[\w.-]+/issues/[1-9][0-9]*/?(?:[?#][^<>\s)]*)?"
+STATUS = re.compile(r"open|(?:issue|in) #[1-9][0-9]*|dropped \(\s*\S.*\)")
+LOG_REF = re.compile(r"(?:[\w.-]+/[\w.-]+)?#[1-9][0-9]*")
+LINK_TARGET = re.compile(
+    r"\(\s*([^\s()]+)"
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?\s*\)"""
+)
 GROUP = re.compile(r"### PR #([0-9]+) \(issue #([0-9]+)\) — at ([a-fA-F0-9]{4,40})")
 ITEM = re.compile(r"\*\*#([0-9]+)-([0-9]+)\*\* — (.+)")
 BLOCK = re.compile(
@@ -66,6 +74,34 @@ def cells(line):
     return [line[left + 1:right].strip() for left, right in zip(pipes, pipes[1:])]
 
 
+def valid_status(status):
+    if not status.startswith("moved to "):
+        return bool(STATUS.fullmatch(status))
+
+    target = status[len("moved to "):]
+    if LOG_REF.fullmatch(target):
+        return True
+    if target.startswith("["):
+        # Find the label's matching bracket, skipping escaped punctuation.
+        depth = 0
+        for token in re.finditer(r"\\.|\[|\]", target):
+            if token[0] == "[":
+                depth += 1
+            elif token[0] == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+        else:
+            return False
+        link = LINK_TARGET.fullmatch(target[token.end():])
+        if not link:
+            return False
+        target = link[1]
+    if target.startswith("<") and target.endswith(">"):
+        target = target[1:-1]
+    return bool(re.fullmatch(LOG_URL, target))
+
+
 def read_rows(body):
     lines = body.splitlines()
     headers = [index for index, line in enumerate(lines) if cells(line) == TABLE_HEADER]
@@ -84,7 +120,7 @@ def read_rows(body):
             break
         columns = cells(line)
         link = ITEM_LINK.fullmatch(columns[0]) if columns else None
-        if not link or not columns[2]:
+        if not link:
             raise ValueError(f"invalid status row: {line}")
         item_id, comment_url = link.groups()
         if item_id in seen:
@@ -129,6 +165,32 @@ def read_items(body, source_prs):
     return items
 
 
+def attach_items(result, path, hostname):
+    rows = result["rows"]
+    comments = read_comments(f"{path}/comments?per_page=100", hostname)
+    # Collection can stop after posting a comment but before adding any rows.
+    collected = set()
+    linked_items = {}
+    for comment in comments:
+        body = comment.get("body")
+        if not isinstance(body, str):
+            raise ValueError("cannot verify observations without a comment body")
+        body = body.replace("\r\n", "\n")
+        sources = set(SOURCE_MARKER.findall(body))
+        if not sources:
+            continue
+        items = read_items(body, sources)
+        collected.update(items)
+        url = comment.get("html_url")
+        if isinstance(url, str):
+            linked_items[url.casefold()] = items
+    result["missing_rows"] = sorted(collected.difference(row["id"] for row in rows))
+    for row in rows:
+        row["item"] = linked_items.get(row["comment_url"].casefold(), {}).get(row["id"])
+        if row["item"] is None:
+            row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
+
+
 def read_log(repo, number, hostname, *, rows_only=False):
     path = f"repos/{repo}/issues/{number}"
     issue = json.loads(gh_api(path, hostname))
@@ -143,29 +205,24 @@ def read_log(repo, number, hostname, *, rows_only=False):
     rows = read_rows(body)
     result = {"repository": repo, "number": number, "url": issue.get("html_url"),
               "state": issue.get("state"), "rows": rows}
+    errors = []
+    unknown = [f"{row['id']} = {row['status']!r}" for row in rows if not valid_status(row["status"])]
+    if unknown:
+        errors.append("Unknown Status (correct before triage): " + ", ".join(unknown))
+        if result["state"] == "closed":
+            open_ids = [row["id"] for row in rows if row["status"] == "open"]
+            errors.append("Closed log, open rows: " + (", ".join(open_ids) or "none"))
+
+    # Still check for missing rows, preserving table diagnostics on failure.
     if not rows_only:
-        comments = read_comments(f"{path}/comments?per_page=100", hostname)
-        # Collection can stop after posting a comment but before adding any rows.
-        collected = set()
-        linked_items = {}
-        for comment in comments:
-            body = comment.get("body")
-            if not isinstance(body, str):
-                raise ValueError("cannot verify observations without a comment body")
-            body = body.replace("\r\n", "\n")
-            sources = set(SOURCE_MARKER.findall(body))
-            if not sources:
-                continue
-            items = read_items(body, sources)
-            collected.update(items)
-            url = comment.get("html_url")
-            if isinstance(url, str):
-                linked_items[url.casefold()] = items
-        result["missing_rows"] = sorted(collected.difference(row["id"] for row in rows))
-        for row in rows:
-            row["item"] = linked_items.get(row["comment_url"].casefold(), {}).get(row["id"])
-            if row["item"] is None:
-                row["item_error"] = "Item missing, ambiguous, or malformed in its linked log comment"
+        try:
+            attach_items(result, path, hostname)
+        except (OSError, ValueError) as error:
+            errors.append(str(error))
+    if errors:
+        if result.get("missing_rows"):
+            errors.append("Missing rows for collect-observations to repair: " + ", ".join(result["missing_rows"]))
+        raise ValueError("\n".join(errors))
     return result
 
 

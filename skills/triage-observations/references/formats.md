@@ -4,6 +4,18 @@
 
 Use at most ten short lines. Identify the log and filter, give counts by decision and the projected log state, and flag recovered posts or missing parent links. Include up to three examples with IDs and brief reasons, prioritizing dropped and unresolved items. Use short issue topics or target numbers. Summarize any remainder by count. Omit issue bodies, comments, signatures and markers.
 
+Missing IDs and invalid Status values are diagnostics, separate from decision examples. Group them compactly and include the repair instructions even on early exits.
+
+## Missing rows before selection
+
+For example, the table has only `#40-1` with `issue #70`, and a copied comment also contains `#40-2`. In execution and preview, report `#40-2` for `collect-observations` to repair before taking any of these paths. None writes anything.
+
+| State | Filter | Outcome |
+|---|---|---|
+| Open | `#40-1` | Report the requested item as decided and stop. |
+| Open | None | Skip planning. The missing row blocks closure. |
+| Closed | `#40-1` or none | Report zero open rows and advise reopening to resume. Stop. |
+
 ## Closed-log scenarios
 
 Closure takes precedence over the ID filter. Report any missing rows and any absent or already decided requested IDs in every case. In preview, use the summary limits above.
