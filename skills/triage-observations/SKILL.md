@@ -25,13 +25,15 @@ Decide and record selected open observations automatically.
 
 Resolve the log host, repository and number. Use `references/github-commands.md` for GitHub reads and writes, including REST alternatives. Run `scripts/read-log.py OWNER/REPO ISSUE --hostname HOST` for the full log. Stop if the read fails.
 
-Apply any ID filter to rows with status `open`. Keep the full result for preview. Execution requires a fresh read before closure.
+Check log state before filtering. A closed log means finished work, even with open rows. Report all open rows and any `missing_rows` (summarize within `--dry-run` limits), tell the user to reopen the log to resume triage, and stop without writing. See the closed-log scenarios in `references/formats.md`.
+
+For an open log, filter `open` rows by the requested IDs, if any. Keep the full read for preview. Reread before closing.
 
 | Selection | Next step |
 |---|---|
-| At least one selected row is open | Plan from the items in those rows' linked log comments. |
-| No selected rows open and either a filter was supplied or the log is closed | Report and stop. |
-| None open, unfiltered open log | Skip planning, posting and Status updates, even for manual decisions. Go to preview (3) or closure (6). |
+| Selected open rows | Plan from their linked log comments. |
+| None selected, filtered | Report and stop. |
+| None open, unfiltered | Skip planning, posting and Status updates, even for manual decisions. Go to preview (3) or closure (6). |
 
 ## 2. Recover posts and plan
 

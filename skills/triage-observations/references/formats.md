@@ -4,6 +4,19 @@
 
 Use at most ten short lines. Identify the log and filter, give counts by decision and the projected log state, and flag recovered posts or missing parent links. Include up to three examples with IDs and brief reasons, prioritizing dropped and unresolved items. Use short issue topics or target numbers. Summarize any remainder by count. Omit issue bodies, comments, signatures and markers.
 
+## Closed-log scenarios
+
+Closure takes precedence over the ID filter. Report any missing rows and any absent or already decided requested IDs in every case. In preview, use the summary limits above.
+
+| Open rows | ID filter | Open rows to report | Execution writes | `--dry-run` writes |
+|---|---|---|---|---|
+| Some | None | All | None | None |
+| Some | Supplied | All, even if no ID matches | None | None |
+| None | None | Report zero | None | None |
+| None | Supplied | Report zero | None | None |
+
+Stop before planning. Do not post issues or comments, add or repair parent links, update Status cells, reopen or close the log. Once the user reopens it, normal selection and closure checks apply.
+
 ## Preparing posts
 
 Several items folded into the same issue can share a comment. Follow `references/issue-format.md` for issue titles, bodies, metadata and filing order. Use the matching `assets/task-template.md` or `assets/bug-template.md` when no repository template fits.
