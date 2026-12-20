@@ -38,42 +38,91 @@ on_exit() {
 }
 trap on_exit EXIT
 
-# $owner etc. are GraphQL variables, not shell expansions
+# Share selections between the first request and each independent continuation.
+REVIEWS='pageInfo { hasPreviousPage startCursor }
+  nodes { id author { login __typename } state submittedAt body commit { oid } }'
+COMMENTS='pageInfo { hasPreviousPage startCursor }
+  nodes { databaseId author { login __typename } body createdAt url }'
+REPLIES='pageInfo { hasNextPage endCursor }
+  nodes { databaseId author { login __typename } body createdAt url pullRequestReview { id } }'
+THREADS="pageInfo { hasNextPage endCursor }
+  nodes {
+    id isResolved isOutdated path line
+    comments(first: 50) { $REPLIES }
+  }"
+
 # shellcheck disable=SC2016
 QUERY='
 query($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $pr) {
-      url
-      state
-      isDraft
-      mergeable
-      reviewDecision
+      id url state isDraft mergeable reviewDecision
       author { login }
-      headRefName
-      headRefOid
-      baseRefName
-      reviews(last: 50) {
-        nodes { id author { login __typename } state submittedAt body commit { oid } }
-      }
-      reviewThreads(first: 100) {
-        nodes {
-          id
-          isResolved
-          isOutdated
-          path
-          line
-          comments(first: 50) {
-            nodes { databaseId author { login __typename } body createdAt url pullRequestReview { id } }
-          }
-        }
-      }
-      comments(last: 50) {
-        nodes { databaseId author { login __typename } body createdAt url }
-      }
+      headRefName headRefOid baseRefName
+      reviews(last: 50) { '"$REVIEWS"' }
+      reviewThreads(first: 100) { '"$THREADS"' }
+      comments(last: 50) { '"$COMMENTS"' }
     }
   }
 }'
+
+# Return the next outstanding connection, including comments on newly fetched threads.
+# Validate even terminal pages so a missing connection cannot silently end pagination.
+next_page() {
+  jq -er '
+    def cursor($more; $key):
+      if (.nodes | type) != "array" or (.pageInfo[$more] | type) != "boolean"
+      then error("Invalid GraphQL connection")
+      elif .pageInfo[$more] == false then empty
+      elif (.pageInfo[$key] | type) == "string" and (.pageInfo[$key] | length) > 0
+      then .pageInfo[$key]
+      else error("Missing GraphQL cursor") end;
+    def earlier: cursor("hasPreviousPage"; "startCursor");
+    def later: cursor("hasNextPage"; "endCursor");
+    first(
+      ((.reviews | earlier) as $c | ["reviews", .id, $c]),
+      ((.comments | earlier) as $c | ["comments", .id, $c]),
+      ((.reviewThreads | later) as $c | ["reviewThreads", .id, $c]),
+      (.reviewThreads.nodes[] | (.comments | later) as $c | ["replies", .id, $c])
+    ) // ["done"] | @tsv' "$TMP/pr.json"
+}
+
+graphql_pages() {
+  local page kind id cursor type field args selection query
+  jq -e '.data.repository.pullRequest' "$TMP/graphql.json" >"$TMP/pr.json"
+  while true; do
+    page="$(next_page)"
+    IFS=$'\t' read -r kind id cursor <<<"$page"
+    [ "$kind" != "done" ] || break
+    type=PullRequest
+    field="$kind"
+    # shellcheck disable=SC2016
+    case "$kind" in
+      reviews) args='last: 50, before: $cursor' selection="$REVIEWS" ;;
+      comments) args='last: 50, before: $cursor' selection="$COMMENTS" ;;
+      reviewThreads) args='first: 100, after: $cursor' selection="$THREADS" ;;
+      replies) type=PullRequestReviewThread field=comments args='first: 50, after: $cursor' selection="$REPLIES" ;;
+    esac
+    query="query(\$id: ID!, \$cursor: String!) {
+      node(id: \$id) { ... on $type { $field($args) { $selection } } }
+    }"
+    gh api graphql -f query="$query" -f id="$id" -f cursor="$cursor" >"$TMP/page.json"
+    jq -e --slurpfile response "$TMP/page.json" --arg field "$field" --arg id "$id" \
+      --arg kind "$kind" --arg cursor "$cursor" '
+      $response[0].data.node[$field] as $page
+      | def mergePage:
+          if ($response[0].errors | length) > 0 or ($page.nodes | type) != "array"
+          then error("Failed to fetch GraphQL page")
+          elif $page.pageInfo.startCursor == $cursor or $page.pageInfo.endCursor == $cursor
+          then error("GraphQL cursor did not advance")
+          elif .pageInfo.hasPreviousPage then $page + {nodes: ($page.nodes + .nodes)}
+          else $page + {nodes: (.nodes + $page.nodes)} end;
+      if $kind == "replies" then
+        (.reviewThreads.nodes[] | select(.id == $id) | .comments) |= mergePage
+      else .[$field] |= mergePage end' "$TMP/pr.json" >"$TMP/merged.json"
+    mv "$TMP/merged.json" "$TMP/pr.json"
+  done
+}
 
 # Convert the REST responses into the same shape as GraphQL's pullRequest and print it.
 # Arguments: files with the JSON of the PR, reviews, review comments, PR comments and the CCR route's threads
@@ -169,7 +218,7 @@ rest_checks() {
 # Try GraphQL first, and switch to REST when it is rejected with 403
 if gh api graphql -f query="$QUERY" -F owner="$OWNER" -F name="$NAME" -F pr="$PR" \
   >"$TMP/graphql.json" 2>"$TMP/graphql.err"; then
-  PR_JSON="$(jq '.data.repository.pullRequest' "$TMP/graphql.json")"
+  graphql_pages
 
   # CI. gh pr checks exits with 1 on failure and 8 on pending, but prints JSON in both cases, so
   # decide by the output, not the exit status. Treat only "no checks at all" as an empty array
@@ -181,7 +230,7 @@ if gh api graphql -f query="$QUERY" -F owner="$OWNER" -F name="$NAME" -F pr="$PR
     CHECKS_JSON='[]'
   elif grep -q "unknown flag: --json" "$TMP/checks.err"; then
     # With an old gh whose gh pr checks has no --json, fetch through REST
-    rest_checks "repos/$OWNER/$NAME" "$(jq -r '.headRefOid' <<<"$PR_JSON")"
+    rest_checks "repos/$OWNER/$NAME" "$(jq -r '.headRefOid' "$TMP/pr.json")"
     CHECKS_JSON="$(cat "$TMP/checks.json")"
   else
     echo "gh pr checks failed (exit status $CHECKS_RC):" >&2
@@ -191,15 +240,15 @@ if gh api graphql -f query="$QUERY" -F owner="$OWNER" -F name="$NAME" -F pr="$PR
 elif grep -Eq 'HTTP 403|GraphQL is not available' "$TMP/graphql.err"; then
   API=rest
   BASE="repos/$OWNER/$NAME"
-  gh api "$BASE/pulls/$PR" >"$TMP/pr.json"
+  gh api "$BASE/pulls/$PR" >"$TMP/rest-pr.json"
   paginate "" "$BASE/pulls/$PR/reviews?per_page=100" >"$TMP/reviews.json"
   paginate "" "$BASE/pulls/$PR/comments?per_page=100" >"$TMP/comments.json"
   paginate "" "$BASE/issues/$PR/comments?per_page=100" >"$TMP/issue-comments.json"
   gh api "$BASE/pulls/$PR/ccr/review_threads" >"$TMP/threads.json"
-  PR_JSON="$(rest_pr_json "$TMP/pr.json" "$TMP/reviews.json" "$TMP/comments.json" \
-    "$TMP/issue-comments.json" "$TMP/threads.json")"
+  rest_pr_json "$TMP/rest-pr.json" "$TMP/reviews.json" "$TMP/comments.json" \
+    "$TMP/issue-comments.json" "$TMP/threads.json" >"$TMP/pr.json"
 
-  rest_checks "$BASE" "$(jq -r '.head.sha' "$TMP/pr.json")"
+  rest_checks "$BASE" "$(jq -r '.headRefOid' "$TMP/pr.json")"
   CHECKS_JSON="$(cat "$TMP/checks.json")"
 else
   echo "Failed to fetch the PR through GraphQL:" >&2
@@ -212,9 +261,10 @@ MARKER='<!-- issue-to-pr -->'
 # Marker by which the reviewer states "review finished with no findings" (the completion signal on the same account)
 COMPLETE_MARKER='<!-- review-complete -->'
 
-jq -n --argjson pr "$PR_JSON" --argjson checks "$CHECKS_JSON" \
+jq --argjson checks "$CHECKS_JSON" \
   --arg marker "$MARKER" --arg complete "$COMPLETE_MARKER" '
-  def failed: .bucket == "fail" or .bucket == "cancel";
+  . as $pr
+  | def failed: .bucket == "fail" or .bucket == "cancel";
   def ciSummary:
     if length == 0 then "none"
     elif any(.[]; failed) then "failing"
@@ -319,4 +369,4 @@ jq -n --argjson pr "$PR_JSON" --argjson checks "$CHECKS_JSON" \
       ],
       issueComments: [ $pr.comments.nodes[] | . + { byMe: (.body | contains($marker)) } ]
     }
-'
+' "$TMP/pr.json"

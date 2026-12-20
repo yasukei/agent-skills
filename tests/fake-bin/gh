@@ -22,7 +22,18 @@ case "$1 ${2:-}" in
       printf '%s' "${FAKE_GRAPHQL_ERR:-}" >&2
       exit "$FAKE_GRAPHQL_RC"
     fi
-    cat "$FAKE_GRAPHQL"
+    # Serve continuations by parent node and opaque cursor.
+    for arg in "$@"; do
+      case "$arg" in
+        id=*) id="${arg#id=}" ;;
+        cursor=*) cursor="${arg#cursor=}" ;;
+      esac
+    done
+    if [ -n "${cursor:-}" ]; then
+      cat "$FAKE_GRAPHQL.$id.$cursor"
+    else
+      cat "$FAKE_GRAPHQL"
+    fi
     ;;
   "pr checks")
     printf '%s' "${FAKE_CHECKS_OUT:-}"

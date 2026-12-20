@@ -205,7 +205,10 @@ write_pr() {
     data: { repository: { pullRequest: {
       url: "https://github.com/o/r/pull/1", state: "OPEN", isDraft: false, mergeable: "MERGEABLE",
       reviewDecision: null, author: { login: "me" }, headRefName: "feat/1-x", headRefOid: $sha, baseRefName: "main",
-      reviews: { nodes: $reviews }, reviewThreads: { nodes: $threads }, comments: { nodes: $comments }
+      reviews: { nodes: $reviews, pageInfo: {hasPreviousPage: false} },
+      reviewThreads: { nodes: ($threads | map(.comments.pageInfo = {hasNextPage: false})),
+                       pageInfo: {hasNextPage: false} },
+      comments: { nodes: $comments, pageInfo: {hasPreviousPage: false} }
     } } }
   }' >"$FAKE_GRAPHQL"
   local pr user='{ login: .author.login, type: "User" }'
