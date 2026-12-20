@@ -12,7 +12,8 @@ LOG_MARKER = "<!-- collect-observations:log -->"
 SOURCE_MARKER = re.compile(r"^<!-- collect-observations:source pr=([0-9]+) comment=[0-9]+ -->$", re.M)
 TABLE_HEADER = ["Item", "Summary", "Status"]
 ITEM_LINK = re.compile(r"\[(#[1-9][0-9]*-[1-9][0-9]*)\]\((https://[^\s)]+)\)")
-LOG_URL = r"https://[^/\s)]+/[^/\s)]+/[^/\s)]+/issues/[1-9][0-9]*/?(?:[?#][^\s)]*)?"
+# Only the path before a query or fragment can identify the next log.
+LOG_URL = r"https://[^/?#<>\s)]+/[\w.-]+/[\w.-]+/issues/[1-9][0-9]*/?(?:[?#][^<>\s)]*)?"
 STATUS = re.compile(
     r"open|(?:issue|in) #[1-9][0-9]*|dropped \(\s*\S.*\)"
     rf"|moved to (?:(?:[\w.-]+/[\w.-]+)?#[1-9][0-9]*|{LOG_URL}|<{LOG_URL}>|\[[^\]]+\]\({LOG_URL}\))"

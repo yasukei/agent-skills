@@ -165,13 +165,23 @@ assert_eq 2 "$RC" "full closure read fails"
 assert_eq '' "$OUT" "no rows usable for closure"
 assert_contains "$ERR" "#40-1 = 'opne'" "typo identified"
 
+t "an issue path inside a query or fragment cannot enable closure"
+cp "$ISSUE" "$WORK/complete"
+for destination in 'https://github.com/search?q=o/r/issues/51' 'https://github.com/o/r#notes/issues/51'; do
+  jq --arg move "moved to $destination" '.body |= sub("opne"; $move)' "$WORK/complete" >"$ISSUE"
+  read_log o/r 50
+  assert_eq 2 "$RC" "reject $destination"
+  assert_eq '' "$OUT" "no closure data"
+  assert_contains "$ERR" "#40-1 = 'moved to $destination'" "invalid move identified"
+done
+
 t "manual moves can use issue references and links"
 {
   table
   cat <<MD
 | [#40-1]($FIRST) | Same repository | moved to #51 |
 | [#40-2]($FIRST) | Other repository | moved to o/other#52 |
-| [#41-1]($SECOND) | URL | moved to https://git.example.com/o/r/issues/53 |
+| [#41-1]($SECOND) | URL | moved to https://git.example.com/o/r/issues/53?view=1#notes |
 | [#41-2]($SECOND) | Autolink | moved to <https://github.com/o/r/issues/54> |
 
 $MARKER
