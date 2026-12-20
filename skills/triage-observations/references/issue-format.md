@@ -40,11 +40,16 @@ Use `assets/task-template.md` (Goal / Scope / Out of scope / Acceptance criteria
 
 ## 4. Bug template
 
-Use `assets/bug-template.md` (Summary / Steps to reproduce / Expected behavior / Actual behavior / Environment / Acceptance criteria / Notes). Guidelines:
+Draft from the available facts. Leave investigation and reproduction attempts to the investigator. Do not ask questions just to fill optional fields. Follow the repository template first (section 1), using `assets/bug-template.md` only when none fits.
 
-- Write only steps, environment and logs that the user told you or that you confirmed yourself. Do not fill unknown items with guesses: write `Unknown` or ask the user. Made-up reproduction steps mislead the investigation.
-- Put the suspected cause in Notes, separate from the facts (Actual behavior). When symptoms and hypotheses are mixed, the issue becomes hard to read once a hypothesis turns out wrong.
-- If the fix approach is already decided, also write it in Notes.
+- Summarize the symptom briefly and describe what actually happened. Include expected behavior and all known environment details. Use `Unknown` where information is missing.
+- Always include reproduction information. Give confirmed steps when available. Otherwise describe the circumstances, so a single observation does not imply reliable reproduction.
+- Record frequency (e.g. `Observed once`, `Intermittent`, `Consistent`, `Unknown`) separately from deliberate retries. Several errors in one run still count as one observed run.
+- Preserve known counts for both. Count only deliberate retries in results such as `Reproduced (2/10)` or `Not reproduced (0/5)`. Use `Not attempted` only when someone explicitly says there were no retries. If the retry history is missing, use `Unknown`.
+
+In the fallback template, omit empty Impact, Evidence, Workaround, Verification and Notes sections. Redact credentials and personal data from evidence. Keep hypotheses in Notes, clearly separate from observations.
+
+Include known ways to verify the outcome. Always preserve explicit owner confirmation and closure requirements, including instructions to keep the issue open after a fix merges. Avoid promising a regression test or a particular fix before investigation. Record any approach already decided in Notes.
 
 ## 5. Title, labels and metadata
 

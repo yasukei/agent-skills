@@ -1,30 +1,42 @@
 ## Summary
 
-<What is happening, in 1–2 sentences>
-
-## Steps to reproduce
-
-1. <step>
-2. <step>
-
-## Expected behavior
-
-<What should happen>
+<Describe the symptom in one or two sentences.>
 
 ## Actual behavior
 
-<What actually happens. Paste error messages and logs in code blocks>
+<What happened during the observed run?>
+
+## Expected behavior
+
+<What should happen, or Unknown.>
+
+## Reproduction
+
+<Give confirmed steps if available. Otherwise describe the circumstances of the observation.>
+
+- Frequency: <Observed once, Intermittent, Consistent or Unknown. Include known counts.>
+- Deliberate retries: <Not attempted, Reproduced (2/10), Not reproduced (0/5) or Unknown. Use the actual counts.>
 
 ## Environment
 
-- Version / commit: <version or commit hash>
-- <OS / browser / Node, whatever is relevant>
+<Known versions, commit, platform or settings, or Unknown.>
 
-## Acceptance criteria
+## Impact
 
-- Following the steps above gives the expected behavior
-- A regression test reproducing this bug is added and passes
+<Who was affected and how?>
+
+## Evidence
+
+<Relevant excerpts or links with credentials and personal data removed.>
+
+## Workaround
+
+<What helped avoid the problem?>
+
+## Verification
+
+<How to check the outcome and any required owner confirmation or conditions for closure.>
 
 ## Notes
 
-<Suspected cause, related issues/PRs, workarounds. Omit this section if there is nothing>
+<Label hypotheses clearly. Include related issues or decisions.>
