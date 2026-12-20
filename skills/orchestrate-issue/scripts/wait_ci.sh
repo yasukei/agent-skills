@@ -136,10 +136,16 @@ action_job_entries() {
   # --paginate prints one JSON object per page. Validate the arrays before treating them as empty.
   response="$(gh api --paginate "$workflows_path")" || api_error "$workflows_path"
   workflows="$(jq -cs '
+    # Compare all head runs before reading jobs. A replacement can have jobs of its own.
+    def workflow: [(.workflow_id // .name), .event];
+    def order: [(.created_at // .run_started_at // ""), .id];
     if length > 0 and all(.[]; (.workflow_runs | type) == "array")
-    then .[].workflow_runs[] | {id, name, event, status, run_started_at, created_at}
+    then [.[].workflow_runs[] | {id, workflow_id, name, event, status, conclusion, html_url, run_started_at, created_at}]
     else error("expected workflow runs")
-    end' <<<"$response")" || api_error "$workflows_path"
+    end
+    | . as $runs | .[] | . as $run
+    | .superseded = (.conclusion == "cancelled" and
+        any($runs[]; workflow == ($run | workflow) and order > ($run | order)))' <<<"$response")" || api_error "$workflows_path"
   while IFS= read -r workflow; do
     [ -n "$workflow" ] || continue
     run_id="$(jq -er '.id | numbers' <<<"$workflow")" || api_error "missing run ID in $workflows_path"
@@ -151,9 +157,10 @@ action_job_entries() {
       then [.[].jobs[]]
       else error("expected jobs")
       end
-      # A workflow can register before its jobs. Give it a separate key so it counts as pending.
-      | if length == 0 and ($workflow.status // "completed") != "completed" then
-          {key: [$workflow.id], started: "", run: {status: $workflow.status}}
+      # A run can fail before creating jobs. Keep its result separate from job names.
+      | if length == 0 and $workflow.superseded then empty
+        elif length == 0 then
+          {key: [$workflow.id], started: "", run: ($workflow | {name, status, conclusion, html_url})}
         else
           .[]
           | {started: (.started_at // $workflow.run_started_at // $workflow.created_at // ""),

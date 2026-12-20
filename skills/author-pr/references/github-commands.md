@@ -19,14 +19,15 @@ In some environments, such as Claude Code on the web, the GitHub GraphQL API is 
 | Comment on a PR | `gh pr comment <PR number> --body "..."` | `gh api repos/{owner}/{repo}/issues/<PR number>/comments -X POST -f body="..."` |
 | Get the PR title and body | `gh pr view <PR number> --json title,body` | `gh api repos/{owner}/{repo}/pulls/<PR number> --jq '{title, body}'` |
 | Update the PR title and body | `gh pr edit <PR number> --title "<title>" --body-file <body file>` | `gh api repos/{owner}/{repo}/pulls/<PR number> -X PATCH -f title="<title>" -F body=@<body file>` |
-| Get the PR status | `scripts/pr_status.sh` | Works as is (on a GraphQL 403 it switches to REST and the CCR route for review threads) |
+| Get the PR status | `scripts/pr_status.sh` | Same script. A GraphQL 403 switches PR data to REST and threads to CCR. A checks permission error switches only CI to REST. |
 
 - `gh api` replaces `{owner}/{repo}` with the repository of the current directory.
 - **When the target names its repository** (`OWNER/REPO#<n>` or a URL), use that repository in every command about the target for this run, whether it is an issue or a PR, starting with the lookup that tells which it is, instead of the placeholder or the default: `repos/OWNER/REPO/...` for `gh api`, `-R OWNER/REPO` for other `gh` commands, and `OWNER/REPO` as the second argument of `scripts/pr_status.sh`. Numbers repeat across repositories, so the placeholder can reach another issue or PR with the same number, enter the wrong workflow or post replies there. Use the current directory's repository only for a bare number or no target. Change files only in a checkout of that repository (`git remote -v`); otherwise ask in chat.
 - **An issue the PR addresses** belongs to the repository its reference names (`Refs OWNER/OTHER#<n>`, `Closes OWNER/OTHER#<n>`, or `closingIssuesReferences[].url`), else to the PR's repository. Check the body for `Refs` even with GraphQL because closing references omit it. Read the issue and its comments there, not with the PR's repository, which may hold an unrelated issue with the same number.
 - `-F body=@<file>` uses the file's contents as the body.
 - On the REST path of `scripts/pr_status.sh`, `reviewDecision` and `threads[].id` (the GraphQL thread ID) are `null`. This does not affect `verdict`.
-- With an old `gh` whose `gh pr checks` has no `--json` (such as 2.46), `scripts/pr_status.sh` gets only the CI state through REST.
+- `checks_source` is `gh` for `gh pr checks`. If that command reports `Resource not accessible` or HTTP 403, or lacks `--json` (gh 2.46), the script keeps GraphQL reviews and threads and reads check runs and commit statuses (`check-runs`).
+- If check-runs returns HTTP 403 on either path, report that `checks_source: "actions"` covers only Actions jobs from the latest attempt of each head workflow run, the runs themselves when they have no jobs, and commit statuses. Check runs from other GitHub Apps were invisible.
 
 ## Verify write access for a breaking change
 

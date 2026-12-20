@@ -7,7 +7,7 @@
 # Normally uses GraphQL and gh pr checks. Where GraphQL is rejected with 403
 # (Claude Code on the web, etc.), it switches to the REST API and the CCR route for review threads
 # (GET /repos/{owner}/{repo}/pulls/{n}/ccr/review_threads).
-# With an old gh whose gh pr checks has no --json (such as 2.46), only CI is fetched through REST.
+# If gh pr checks lacks --json or cannot access checks, only CI switches to REST.
 # The JSON has the same shape on both paths, except that on the REST path
 # reviewDecision is always null and threads[].id (the GraphQL thread ID) is null.
 set -euo pipefail
@@ -26,6 +26,7 @@ NAME="${REPO##*/}"
 
 TMP="$(mktemp -d)"
 API=graphql
+CHECKS_SOURCE=gh
 # When the REST path fails, also print the GraphQL error that triggered the switch,
 # so the cause can be traced when the 403 was not a GraphQL rejection (SAML SSO, etc.)
 on_exit() {
@@ -161,17 +162,18 @@ rest_pr_json() {
       }'
 }
 
-# Convert the REST checks (check runs and commit statuses) into the same shape as
+# Convert the REST checks (check runs or Actions jobs, plus commit statuses) into the same shape as
 # gh pr checks --json name,state,bucket,link,workflow and print them. Bucketing and deduplication follow gh pr checks.
 # Arguments: files with the JSON of the check runs, commit statuses and workflow runs
 rest_checks_json() {
   jq -n --slurpfile runs "$1" --slurpfile statuses "$2" --slurpfile workflowRuns "$3" '
-    def bucket:
-      if . == "SUCCESS" then "pass"
-      elif IN("SKIPPED", "NEUTRAL") then "skipping"
-      elif IN("FAILURE", "ERROR", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE") then "fail"
-      elif . == "CANCELLED" then "cancel"
-      else "pending" end;
+    # GitHub can publish a conclusion while status still says in_progress.
+    def bucket($state):
+      if .conclusion == null and .status != "completed" then "pending"
+      elif $state == "CANCELLED" then "cancel"
+      elif $state == "SUCCESS" then "pass"
+      elif ($state | IN("NEUTRAL", "SKIPPED")) then "skipping"
+      else "fail" end;
     ($workflowRuns[0] | map({ key: (.check_suite_id | tostring), value: { name, event } }) | from_entries) as $workflow
     # When a workflow is re-run on the same commit, check-runs also returns same-named checks from the old check suite.
     # Like gh pr checks, keep only the most recently started one per check name, workflow name and event.
@@ -180,18 +182,21 @@ rest_checks_json() {
     | [ $runs[0] | to_entries[]
         | .key as $i | .value
         | (.check_suite.id | tostring) as $suite
-        | ($workflow[$suite] // { name: "", event: "" }) as $wf
-        | ((if .status == "completed" then .conclusion else .status end) // "" | ascii_upcase) as $state
+        | (.workflow // $workflow[$suite]) as $wf
+        | ((.conclusion // .status // "") | ascii_upcase) as $state
         | { i: $i,
-            key: (if $workflow[$suite] then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
+            key: (if .workflowRun then [.id] elif $wf then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
             startedAt: (.started_at // ""),
-            check: { name, state: $state, bucket: ($state | bucket), link: (.details_url // .html_url // ""),
-                     workflow: $wf.name } } ]
+            check: { name, state: $state, bucket: bucket($state),
+                     link: (.details_url // .html_url // ""),
+                     workflow: ($wf.name // "") } } ]
     | group_by(.key) | map(max_by([.startedAt, -.i])) | sort_by(.i) | map(.check)
     # Commit statuses come back with only the latest per context
     + [ $statuses[0][]
         | (.state | ascii_upcase) as $state
-        | { name: .context, state: $state, bucket: ($state | bucket), link: (.target_url // ""), workflow: "" } ]'
+        | { name: .context, state: $state,
+            bucket: (if $state == "SUCCESS" then "pass" elif $state == "PENDING" then "pending" else "fail" end),
+            link: (.target_url // ""), workflow: "" } ]'
 }
 
 # gh api --paginate prints the JSON of each page concatenated. Join the arrays at <field> (the whole page if omitted)
@@ -199,19 +204,55 @@ rest_checks_json() {
 paginate() {
   local field="$1"
   shift
-  gh api --paginate "$@" | jq -s --arg f "$field" 'map(if $f == "" then . else .[$f] end) | add // []'
+  gh api --paginate "$@" | jq -s --arg f "$field" '
+    if $f == "" then add // []
+    elif length > 0 and all(.[]; (.[$f] | type) == "array") then [.[][$f][]]
+    else error("expected an array in " + $f) end'
 }
 
-# Fetch the commit's checks through REST and write them to $TMP/checks.json in the same shape as gh pr checks --json.
-# Call it directly, not inside a command substitution, so a fetch failure stops the script
-# Arguments: repos/<owner>/<repo>, the commit SHA
+# Skills install independently. Keep this in sync with action_job_entries in orchestrate-issue/scripts/wait_ci.sh.
+# Attach workflow metadata so jobs use the same deduplication and buckets as check runs.
+action_jobs() {
+  local base="$1" workflow id
+  jq -c '
+    # Compare all head runs before reading jobs. A replacement can have jobs of its own.
+    def workflow: [(.workflow_id // .name), .event];
+    def order: [(.created_at // .run_started_at // ""), .id];
+    . as $runs | .[] | . as $run
+    | .superseded = (.conclusion == "cancelled" and
+        any($runs[]; workflow == ($run | workflow) and order > ($run | order)))' "$TMP/workflow-runs.json" >"$TMP/workflows.jsonl"
+  while IFS= read -r workflow; do
+    id="$(jq -er '.id | numbers' <<<"$workflow")"
+    paginate jobs "$base/actions/runs/$id/jobs?filter=latest&per_page=100" >"$TMP/jobs.json"
+    jq -c --argjson wf "$workflow" '
+      if length == 0 and $wf.superseded then empty
+      elif length == 0 then
+        # A run can fail before creating jobs. Keep its result separate from job names.
+        $wf | {id, name, status, conclusion, html_url, workflowRun: true, workflow: {name, event}}
+      else
+        .[] | .workflow = ($wf | {name, event})
+        | .started_at //= ($wf.run_started_at // $wf.created_at)
+      end' "$TMP/jobs.json"
+  done <"$TMP/workflows.jsonl" >"$TMP/jobs.jsonl"
+  jq -s . "$TMP/jobs.jsonl" >"$TMP/check-runs.json"
+}
+
+# Call directly so a required fetch failure stops the script.
 rest_checks() {
-  local base="$1" sha="$2"
-  paginate check_runs "$base/commits/$sha/check-runs?per_page=100" >"$TMP/check-runs.json"
+  local base="$1" sha="$2" workflows="$1/actions/runs?head_sha=$2&per_page=100"
+  if paginate check_runs "$base/commits/$sha/check-runs?per_page=100" >"$TMP/check-runs.json" 2>"$TMP/runs.err"; then
+    CHECKS_SOURCE=check-runs
+    # Workflow metadata is optional when the checks themselves are available.
+    paginate workflow_runs "$workflows" >"$TMP/workflow-runs.json" 2>/dev/null || echo '[]' >"$TMP/workflow-runs.json"
+  elif grep -Eq 'HTTP 403([^0-9]|$)' "$TMP/runs.err"; then
+    CHECKS_SOURCE=actions
+    paginate workflow_runs "$workflows" >"$TMP/workflow-runs.json"
+    action_jobs "$base"
+  else
+    cat "$TMP/runs.err" >&2
+    exit 1
+  fi
   paginate statuses "$base/commits/$sha/status?per_page=100" >"$TMP/statuses.json"
-  # Workflow name and event are not in check runs, so look them up in the workflow runs. Use an empty string if unavailable
-  paginate workflow_runs "$base/actions/runs?head_sha=$sha&per_page=100" >"$TMP/workflow-runs.json" 2>/dev/null \
-    || echo '[]' >"$TMP/workflow-runs.json"
   rest_checks_json "$TMP/check-runs.json" "$TMP/statuses.json" "$TMP/workflow-runs.json" >"$TMP/checks.json"
 }
 
@@ -228,8 +269,8 @@ if gh api graphql -f query="$QUERY" -F owner="$OWNER" -F name="$NAME" -F pr="$PR
     :
   elif grep -q "no checks reported" "$TMP/checks.err"; then
     CHECKS_JSON='[]'
-  elif grep -q "unknown flag: --json" "$TMP/checks.err"; then
-    # With an old gh whose gh pr checks has no --json, fetch through REST
+  elif grep -Eq "unknown flag: --json|Resource not accessible|HTTP 403" "$TMP/checks.err"; then
+    # Preserve the GraphQL PR and review data when only checks are unavailable.
     rest_checks "repos/$OWNER/$NAME" "$(jq -r '.headRefOid' "$TMP/pr.json")"
     CHECKS_JSON="$(cat "$TMP/checks.json")"
   else
@@ -261,7 +302,7 @@ MARKER='<!-- issue-to-pr -->'
 # Marker by which the reviewer states "review finished with no findings" (the completion signal on the same account)
 COMPLETE_MARKER='<!-- review-complete -->'
 
-jq --argjson checks "$CHECKS_JSON" \
+jq --argjson checks "$CHECKS_JSON" --arg source "$CHECKS_SOURCE" \
   --arg marker "$MARKER" --arg complete "$COMPLETE_MARKER" '
   . as $pr
   | def failed: .bucket == "fail" or .bucket == "cancel";
@@ -340,6 +381,7 @@ jq --argjson checks "$CHECKS_JSON" \
       base: $pr.baseRefName,
       # PR verdict (see references/exit-conditions.md)
       verdict: { status: $v[0], done: ($v[0] | IN("ready", "merged", "closed")), reason: $v[1] },
+      checks_source: $source,
       ci: {
         summary: $ci,
         failing: [ $checks[] | select(failed) ],

@@ -134,21 +134,23 @@ run_rest() {
 
 # Run pr_status.sh on both the GraphQL path and the REST path, and check that the results match.
 # OUT, ERR and RC hold the results of the GraphQL path.
-# Thread IDs are not available on the REST path (null), so they are not compared
+# Check the source separately because only GraphQL provides thread IDs and uses gh pr checks.
 run_status() {
   local rc out err
   run_rest
   rc="$RC" out="$OUT"
+  if [ "$rc" = 0 ]; then assert_eq check-runs "$(field .checks_source)" "REST source"; fi
   run_once
   err="$ERR"
+  if [ "$RC" = 0 ]; then assert_eq gh "$(field .checks_source)" "gh source"; fi
   assert_eq "$RC" "$rc" "same exit status on the REST path"
   if [ -z "$OUT" ] || [ -z "$out" ]; then
     assert_eq "$OUT" "$out" "same stdout on the REST path"
   elif jq -e -n --argjson g "$OUT" --argjson r "$out" \
-    '($g | del(.threads[].id)) == ($r | del(.threads[].id))' >/dev/null; then
+    '($g | del(.threads[].id, .checks_source)) == ($r | del(.threads[].id, .checks_source))' >/dev/null; then
     pass
   else
-    fail "REST path output differs from the GraphQL path: $(diff <(jq -S 'del(.threads[].id)' <<<"$OUT") <(jq -S 'del(.threads[].id)' <<<"$out"))"
+    fail "REST path output differs from the GraphQL path: $(diff <(jq -S 'del(.threads[].id, .checks_source)' <<<"$OUT") <(jq -S 'del(.threads[].id, .checks_source)' <<<"$out"))"
   fi
   ERR="$err"
 }
@@ -739,5 +741,85 @@ assert_eq passing "$(field .ci.summary)" "ci.summary"
 assert_contains "$(cat "$FAKE_GH_LOG")" "repos/o/r/commits/$SHA/check-runs" "fetches the check runs of headRefOid"
 if grep -q "ccr/review_threads" "$FAKE_GH_LOG"; then fail "switches the PR information to REST too"; else pass; fi
 checks "[$PASS_CHECK]" "" 0
+
+t "GraphQL retains review data when checks require REST"
+write_graphql "reply"
+checks "[$PASS_CHECK]" "" 0
+export FAKE_CHECKS_OUT="" FAKE_CHECKS_ERR="HTTP 403: Forbidden" FAKE_CHECKS_RC=1
+echo '{"check_runs":[{"name":"lint","status":"in_progress","conclusion":"failure"}]}' >"$(rest_file "repos/o/r/commits/$SHA/check-runs")"
+run_once
+assert_eq 0 "$RC" "exit status"
+assert_eq check-runs "$(field .checks_source)" "REST checks only"
+assert_eq T1 "$(field '.threads[0].id')" "GraphQL thread"
+assert_eq lint "$(field '.ci.failing[0].name')" "conclusion overrides stale status"
+
+t "Checks denied on both GraphQL and REST use Actions and commit statuses"
+export FAKE_CHECKS_ERR="GraphQL: Resource not accessible by personal access token"
+echo 'gh: Forbidden (HTTP 403)' >"$(rest_file "repos/o/r/commits/$SHA/check-runs").err"
+echo '{"workflow_runs":[{"id":42,"name":"CI","event":"push"}]}
+{"workflow_runs":[{"id":41,"name":"CI","event":"push"}]}' >"$(rest_file repos/o/r/actions/runs)"
+echo '{"jobs":[{"name":"lint","status":"in_progress","conclusion":"failure","html_url":"job"}]}
+{"jobs":[{"name":"test","status":"in_progress","conclusion":"success","started_at":"2026-01-02"}]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"jobs":[{"name":"test","conclusion":"failure","started_at":"2026-01-01"}]}' >"$(rest_file repos/o/r/actions/runs/41/jobs)"
+echo '{"statuses":[{"context":"deploy","state":"error","target_url":"ext"}]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+: >"$FAKE_GH_LOG"
+for route in run_once run_rest; do
+  "$route"
+  assert_eq 0 "$RC" "exit status"
+  assert_eq actions "$(field .checks_source)" "Actions source"
+  assert_eq failing "$(field .ci.summary)" "CI failed"
+  assert_eq "lint,deploy" "$(field '.ci.failing | map(.name) | join(",")')" "job and status"
+  assert_eq "job CI FAILURE fail" "$(field '.ci.failing[0] | [.link,.workflow,.state,.bucket] | join(" ")')" "job details"
+  assert_eq 0 "$(field '.ci.pending | length')" "finished jobs"
+  if [ "$route" = run_once ]; then assert_eq T1 "$(field '.threads[0].id')" "GraphQL thread"; fi
+done
+assert_contains "$(cat "$FAKE_GH_LOG")" "actions/runs?head_sha=$SHA&per_page=100" "head workflows"
+assert_contains "$(cat "$FAKE_GH_LOG")" "actions/runs/42/jobs?filter=latest&per_page=100" "latest attempt"
+
+t "An Actions workflow without jobs stays pending until it finishes"
+echo '{"workflow_runs":[{"id":42,"name":"CI","status":"queued"}]}' >"$(rest_file repos/o/r/actions/runs)"
+echo '{"jobs":[]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"statuses":[]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+run_once
+assert_eq pending "$(field .ci.summary)" "waiting for jobs"
+assert_eq CI "$(field '.ci.pending[0]')" "workflow name"
+
+t "A workflow failure before jobs start blocks readiness despite a passing status"
+write_pr OPEN MERGEABLE "[$(review me COMMENTED "$COMPLETE")]" '[]' '[]'
+echo '{"workflow_runs":[{"id":42,"name":"CI","status":"completed","conclusion":"failure","html_url":"https://ci/run"}]}' >"$(rest_file repos/o/r/actions/runs)"
+echo '{"jobs":[]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"statuses":[{"context":"external","state":"success"}]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+for route in run_once run_rest; do
+  "$route"
+  assert_verdict ci_failing false "$route"
+  assert_eq failing "$(field .ci.summary)" "workflow failed"
+  assert_eq "CI FAILURE https://ci/run" "$(field '.ci.failing[0] | [.name,.state,.link] | join(" ")')" "workflow details"
+done
+
+t "A passing run supersedes a cancellation before jobs start for the same workflow and event"
+runs_file="$(rest_file repos/o/r/actions/runs)"
+echo '{"workflow_runs":[{"id":42,"name":"CI","event":"pull_request","created_at":"2026-01-01","status":"completed","conclusion":"cancelled"},
+  {"id":43,"name":"CI","event":"pull_request","created_at":"2026-01-02","status":"completed","conclusion":"success"}]}' >"$runs_file"
+echo '{"jobs":[]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"jobs":[{"name":"test","status":"completed","conclusion":"success"}]}' >"$(rest_file repos/o/r/actions/runs/43/jobs)"
+echo '{"statuses":[]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+for route in run_once run_rest; do
+  "$route"
+  assert_verdict ready true "$route"
+  assert_eq passing "$(field .ci.summary)" "superseded cancellation"
+done
+
+t "A newer run for another event cannot hide a cancellation"
+jq '.workflow_runs[1].event = "push"' "$runs_file" >"$runs_file.next-event"
+mv "$runs_file.next-event" "$runs_file"
+run_once
+assert_verdict ci_failing false "different event"
+assert_eq CANCELLED "$(field '.ci.failing[0].state')" "cancellation retained"
+
+t "Missing job data cannot look like no CI"
+echo '{}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+run_once
+assert_eq 1 "$((RC != 0))" "invalid jobs fail"
+assert_eq "" "$OUT" "no verdict"
 
 done_testing
