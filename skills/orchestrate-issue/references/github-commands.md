@@ -1,6 +1,6 @@
 # GitHub commands for the orchestrator
 
-Read when you check an issue's dependencies, look for an existing PR, wait for CI, check for a conflict, fill in an observation's related issue or milestone, confirm a merge, or look for and post the observations comment. Agents do their own GitHub work; apart from that one comment, these commands are only for your reads. `gh` subcommands such as `gh pr checks` use GraphQL, which some environments reject with HTTP 403. The REST forms (`gh api repos/...`) work there too.
+Read when you check an issue's dependencies, look for an existing PR, wait for CI, check for a conflict, confirm a merge, find or create the observations recording issue, or post the observations comment. Agents do their own GitHub work; apart from the recording issue and its comments, these commands are only for your reads. `gh` subcommands such as `gh pr checks` use GraphQL, which some environments reject with HTTP 403. The REST forms (`gh api repos/...`) work there too.
 
 ## Issue and dependencies
 
@@ -11,18 +11,6 @@ gh api "repos/${repo:?}/issues/${issue:?}" --jq '{number, title, state, body}'
 gh api "repos/${repo:?}/issues/${issue:?}/sub_issues" --jq '.[] | {number, title, state}'
 # Issues this one is blocked by
 gh api "repos/${repo:?}/issues/${issue:?}/dependencies/blocked_by" --jq '.[] | {number, title, state}'
-```
-
-## Issues and milestones
-
-To fill in an observation's related issue or milestone (`observations.md`):
-
-```bash
-# Open issues (the endpoint also returns PRs; drop them)
-gh api --paginate "repos/${repo:?}/issues?state=open&per_page=100" \
-  --jq '.[] | select(.pull_request == null) | {number, title, milestone: .milestone.title}'
-# Milestones
-gh api --paginate "repos/${repo:?}/milestones?state=open&per_page=100" --jq '.[] | {number, title, description}'
 ```
 
 ## Existing PR for an issue
@@ -84,19 +72,54 @@ This mode returns `no_conflict` with exit 0 when `mergeable` is `true`. The `con
 
 ## PR state
 
-Read the current head and base for parallel reviews. Use the same query to confirm the merge before posting observations (`observations.md`) and running `cleanup-local` (`cleanup.md`).
+Read the current head and base for parallel reviews. Use the same query to confirm the merge before running `cleanup-local` (`cleanup.md`) and to state the PR's state in the observations comment (`observations.md`).
 
 ```bash
 gh api "repos/${repo:?}/pulls/${pr:?}" --jq '{number, state, head_sha: .head.sha, base_sha: .base.sha, merged, merge_commit_sha}'
 ```
 
-## Finding the observations comment
+## Finding the recording issue
 
-Before posting, and before retrying a failed post, look for a comment that already carries the marker. An empty result means none was posted:
+At the start of the run, list open issues with the label and keep those whose body carries the marker (`observations.md`). The endpoint also returns PRs; drop them. An empty result means there is none:
 
 ```bash
-gh api --paginate "repos/${repo:?}/issues/${pr:?}/comments" \
-  --jq '.[] | select(.body // "" | contains("<!-- orchestrate-issue:observations -->")) | {id, html_url, created_at}'
+gh api --paginate "repos/${repo:?}/issues?state=open&labels=observations&per_page=100" \
+  --jq '.[] | select(.pull_request == null) | select(.body // "" | contains("<!-- orchestrate-issue:observations-log -->")) | {number, title, html_url}'
+```
+
+Record the run's start time for "Finding this run's comment" below:
+
+```bash
+date -u +%Y-%m-%dT%H:%M:%SZ
+```
+
+## Creating the recording issue
+
+Only after the user approved it (`observations.md`). Create the label if it is missing; a 404 from the first command means it is:
+
+```bash
+gh api "repos/${repo:?}/labels/observations" --jq .name
+gh api "repos/${repo:?}/labels" -X POST -f name=observations -f color=c5def5 \
+  -f description='Observations recorded by orchestrate-issue'
+```
+
+Write a short body in the repository's language to `BODY_FILE`, saying that `orchestrate-issue` posts each PR's observations here as comments. Append the signature (see "Posting the observations comment" for `SIG_FILE`) and the marker, then create the issue:
+
+```bash
+{ echo; cat SIG_FILE; echo '<!-- orchestrate-issue:observations-log -->'; } >> BODY_FILE
+gh api "repos/${repo:?}/issues" -X POST -f title=TITLE -F body=@BODY_FILE \
+  -f 'labels[]=observations' --jq '{number, html_url}'
+```
+
+Use a title such as "Observations" in the repository's language.
+
+## Finding this run's comment
+
+Before retrying a failed post, list the recording issue's comments since the run started that carry the marker, and look for one whose heading names this PR. An empty result, or no such heading, means none was posted:
+
+```bash
+gh api --paginate "repos/${repo:?}/issues/${log:?}/comments?since=${run_start:?}" \
+  --jq '.[] | select(.body // "" | contains("<!-- orchestrate-issue:observations -->")) | {html_url, created_at, heading: (.body | split("\n")[0])}'
 ```
 
 ## Posting the observations comment
@@ -111,11 +134,13 @@ Write the body to `BODY_FILE` with a quoted heredoc, so backticks and `$` in it 
 
 ```bash
 cat > BODY_FILE <<'EOF'
-### PR #123 (issue #45) — at 1a2b3c4
+## PR #123 (issue #45) — merged
+
+### At 1a2b3c4
 ...
 EOF
 { echo; cat SIG_FILE; echo '<!-- orchestrate-issue:observations -->'; } >> BODY_FILE
-gh api "repos/${repo:?}/issues/${pr:?}/comments" -X POST -F body=@BODY_FILE --jq .html_url
+gh api "repos/${repo:?}/issues/${log:?}/comments" -X POST -F body=@BODY_FILE --jq .html_url
 ```
 
 Read `SIG_FILE` in the post rather than a shell variable: variables do not survive between tool calls, and an empty one posts an unsigned comment without any error.

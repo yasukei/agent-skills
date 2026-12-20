@@ -44,18 +44,10 @@ SHARED_FILES = [
         "author-pr/scripts/signature.sh",
         "review-pr/scripts/signature.sh",
         "orchestrate-issue/scripts/signature.sh",
-        "collect-observations/scripts/signature.sh",
         "create-issue/scripts/signature.sh",
-        "triage-observations/scripts/signature.sh",
         "investigate-issue/scripts/signature.sh",
         "review-issue/scripts/signature.sh",
     ),
-    (
-        "create-issue/references/issue-format.md",
-        "triage-observations/references/issue-format.md",
-    ),
-    ("create-issue/assets/task-template.md", "triage-observations/assets/task-template.md"),
-    ("create-issue/assets/bug-template.md", "triage-observations/assets/bug-template.md"),
 ]
 
 # Pick up references/... scripts/... assets/... in the body.
