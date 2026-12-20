@@ -14,9 +14,11 @@ For version comparisons and related work, use a short, non-sensitive search term
 ```bash
 branch=$(gh api "repos/${repo:?}" --jq .default_branch)
 gh api -X GET "repos/${repo:?}/commits" -f sha="${branch:?}" -f per_page=1 --jq '.[0].sha'
-gh api -X GET search/issues -f q="repo:${repo:?} ${topic:?}" --jq '.items[] | {html_url,title}'
+gh api --paginate -X GET search/issues -f q="repo:${repo:?} ${topic:?}" --jq '.items[] | {html_url,title}'
 gh api "repos/${repo:?}/pulls/${pr:?}" --jq '{html_url,merged_at,merge_commit_sha,body}'
 ```
+
+If search is blocked or incomplete, run `gh api --paginate "repos/${repo:?}/issues?state=all&per_page=100"`. This includes open and closed issues and PRs. Match titles and bodies locally against symptoms and affected paths, then cross-check with `git log` at the default branch SHA above when available. Report any gaps in coverage before drawing conclusions about existing fixes.
 
 ## Sign and post
 
