@@ -529,8 +529,8 @@ for kind in reviews comments reviewThreads replies; do
       else
         .reviewThreads.nodes = [$thread | .comments = {
           pageInfo: {hasNextPage:false},
-          nodes: [.comments.nodes[0]] + [range(2;51) | . as $i | $comment | .databaseId = $i]
-            + [($comment | .databaseId = 51 | .author.login = "alice" | .body = "Still open")]
+          nodes: ([.comments.nodes[0]] + [range(2;51) | . as $i | $comment | .databaseId = $i]
+            + [($comment | .databaseId = 51 | .author.login = "alice" | .body = "Still open")])
         }]
       end
     )' "$WORK/base" >"$FAKE_GRAPHQL"
