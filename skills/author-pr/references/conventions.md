@@ -48,9 +48,9 @@ Another word may be used if it fits better.
 - Keep the subject to about 50 characters, without a trailing period.
 - In English, use the imperative mood ("add", not "added").
 - The body explains why rather than what. The diff shows what; the why is lost unless written down.
-- Without a related issue, omit issue footers, including on follow-up commits. Otherwise the footer names the related issue (`Closes #123`, etc.). Additional commits for review comments may use `Refs #123`.
+- Without a related issue, omit issue footers, including on follow-up commits. Match the link in "Opening the PR" in `opening-the-pr.md`. Use `Refs #123` throughout a commit for a partial fix or outstanding closure condition, since commit messages can also close issues. Additional commits for review comments may use `Refs #123`.
 
-Example:
+Example of a complete fix eligible for automatic closure:
 
 ```
 feat(auth): add two-factor authentication at login

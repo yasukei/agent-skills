@@ -2,7 +2,7 @@
 <!-- What this PR does, in 1–3 lines -->
 
 ## Related issue
-<!-- Use the issue closing keyword and number, or None -->
+<!-- Use Closes or Refs with the issue number according to closure conditions, or None -->
 
 ## Changes
 -

@@ -26,7 +26,7 @@ gh api graphql -f owner="${repo%%/*}" -f name="${repo#*/}" -F n="${issue:?}" -f 
     | select(.merged and (.repository.nameWithOwner | ascii_downcase) == ($repo | ascii_downcase)) | .number]'
 ```
 
-Where GraphQL returns HTTP 403, fall back to the timeline. Candidates are PRs in the same repository that the issue's timeline lists as cross-references:
+Always check the timeline too, since GraphQL closing relationships omit `Refs` PRs even when the query succeeds. On GraphQL HTTP 403, use the timeline alone. Candidates are PRs in the same repository that the issue's timeline lists as cross-references:
 
 ```bash
 gh api --paginate "repos/${repo:?}/issues/${issue:?}/timeline?per_page=100" | jq -s --arg repo "${repo:?}" '
@@ -36,15 +36,15 @@ gh api --paginate "repos/${repo:?}/issues/${issue:?}/timeline?per_page=100" | jq
    | .number] | unique'
 ```
 
-A mention does not make a PR the issue's implementation. In the fallback, keep a candidate only if it is merged and its body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `author-pr` writes it:
+Keep a timeline candidate only if its body links the implementation with `Refs #<issue>` or a closing keyword (`Closes`, `Fixes`, `Resolves`). Accept `OWNER/REPO#<issue>` for the same repository too. Ignore incidental mentions. Confirm the PR is merged:
 
 ```bash
 gh api "repos/${repo:?}/pulls/${pr:?}" | jq --arg repo "${repo:?}" --arg issue "${issue:?}" '
   {number, merged,
-   closes_issue: (.body // "" | test("(?i)\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+(" + $repo + ")?#" + $issue + "\\b"))}'
+   matches_issue: (.body // "" | test("(?i)\\b(refs|close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+(" + ($repo | split(".") | join("\\.")) + ")?#" + $issue + "\\b"))}'
 ```
 
-The fallback cannot see a PR linked only in the Development sidebar. An issue with no PR found goes into the report as "no merged PR found", with the merged candidates that only mention it, so the user can add one by number. Say in the report that the fallback was used.
+Combine merged timeline matches with the merged GraphQL results and deduplicate by PR number. If using REST alone, report that the fallback cannot see a PR linked only in the Development sidebar. An issue with no PR found goes into the report as "no merged PR found", with the merged candidates that only mention it, so the user can add one by number.
 
 ### Sub-issues
 
