@@ -5,8 +5,6 @@ description: Triage open items in a collect-observations log, file issues and co
 
 # triage-observations
 
-Decide and record selected open observations automatically.
-
 ## Arguments
 
 - A log issue as `#<n>`, `OWNER/REPO#<n>` or a GitHub issue URL. A bare issue number uses the current repository.
@@ -15,8 +13,8 @@ Decide and record selected open observations automatically.
 
 ## Rules
 
-- Proceed without confirmation by default. Check evidence and duplicates before publication because posts can notify others.
-- Write in the log's repository. Create issues, add comments to existing issues, and update only the Status cells of selected open rows. Leave all other rows and the rest of the log intact. Close the log as completed only when every row is decided.
+- Check evidence and duplicates because posts can notify others. Proceed without confirmation except for breaking changes (step 4).
+- Work in the log's repository. Edit only Status cells of selected open rows. Close the log as completed only when every row is decided.
 - Sign each new issue and fold comment with `scripts/signature.sh` before its retry marker. Read "Signature" in `references/issue-format.md` even for a comment-only run so attribution is consistent. Preserve existing signatures when updating the log or recovering posts.
 - Link each issue and fold comment to its log items and include their retry marker. Never edit a fold target's body or comment on, edit or react to the source PRs.
 - Follow the target repository's language for issue and comment prose, else the user's language. Use the user's language in chat. Preserve IDs, SHAs, URLs and marker syntax.
@@ -43,7 +41,7 @@ For an open log, filter `open` rows by the requested IDs, if any. Keep the full 
 
 ## 2. Recover posts and plan
 
-Read `references/decisions.md` and the post formats in `references/formats.md`. Keep drafts internal. Make no writes while planning.
+Read `references/decisions.md` and the post formats in `references/formats.md`. Keep drafts internal and make no writes during planning.
 
 1. For each selected open item, inspect the cited code at its recorded SHA, check Related and search open and closed issues in the log repository.
 2. Before drafting, check retry markers as in `references/github-commands.md`. Reuse verified posts by item ID even if grouping changed. Recheck uncovered items for duplicates. Check recovered parent links without repairing them yet.
@@ -52,12 +50,13 @@ Read `references/decisions.md` and the post formats in `references/formats.md`. 
 
 ## 3. Preview and stop with `--dry-run`
 
-Apply the closure checks in step 6 to projected statuses using the full read from step 1. Say whether the log would close.
+Predict closure from projected statuses and the full log (steps 1 and 6).
 
-Follow `references/formats.md` (at most ten short lines and three examples). Count decisions and highlight dropped and unresolved items with brief reasons. Show no drafts. Stop without writing or asking for approval.
+Follow `references/formats.md` (at most ten short lines and three examples). Count decisions and highlight dropped and unresolved items with brief reasons. Identify drafts needing step 4 confirmation by item ID. Show no drafts. Stop without writing or asking.
 
 ## 4. Publish and link
 
+- Get user confirmation before filing an issue with a `Breaking change` section or posting a fold comment proposing a breaking change. Show the proposed change so the user controls what is published. Leave unapproved items open.
 - Recheck that rows are still open and posts still match the items and targets. Refresh retry markers before posting or retrying, including after a failed or uncertain POST. If the lookup fails, stop and report the uncertainty.
 - Publish new issues and fold comments, filing dependencies first. Use actual issue numbers from verified new or recovered posts. Link parents and restore missing links before recording statuses, following the issue format and the retry checks in `references/github-commands.md`.
 
@@ -69,7 +68,7 @@ Follow `references/formats.md` (at most ten short lines and three examples). Cou
 
 ## 6. Check the entire log for closure
 
-For execution, verify issues, fold comments and Status updates, then reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Decide whether to close using only this fresh read. Never use `--rows-only` because it skips comments.
+For execution, verify posts and Status updates, then reread the full log immediately before closing ("Close the log" in `references/github-commands.md`). Use only this fresh read. Never use `--rows-only` because it skips comments.
 
 Predict or perform closure only when all three conditions hold.
 

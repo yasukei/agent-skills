@@ -28,11 +28,12 @@ When unsure, ask "does the current behavior violate the spec?" If it does, it is
 
 ## 3. Task template
 
-Use `assets/task-template.md` (Goal / Scope / Out of scope / Acceptance criteria / Depends on). Guidelines:
+Use `assets/task-template.md` (Goal / Scope / Out of scope / Breaking change / Acceptance criteria / Depends on). Guidelines:
 
 - **Goal** says why as well as what, so later readers can follow the priority and the reasoning behind decisions.
 - **Scope** is specific enough that the implementer does not hesitate: name types, commands and files. Put items carried over from an earlier review, etc. under their own subheading.
 - **Out of scope** states what is not included this time, to stop the scope from growing. If there really is nothing, write `- None` and keep the section, so it reads as "nothing" rather than "forgotten".
+- **Breaking change** uses the fixed heading `## Breaking change`. State exactly what changes for existing invocations and how to get the old behavior. Omit the entire section when there is no breaking change. Implementers use this section to identify what the user approved.
 - **Acceptance criteria** are checkable by a third party: not "X is implemented" but "tests for X exist and pass" or "CI runs X and it succeeds".
 - **Depends on** lists the issues that must be finished first as `- #<number>` (GitHub shows them with their titles). If none, `- None`.
 - For a task split from a parent issue, end the issue content with `Part of #<number>.` before the signature
