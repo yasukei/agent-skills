@@ -796,6 +796,26 @@ for route in run_once run_rest; do
   assert_eq "CI FAILURE https://ci/run" "$(field '.ci.failing[0] | [.name,.state,.link] | join(" ")')" "workflow details"
 done
 
+t "A passing run supersedes a cancellation before jobs start for the same workflow and event"
+runs_file="$(rest_file repos/o/r/actions/runs)"
+echo '{"workflow_runs":[{"id":42,"name":"CI","event":"pull_request","created_at":"2026-01-01","status":"completed","conclusion":"cancelled"},
+  {"id":43,"name":"CI","event":"pull_request","created_at":"2026-01-02","status":"completed","conclusion":"success"}]}' >"$runs_file"
+echo '{"jobs":[]}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
+echo '{"jobs":[{"name":"test","status":"completed","conclusion":"success"}]}' >"$(rest_file repos/o/r/actions/runs/43/jobs)"
+echo '{"statuses":[]}' >"$(rest_file "repos/o/r/commits/$SHA/status")"
+for route in run_once run_rest; do
+  "$route"
+  assert_verdict ready true "$route"
+  assert_eq passing "$(field .ci.summary)" "superseded cancellation"
+done
+
+t "A newer run for another event cannot hide a cancellation"
+jq '.workflow_runs[1].event = "push"' "$runs_file" >"$runs_file.next-event"
+mv "$runs_file.next-event" "$runs_file"
+run_once
+assert_verdict ci_failing false "different event"
+assert_eq CANCELLED "$(field '.ci.failing[0].state')" "cancellation retained"
+
 t "Missing job data cannot look like no CI"
 echo '{}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
 run_once

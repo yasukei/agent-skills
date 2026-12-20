@@ -363,6 +363,23 @@ assert_eq 1 "$RC" "exit status"
 assert_eq failure "$(jq -r .state <<<"$OUT")" "state"
 assert_eq '[{"name":"CI","url":"https://ci/run"}]' "$(jq -c .failing <<<"$OUT")" "workflow details"
 
+t "A newer passing run replaces a cancellation before jobs start"
+reset
+use_actions '[{"id":42,"name":"CI","event":"pull_request","created_at":"2026-01-01","status":"completed","conclusion":"cancelled"},
+  {"id":43,"name":"CI","event":"pull_request","created_at":"2026-01-02","status":"completed","conclusion":"success"}]'
+echo '{"jobs":[]}' >"$JOBS_RESPONSE"
+echo '{"jobs":[{"name":"test","status":"completed","conclusion":"success"}]}' >"$FAKE_REST_DIR/repos_o_r_actions_runs_43_jobs.json"
+run_wait
+assert_eq 0 "$RC" "exit status"
+assert_eq success "$(jq -r .state <<<"$OUT")" "superseded cancellation"
+
+t "An older success cannot hide the latest cancellation"
+jq '.workflow_runs[0].created_at = "2026-01-03"' "$RUNS_RESPONSE" >"$RUNS_RESPONSE.new"
+mv "$RUNS_RESPONSE.new" "$RUNS_RESPONSE"
+run_wait
+assert_eq 1 "$RC" "exit status"
+assert_eq failure "$(jq -r .state <<<"$OUT")" "latest cancellation"
+
 t "Actions fallback handles a full page of jobs with step details"
 reset
 use_actions "[$action_run]"

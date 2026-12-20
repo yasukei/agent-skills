@@ -214,12 +214,19 @@ paginate() {
 # Attach workflow metadata so jobs use the same deduplication and buckets as check runs.
 action_jobs() {
   local base="$1" workflow id
-  jq -c '.[]' "$TMP/workflow-runs.json" >"$TMP/workflows.jsonl"
+  jq -c '
+    # Compare all head runs before reading jobs. A replacement can have jobs of its own.
+    def workflow: [(.workflow_id // .name), .event];
+    def order: [(.created_at // .run_started_at // ""), .id];
+    . as $runs | .[] | . as $run
+    | .superseded = (.conclusion == "cancelled" and
+        any($runs[]; workflow == ($run | workflow) and order > ($run | order)))' "$TMP/workflow-runs.json" >"$TMP/workflows.jsonl"
   while IFS= read -r workflow; do
     id="$(jq -er '.id | numbers' <<<"$workflow")"
     paginate jobs "$base/actions/runs/$id/jobs?filter=latest&per_page=100" >"$TMP/jobs.json"
     jq -c --argjson wf "$workflow" '
-      if length == 0 then
+      if length == 0 and $wf.superseded then empty
+      elif length == 0 then
         # A run can fail before creating jobs. Keep its result separate from job names.
         $wf | {id, name, status, conclusion, html_url, workflowRun: true, workflow: {name, event}}
       else
