@@ -198,7 +198,9 @@ evaluate_ci() {
   jq -cs '
     .[0] as $runs | .[1] as $statuses
     | if ($runs | length) + ($statuses | length) == 0 then {state: "none"}
-      elif any($runs[]; .status != "completed") or any($statuses[]; .state == "pending")
+      # GitHub can leave a finished check or job in_progress after publishing its conclusion.
+      elif any($runs[]; .conclusion == null and .status != "completed")
+           or any($statuses[]; .state == "pending")
       then {state: "pending"}
       else
         ([$runs[] | select(.conclusion as $c | ["success", "neutral", "skipped"] | index($c) | not)
