@@ -253,12 +253,14 @@ run_status() {
   FAKE_GRAPHQL_RC=1 FAKE_GRAPHQL_ERR="gh: GitHub GraphQL is not available (HTTP 403)" \
     "$PR_STATUS" 1 o/r >"$WORK/out" 2>"$WORK/err" || RC=$?
   assert_eq 0 "$RC" "REST path exit status ($(cat "$WORK/err"))"
-  rest="$(jq -S 'del(.threads[].id)' "$WORK/out")"
+  assert_eq check-runs "$(jq -r .checks_source "$WORK/out")" "REST checks source"
+  rest="$(jq -S 'del(.threads[].id, .checks_source)' "$WORK/out")"
   RC=0
   "$PR_STATUS" 1 o/r >"$WORK/out" 2>"$WORK/err" || RC=$?
   assert_eq 0 "$RC" "GraphQL path exit status ($(cat "$WORK/err"))"
   OUT="$(cat "$WORK/out")"
-  assert_eq "$rest" "$(jq -S 'del(.threads[].id)' <<<"$OUT")" "same result on the REST path"
+  assert_eq gh "$(field .checks_source)" "GraphQL checks source"
+  assert_eq "$rest" "$(jq -S 'del(.threads[].id, .checks_source)' <<<"$OUT")" "same result on the REST path"
 }
 
 field() {
