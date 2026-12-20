@@ -13,7 +13,7 @@ description: Triage open items in a collect-observations log, file issues and co
 
 ## Rules
 
-- Check evidence and duplicates because posts can notify others. Proceed without confirmation except in step 4.
+- Check evidence and duplicates because posts can notify others. Proceed without confirmation except for breaking changes (step 4).
 - Work in the log's repository. Edit only Status cells of selected open rows. Close the log as completed only when every row is decided.
 - Sign each new issue and fold comment with `scripts/signature.sh` before its retry marker. Read "Signature" in `references/issue-format.md` even for a comment-only run so attribution is consistent. Preserve existing signatures when updating the log or recovering posts.
 - Link each issue and fold comment to its log items and include their retry marker. Never edit a fold target's body or comment on, edit or react to the source PRs.
