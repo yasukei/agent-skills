@@ -292,6 +292,8 @@ gh api --paginate "repos/OWNER/REPO/issues/ISSUE_NUMBER/comments?per_page=100" -
 
 ### Finding the PR for an issue
 
+On both paths, count `Refs #123` and `Refs OWNER/REPO#123` in the PR body as implementation links alongside closing keywords. Match the exact issue number and repository. Combine same-repository candidates by PR number and ask about multiple open matches per `monitoring.md`.
+
 Get both the PRs that will close the issue (by a keyword such as `Closes #123`, or linked on the PR page) and the PRs that reference the issue:
 
 ```bash
@@ -301,12 +303,12 @@ query($owner:String!, $repo:String!, $number:Int!) {
     issue(number:$number) {
       state
       closedByPullRequestsReferences(first:10, includeClosedPrs:true) {
-        nodes { number url state isDraft headRefName createdAt }
+        nodes { number url state isDraft headRefName createdAt body repository { nameWithOwner } }
       }
       timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:20) {
         nodes {
           ... on CrossReferencedEvent {
-            source { ... on PullRequest { number url state isDraft headRefName createdAt } }
+            source { ... on PullRequest { number url state isDraft headRefName createdAt body repository { nameWithOwner } } }
           }
         }
       }
@@ -315,11 +317,11 @@ query($owner:String!, $repo:String!, $number:Int!) {
 }' -F owner=OWNER -F repo=REPO -F number=ISSUE_NUMBER
 ```
 
-- Prefer the PRs in `closedByPullRequestsReferences`; they are meant to resolve the issue.
-- A PR in `timelineItems` may only mention the issue, so check its description and title to see whether it addresses the issue.
+- Include PRs in `closedByPullRequestsReferences` even when linked manually.
+- Check `timelineItems` for `Refs` even if GitHub lists closing PRs. For other mentions, check the description and title to see whether the PR addresses the issue.
 - As a fallback when neither has one, search for PRs that mention the issue in their description:
   ```bash
-  gh pr list --repo OWNER/REPO --state open --search "ISSUE_NUMBER in:body" --json number,title,url,isDraft
+  gh pr list --repo OWNER/REPO --state open --search "ISSUE_NUMBER in:body" --json number,title,url,isDraft,body
   ```
 
 #### Without GraphQL
@@ -329,16 +331,16 @@ REST has no equivalent of `closedByPullRequestsReferences`. Get the PRs that men
 ```bash
 gh api --paginate "repos/OWNER/REPO/issues/ISSUE_NUMBER/timeline?per_page=100" --jq '
   .[] | select(.event == "cross-referenced" and .source.issue.pull_request != null
-               and .source.issue.repository.full_name == "OWNER/REPO")
+               and (.source.issue.repository_url | ascii_downcase) == ("https://api.github.com/repos/OWNER/REPO" | ascii_downcase))
   | .source.issue | {number, url: .html_url, state, draft, merged_at: .pull_request.merged_at, body}'
 ```
 
-- Prefer, as PRs that will close the issue, those whose description has a keyword such as `Closes #ISSUE_NUMBER` (close, fix, resolve and their inflections). A PR linked only manually on the PR page cannot be told apart this way.
+- Include PRs whose description has `Refs #ISSUE_NUMBER` or a closing keyword such as `Closes #ISSUE_NUMBER` (close, fix, resolve and their inflections). A PR linked only manually on the PR page cannot be told apart this way.
 - The others may only mention the issue, so check their description and title.
 - `search/issues` may be unavailable, so as a fallback when neither has one, scan the descriptions of open PRs directly:
   ```bash
   gh api --paginate "repos/OWNER/REPO/pulls?state=open&per_page=100" \
-    --jq '.[] | select(.body // "" | test("#ISSUE_NUMBER\\b")) | {number, title, url: .html_url, draft}'
+    --jq '.[] | select(.body // "" | test("#ISSUE_NUMBER\\b")) | {number, title, url: .html_url, draft, body}'
   ```
 
 ## 5. Choosing the merge method

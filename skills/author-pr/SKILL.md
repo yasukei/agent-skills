@@ -5,7 +5,7 @@ description: Open a PR from an issue, a direct request or existing changes, or f
 
 # author-pr
 
-Open a PR with or without an issue, or handle updates in one pass. **The reviewer merges.**
+**The reviewer merges.**
 
 Commands and REST fallbacks for GraphQL HTTP 403 are in `references/github-commands.md`.
 Comments and the PR body end with a signature (`scripts/signature.sh`, "Signature" in `references/review-protocol.md`).
@@ -26,15 +26,15 @@ Never infer permission to publish local changes from an empty invocation.
 
 ### Workflow by target
 
-**Issue** — Follow steps 1–4, report the new PR URL and end.
+**Issue** — Run steps 1–4, report the PR URL and end.
 
 **New PR without an issue** — Read `references/without-issue.md` before changing anything. Do not create an issue or invent a number. Ask if the repository requires one.
 
 - Check the proposed head and any source branch being published for an open PR. If found, report its URL and ask how to proceed to avoid duplicates. Stop on lookup failure or an empty outgoing diff.
 - Preserve unrelated work, including staged edits. Ask if changes cannot be separated safely or a transfer conflicts. Never push to the default branch.
-- Follow steps 1–4, report the new PR URL and end.
+- Run steps 1–4, report the PR URL and end.
 
-**Existing PR or CI/review request** — Follow steps 1–2. For a direct change, implement it on the PR head, run step 3 and push to that head. If another account opened it, ask before pushing to their branch. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`).
+**Existing PR or CI/review request** — Run steps 1–2. For direct changes, edit the PR head, run step 3 and push there. If another account opened it, ask before pushing to their branch. Skip step 4. Handle current updates once in step 5, report the verdict in step 6 and end. The PR need not come from this skill or close an issue ("PRs this skill did not open" in `references/handling-updates.md`).
 
 ## Isolated checkout (`--worktree`)
 
@@ -69,7 +69,9 @@ Commits, the PR and its comments follow the target repository's language, else t
 
 ## 1. Understand the request
 
-Read the issue **and its comments**, since requirements often change in the thread. For a PR, read its body, comments and any issue it closes. Without either, use the user's instructions and inspect any requested changes.
+Read the PR body and comments if applicable. Read the target issue or each issue the PR addresses (including `Refs`) and its full discussion for changed requirements and closure conditions. Otherwise inspect the request.
+Check any human or agent investigation, in any format, against current code and later evidence. Separate hypotheses from confirmed causes. Ask about conflicting requirements before implementation.
+Before opening a PR, if evidence shows no change is needed, explain why and what verification remains, then stop without a PR.
 Read the related code and follow its design and style.
 
 ## 2. Branch and commits
@@ -78,7 +80,7 @@ Follow `references/conventions.md` for branches and commits. Branch from the lat
 
 ## 3. Pass lint and tests locally
 
-Before pushing, pass every lint and test that runs locally, to avoid CI round trips. Find them in the CI configuration (`.github/workflows/`), package.json, Makefile, etc.
+Before pushing, pass every lint and test that runs locally, to avoid CI round trips. Check CI workflows and project scripts.
 Do not force checks that need external services or secrets; note "not run locally" in the PR instead.
 
 ## 4. Open the PR

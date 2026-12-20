@@ -31,7 +31,7 @@ After pushing fixes, **do not re-request review.** Instead, summarize in chat wh
 
 A PR opened by hand or by another tool can be handled the same way, with these differences:
 
-- **Requirements**: there may be no issue. Take the PR's purpose from its title, body and comments, plus any issue it closes, and keep fixes within it.
+- **Requirements**: there may be no issue. Take the PR's purpose from its title, body and comments, plus any issue it addresses (including `Refs`), and keep fixes within it.
 - **Earlier replies carry no marker.** The author's own replies posted before this skill took over look like reviewer comments: `scripts/pr_status.sh` counts them as reviewer activity and shows `lastCommentByMe: false`. Judge such threads by content: if the latest comment already answers the finding (a fix with its commit, a reason, an answer) and nothing after it asks for more, do not reply again. Ask in chat if you cannot tell who wrote it. The `verdict` may say `review_in_progress` where only the author has commented; report what you see.
 - **Check a `ready` verdict before reporting it.** An author's earlier unmarked inline notes count as reviewer threads, and their unmarked reviews can also look like reviewer activity. Look for evidence that the signal came from a reviewer, such as an Approve from another account, a comment with `<!-- pr-review -->`, or a comment that reads as a review finding. Confirm that the completion signal applies to the current head. If all the apparent review activity is the author's, report "waiting for review". If you cannot tell, ask in chat.
 - **Unlabeled comments** (human reviewers, bots) are judged by their content ("Findings and priority labels" in `review-protocol.md`).

@@ -38,9 +38,9 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 ## Workflow for one issue
 
-Read `references/handoffs.md` before writing handoffs. If the issue already has an open PR, follow that file's instructions for continuing it.
+Read `references/handoffs.md` before handoffs and when continuing an existing open PR.
 
-1. **Implement.** Start the implementer. From its final report, record the PR URL, worktree, branch, checks run and CI state. Confirm the PR number with `gh`.
+1. **Implement.** Start the implementer. If it finds no PR is needed, relay why and what verification remains, then stop. Record its PR URL, worktree, branch, checks and CI state. Confirm the PR number with `gh`.
 2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports that the failure is unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
 4. **Respond and re-check.** For findings or questions, resume the implementer with the review URL and relevant links. After replies or fixes, wait for CI (step 2) and resume the reviewer.

@@ -33,19 +33,19 @@ Candidates are open PRs in the same repository that the issue's timeline lists a
 gh api --paginate "repos/${repo:?}/issues/${issue:?}/timeline" | jq -s --arg repo "${repo:?}" '
   [.[][] | select(.event == "cross-referenced") | .source.issue
    | select(.pull_request != null and .state == "open"
-            and .repository_url == "https://api.github.com/repos/" + $repo)
-   | {number, title, html_url}]'
+            and (.repository_url | ascii_downcase) == ("https://api.github.com/repos/" + $repo | ascii_downcase))
+   | {number, title, html_url}] | unique_by(.number)'
 ```
 
-A mention does not make a PR the issue's implementation. Keep only a candidate whose body closes the issue (`Closes #<issue>`, `Fixes`, `Resolves`, also as `OWNER/REPO#<issue>`), as `author-pr` writes it. Then confirm its state and head:
+Keep a timeline candidate only if its body links the implementation with `Refs #<issue>` or a closing keyword (`Closes`, `Fixes`, `Resolves`). Accept `OWNER/REPO#<issue>` for the same repository too. Ignore incidental mentions. Confirm the PR is still open and check its head:
 
 ```bash
 gh api "repos/${repo:?}/pulls/${pr:?}" | jq --arg repo "${repo:?}" --arg issue "${issue:?}" '
   {number, state, merged, draft, head_sha: .head.sha, head_ref: .head.ref,
-   closes_issue: (.body // "" | test("(?i)\\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+(" + $repo + ")?#" + $issue + "\\b"))}'
+   matches_issue: (.body // "" | test("(?i)\\b(refs|close[sd]?|fix(e[sd])?|resolve[sd]?):?\\s+(" + ($repo | split(".") | join("\\.")) + ")?#" + $issue + "\\b"))}'
 ```
 
-If no candidate closes the issue, treat the issue as having no PR. If more than one does, ask the user which one to continue.
+Continue the sole open match, including a `Refs` PR, to avoid starting a second implementation. If no candidate matches, treat the issue as having no PR. If more than one does, ask the user which one to continue.
 
 ## Waiting for CI
 
