@@ -48,6 +48,7 @@ SHARED_FILES = [
         "create-issue/scripts/signature.sh",
         "triage-observations/scripts/signature.sh",
         "investigate-issue/scripts/signature.sh",
+        "review-issue/scripts/signature.sh",
     ),
     (
         "create-issue/references/issue-format.md",

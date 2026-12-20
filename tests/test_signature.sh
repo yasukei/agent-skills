@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/signature.sh (seven skills ship byte-identical copies), and for pr_status.sh reading comments
+# Tests for scripts/signature.sh (signing skills ship byte-identical copies), and for pr_status.sh reading comments
 # that carry its output before the original markers.
 set -uo pipefail
 
@@ -46,8 +46,8 @@ CLAUDE_VARS=(CLAUDECODE=1 ANTHROPIC_MODEL=claude-opus-5-5 CLAUDE_EFFORT=high
   CLAUDE_CODE_REMOTE_SESSION_ID=cse_remote CLAUDE_CODE_SESSION_ID=local-uuid)
 
 # ---------------------------------------------------------------------------
-t "all seven skills ship the same executable script"
-for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations investigate-issue; do
+t "all signing skills ship the same executable script"
+for skill in author-pr review-pr orchestrate-issue collect-observations create-issue triage-observations investigate-issue review-issue; do
   copy="$ROOT/skills/$skill/scripts/signature.sh"
   if cmp -s "$SCRIPT" "$copy" && [ -x "$copy" ]; then pass; else fail "$skill: different or not executable"; fi
 done
