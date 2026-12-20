@@ -19,7 +19,7 @@ Sign each body once with `scripts/signature.sh` after any parent line so readers
 
 ## 2. Decide whether to publish
 
-- Proceed to step 3 only if the user explicitly asked to create this issue and you did not guess much of its content.
+- Proceed directly to step 3 if the user explicitly asked to create this issue and you did not guess much of its content.
 - Otherwise, show the signed draft and wait for confirmation before step 3. This covers draft-only requests, unspecified publication intent and substantial guesses even when the user requested creation.
 
 ## 3. File the issue
