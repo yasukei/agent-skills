@@ -68,9 +68,11 @@ write_pr() {
       url: "https://github.com/o/r/pull/1",
       state: $state, isDraft: false, mergeable: $mergeable, reviewDecision: null,
       author: { login: "me" }, headRefName: "feat/1-x", headRefOid: $sha, baseRefName: "main",
-      reviews: { nodes: $reviews },
-      reviewThreads: { nodes: $threads },
-      comments: { nodes: $comments }
+      id: "PR",
+      reviews: { nodes: $reviews, pageInfo: {hasPreviousPage: false} },
+      reviewThreads: { nodes: ($threads | map(.comments.pageInfo = {hasNextPage: false})),
+                       pageInfo: {hasNextPage: false} },
+      comments: { nodes: $comments, pageInfo: {hasPreviousPage: false} }
     } } }
   }' >"$FAKE_GRAPHQL"
   write_rest_from_graphql
@@ -502,6 +504,73 @@ run_status
 assert_verdict closed true "closed"
 
 # ---------------------------------------------------------------------------
+# GraphQL pagination. Compare all output, including the order of every node,
+# with the same PR returned in a single response.
+checks "[$PASS_CHECK]" "" 0
+write_pr OPEN MERGEABLE "[$(review me COMMENTED '<!-- review-complete -->')]" '[]' '[]'
+cp "$FAKE_GRAPHQL" "$WORK/base"
+for kind in reviews comments reviewThreads replies; do
+  t "GraphQL: decisive $kind activity beyond the first page"
+  jq --arg kind "$kind" --argjson approval "$(review alice APPROVED LGTM)" \
+    --argjson comment "$(comment me '<!-- issue-to-pr -->')" \
+    --argjson thread "$(thread true me question)" '
+    .data.repository.pullRequest |= (
+      if $kind == "reviews" then
+        .reviews.nodes = [($approval | .state = "CHANGES_REQUESTED"),
+                          ($approval | .author.login = "bob")] +
+          # Keep the approval from Bob on the first page and exceed the shell argument size limit.
+          [range(49) | . as $i | $approval | .author.login = "bot[bot]" | .body = (($i | tostring) + ("x" * 3000))]
+      elif $kind == "comments" then
+        .comments.nodes = [($comment | .author.login = "alice" | .body = "Question")] +
+          [range(50) | . as $i | $comment | .databaseId = $i]
+      elif $kind == "reviewThreads" then
+        .reviewThreads.nodes = [range(101) | . as $i | $thread | .id = "T\($i)"
+          | .isResolved = ($i < 100) | .comments.pageInfo = {hasNextPage:false}]
+      else
+        .reviewThreads.nodes = [$thread | .comments = {
+          pageInfo: {hasNextPage:false},
+          nodes: [.comments.nodes[0]] + [range(2;51) | . as $i | $comment | .databaseId = $i]
+            + [($comment | .databaseId = 51 | .author.login = "alice" | .body = "Still open")]
+        }]
+      end
+    )' "$WORK/base" >"$FAKE_GRAPHQL"
+  run_once
+  assert_verdict review_in_progress false "complete $kind"
+  cp "$WORK/out" "$WORK/expected"
+  cp "$FAKE_GRAPHQL" "$WORK/full"
+  case "$kind" in
+    reviews|comments) parent=PR field=$kind limit=-50 ;;
+    reviewThreads) parent=PR field=$kind limit=100 ;;
+    replies) parent=T1 field=comments limit=50 ;;
+  esac
+  page="$FAKE_GRAPHQL.$parent.$kind"
+  jq --arg field "$field" --argjson limit "$limit" '
+    .data.repository.pullRequest
+    | (if $limit == 50 then .reviewThreads.nodes[0] else . end)
+    | {data:{node:{($field): (.[$field] | .nodes |=
+        (if $limit < 0 then .[:$limit] else .[$limit:] end))}}}' "$WORK/full" >"$page"
+  jq --arg kind "$kind" --argjson limit "$limit" '
+    def truncate:
+      if $limit < 0 then .nodes |= .[$limit:] | .pageInfo = {hasPreviousPage:true,startCursor:$kind}
+      else .nodes |= .[:$limit] | .pageInfo = {hasNextPage:true,endCursor:$kind} end;
+    .data.repository.pullRequest |= (
+      if $kind == "replies" then .reviewThreads.nodes[0].comments |= truncate
+      else .[$kind] |= truncate end)' "$WORK/full" >"$FAKE_GRAPHQL"
+  run_once
+  assert_verdict review_in_progress false "paged $kind"
+  if cmp -s "$WORK/expected" "$WORK/out"; then pass; else fail "paged $kind differs from complete input: $ERR"; fi
+done
+
+t "GraphQL: failed continuation cannot report ready from a resolved thread"
+rm "$page"
+run_once
+assert_eq 1 "$RC" "continuation failed"
+assert_eq "" "$OUT" "no partial verdict"
+echo '{"data":{"node":{"comments":{"nodes":[]}}}}' >"$page"
+run_once
+if [ "$RC" -ne 0 ]; then pass; else fail "accepted missing pageInfo"; fi
+assert_eq "" "$OUT" "no verdict on incomplete data"
+
 # Cases specific to the REST / CCR route path
 
 checks "[$PASS_CHECK]" "" 0
