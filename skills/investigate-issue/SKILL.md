@@ -37,7 +37,3 @@ With `--dry-run`, return the findings in chat and stop. Otherwise refresh the is
 On a repeat investigation, post only material updates such as new test evidence, a changed diagnosis or a resolved blocker. Link prior findings for context. If nothing material changed, report that in chat with the prior link and stop without posting.
 
 Sign once with this skill's `scripts/signature.sh` and publish one comment following the GitHub reference. Report the comment URL in chat. If signing or publication fails, preserve the findings in chat and explain the blocker. Before every retry, repeat the full refresh and reconciliation above to avoid duplicate or stale findings. If the comment already appeared, report its URL and stop.
-
-## Optional feedback
-
-With `--feedback`, append short skill feedback to the normal final chat report, including on early stops when possible. Describe only what helped or caused friction during this run and its effect. Cite the instruction when possible and suggest a change only if useful. Either category may be empty. Say if nothing stood out. Keep feedback separate from findings and in chat only. Do no extra investigation, skill edits, filing or publishing for feedback.
