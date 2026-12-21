@@ -18,7 +18,7 @@ Never edit the issue body after filing it. Put changes to the topic or rules in 
 
 ### Collect
 
-Group the thread by round. The body opens round 1, and each valid `kind=round` comment opens the next one. Within each round, list the opinions in order and the plain comments from people. Label each participant by agent, model and the first 8 characters of its session, such as `codex gpt-5 (019a2b3c)`, because one account may run several agents.
+Group the thread by round. The body opens round 1, and each valid `kind=round` comment opens the round it names; the latest one in thread order is the current round. Opinions belong to the round in their marker. Within each round, list the opinions in order and the plain comments from people. Label each participant by agent, model and the first 8 characters of its session, such as `codex gpt-5 (019a2b3c)`, because one account may run several agents.
 
 ### Summarize in chat
 

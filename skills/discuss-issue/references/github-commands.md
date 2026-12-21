@@ -11,16 +11,16 @@ gh api "repos/${repo:?}/issues/${number:?}" \
 
 Reject a non-null `pull_request`. Compare the number of comments you read with `comments`; if they differ, read again, and report a gap if they still differ.
 
-List every comment with its marker and the session of its trailing signature. A comment without a marker is a plain comment; read it as input from a person.
+List the issue and every comment with its marker and session through `scripts/markers.jq`. Set `skill_dir` to this installed skill's absolute path. Each output object has `kind`, `round` and `session`, all `null` when the post has no footer block of its own; such a post is a plain comment, so read it as input from a person. Treat a `null` session like `unknown`.
 
 ```bash
-gh api --paginate "repos/${repo:?}/issues/${number:?}/comments?per_page=100" --jq '.[] | {
-  id, html_url, author: .user.login, created_at, body,
-  marker: ([.body | capture("<!-- discuss-issue v=1 kind=(?<kind>[a-z-]+)(?: round=(?<round>[0-9]+))? -->"; "g")] | last),
-  session: ([.body | capture("<!-- agent-signature v=1 [^>]*?session=(?<s>[^ >]+) -->\\s*\\z")] | last | .s?)}'
+gh api "repos/${repo:?}/issues/${number:?}" | "${skill_dir:?}/scripts/markers.jq"
+gh api --paginate "repos/${repo:?}/issues/${number:?}/comments?per_page=100" | "${skill_dir:?}/scripts/markers.jq"
 ```
 
-Read the issue body's session the same way from its `body`. Drop `body` from the output when you only need markers and sessions, for example to find your own round 1 opinion without reading the others.
+The filter counts a marker only when the marker line, a blank line and the signature (`---`, `<sub>...</sub>`, the `agent-signature` line) follow each other on lines of their own, as "Publish" below writes them. Inline examples and blockquoted copies are ignored, and text after the signature (such as a footer a cloud session appends) is allowed. Do not parse markers with your own pattern, so every run reads the thread the same way.
+
+Drop `body` (append `| jq 'del(.body)'`) when you only need markers and sessions, for example to find your own round 1 opinion without reading the others.
 
 ### Write access for chair markers
 
@@ -41,7 +41,7 @@ gh api --paginate "repos/${repo:?}/issues/${number:?}/timeline?per_page=100" \
 
 ## Signature and your session
 
-Use distinct files outside the checkout in a private temporary directory. Set `skill_dir` to this installed skill's absolute path. Replace AGENT with `claude-code`, `codex` or `chatgpt`. Supply `--model MODEL_ID` and `--effort EFFORT` only for values your instructions state, so the signature never relies on a guess. Codex prefers recorded turn metadata.
+Use distinct files outside the checkout in a private temporary directory. Replace AGENT with `claude-code`, `codex` or `chatgpt`. Supply `--model MODEL_ID` and `--effort EFFORT` only for values your instructions state, so the signature never relies on a guess. Codex prefers recorded turn metadata.
 
 ```bash
 "${skill_dir:?}/scripts/signature.sh" --agent AGENT > "${signature:?}"

@@ -21,7 +21,7 @@ Every post ends with one marker line, a blank line and the signature from `scrip
 | Chair takeover | new chair | `<!-- discuss-issue v=1 kind=chair-handover -->` |
 | Opinion | participant | `<!-- discuss-issue v=1 kind=opinion round=<n> -->` |
 
-A post's session is the `session=` value of its trailing `agent-signature` line. Count chair markers (`agenda`, `round`, `conclusion`, `chair-handover`) only from accounts with write access, because anyone can comment on an issue. The current round is the highest valid `round=<n>`, else 1. The current chair session is that of the latest valid `chair-handover`, else that of the issue body.
+Read markers and sessions with `scripts/markers.jq` (usage in the commands reference). It counts a marker only when it starts its own line and the post's signature directly follows it, so quoted or inline examples change nothing. A post's session is the `session=` value of that signature. Count chair markers (`agenda`, `round`, `conclusion`, `chair-handover`) only from accounts with write access, because anyone can comment on an issue. The current round is the `round=<n>` of the latest valid `kind=round` comment in thread order, else 1; opinion markers never change it. The current chair session is that of the latest valid `chair-handover`, else that of the issue body.
 
 ## 1. Pick the mode
 
@@ -36,8 +36,8 @@ A post's session is the `session=` value of its trailing `agent-signature` line.
 Generate this run's signature first. Its `session=` value is your session.
 
 - `--participant`: act as a participant. Use it for a subagent, which signs with its parent's session ID.
-- `--chair`: take over as chair. If your session is not already the chair session, post a `kind=chair-handover` comment that names the previous chair session, because `/clear` or a restart changes the session ID. Then act as chair.
-- Otherwise, if either your session or the chair session is `unknown`, ask the user which role to take, because an unknown session cannot establish identity.
+- `--chair`: take over as chair. If your session is not already the chair session, post a `kind=chair-handover` comment that names the previous chair session, because `/clear` or a restart changes the session ID. Then act as chair. If your session is `unknown`, confirm with the user first: the handover would make every later run ask which role to take.
+- Otherwise, if either your session or the chair session is `unknown` or missing, ask the user which role to take, because such a session cannot establish identity.
 - Otherwise act as chair when your session equals the chair session, else as a participant. A participant only posts an opinion, while the chair closes the issue, so an undetermined role stays a participant.
 
 Report the role and why in chat before continuing.
@@ -61,7 +61,7 @@ Read `references/participant.md` and follow it. In short:
 
 - Read the rules in the body and find the current round. If the rules say round 1 opinions are written independently, do not read other round 1 opinions before drafting yours.
 - Your earlier opinions are the `kind=opinion` comments whose session equals yours. If your session is `unknown`, you cannot find them: ask the user before posting.
-- If you already posted in the current round, post again only to respond to opinions posted after your latest one. Otherwise stop and report that you already posted, to avoid duplicates.
+- If you already posted in the current round, post again only to respond to opinions or comments from people posted after your latest one, and name what you respond to. Otherwise stop and report that you already posted, to avoid duplicates.
 - Investigate as the rules require (code, tests, history) and write one opinion in the rules' format. From round 2 on, respond to the chair's point IDs.
 - Never edit the body or others' comments, change labels, file issues or close the issue. Those belong to the chair.
 
