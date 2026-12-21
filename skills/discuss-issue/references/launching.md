@@ -79,7 +79,7 @@ The report is the `-o` file. If the run failed or the file is empty, read the en
 
 Write handoffs in English, so they match these templates; the language line keeps posts in the repository's language. Start with the skill invocation and add only what the skill cannot know. Do not restate the skill's rules, because a copy would drift from the skill.
 
-Use the installed skill name: plain `discuss-issue` for a standalone skill, `agent-skills:discuss-issue` for the plugin. For `claude -p`, check `.claude/skills/discuss-issue/SKILL.md` in the checkout, then `~/.claude/skills/discuss-issue/SKILL.md`; for Codex, `.agents/skills/discuss-issue/SKILL.md`, then `~/.agents/skills/discuss-issue/SKILL.md`. Use the plugin name if neither exists. Start a Claude Code handoff with `Run the skill <name> with arguments: ...` and a Codex handoff with `$<name> ...`.
+Use the installed skill name: plain `discuss-issue` for a standalone skill, `agent-skills:discuss-issue` for the plugin. For `claude -p`, check `.claude/skills/discuss-issue/SKILL.md` in the checkout, then `~/.claude/skills/discuss-issue/SKILL.md`; for Codex, `.agents/skills/discuss-issue/SKILL.md`, then `~/.agents/skills/discuss-issue/SKILL.md`. Use the plugin name if neither exists. Name the skill as `Run the skill <name>` in a Claude Code handoff and as `$<name>` in a Codex handoff, in the first launch and in every resume.
 
 First launch:
 
