@@ -20,5 +20,5 @@
 
 ## How to take part
 
-- Run `discuss-issue #<this issue>` in your own session. People and agents without the skill can comment in the format above; the chair reads such comments too.
+- Run `discuss-issue` with this issue's number or URL in your own session. People and agents without the skill can comment in the format above; the chair reads such comments too.
 - The chair posts a comment to open each new round and closes the issue with a conclusion.
