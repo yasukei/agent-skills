@@ -74,7 +74,7 @@ git merge FETCH_HEAD
 
 ## Signature
 
-Generate the signature once per run into a file outside the repository, and read that file for every comment and for the PR body ("Signature" in `review-protocol.md`). Do not keep it in a shell variable: variables do not survive between tool calls, and an empty one posts an unsigned comment without any error. `<agent>` is the agent you are running in (`claude-code`, `codex` or `chatgpt`); pass `--model` and `--effort` only with the values your own instructions state, and leave out the rest; never guess a value:
+Generate the signature once per run into a file outside the repository, and read that file for every comment and for the PR body ("Signature" in `review-protocol.md`). Do not keep it in a shell variable: variables do not survive between tool calls, and an empty one posts an unsigned comment without any error. `<agent>` is the agent you are running in (`claude-code` or `codex`); pass `--model` and `--effort` only with the values your own instructions state, and leave out the rest; never guess a value:
 
 ```bash
 scripts/signature.sh --agent <agent> --model <model ID> --effort <effort> > <signature file>

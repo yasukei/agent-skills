@@ -7,7 +7,7 @@ Read before the chair launches or resumes participant agents. The chair starts e
 - Launch only when the run has `--participants <list>` or the user agreed to a participant set while starting the discussion, because every participant spends the user's budget on every round. Otherwise give the manual guidance in `chair.md`.
 - `<list>` is comma-separated `claude` or `codex` entries, each optionally `agent:model` (for example `claude,codex,claude:sonnet`). A repeated entry launches that many instances. Refuse more than 5 participants and say why: cost grows with participants × rounds. Ask about any other entry instead of guessing.
 - Pass a perspective (`--perspective "<text>"`) only when the user assigned it. Never propose perspectives yourself, because the chair would steer the discussion. Before launching, show the user which participant gets which perspective and wait for confirmation.
-- ChatGPT cannot launch processes. If you cannot run `claude` or `codex` either, report it and give the manual guidance instead.
+- If you cannot run `claude` or `codex`, report it and give the manual guidance instead.
 
 Launch participants **only as separate processes** (`claude -p`, `codex exec`), never as Claude Code Agent tool subagents. A subagent signs with its parent's session ID, so several subagents would share your session and no participant could tell its own opinions apart.
 

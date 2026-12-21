@@ -5,7 +5,7 @@ CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs these on every
 ```bash
 uv lock --check                     # check that uv.lock matches pyproject.toml
 uv run scripts/validate-skills.py   # validate SKILL.md and the files shared between skills
-scripts/check-plugin-policy.py      # policy check of the four Claude / ChatGPT / Codex manifests
+scripts/check-plugin-policy.py      # policy check of the four Claude / Codex manifests
 uv run tests/run.sh                 # lint and all tests
 uv run tests/run.sh lint            # bash -n and shellcheck only
 uv run tests/run.sh test            # tests only
@@ -37,7 +37,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
 Checks the two files in `.claude-plugin/`, the root `plugin.json` and `.agents/plugins/marketplace.json`. On violations, prints the reason and exits with status 1. This is not a full schema validation; it checks:
 
 - The `name` in Claude's `marketplace.json` is not `agent-skills` (a reserved name that claude.ai's marketplace sync rejects).
-- Neither `plugin.json` nor the catalogs' plugin entries have `version`. Claude distributes updates by commit SHA only when there is no `version`, and the ChatGPT / Codex manifests omit it too, for consistency.
+- Neither `plugin.json` nor the catalogs' plugin entries have `version`. Claude distributes updates by commit SHA only when there is no `version`, and the Codex manifests omit it too, for consistency.
 - Both plugin definitions have a non-empty `name` and `description`, and they match. Each catalog's entry name matches its plugin definition.
 - Each entry in the Codex catalog has a valid `policy.installation` and `policy.authentication` and a non-empty `category`.
 
@@ -84,7 +84,7 @@ Use a disposable repository. Run each case once with `--dry-run` and verify that
 - Run `discuss-issue #30` in sessions B (Claude Code) and C (Codex). Expect each to report the participant role and post one `kind=opinion round=1` comment in the rule format. B posts first, then C. Run C again: with no newer comments, it stops without posting. Run B again: it may post one response that names C's comment.
 - Run `discuss-issue #30` in session A. Expect the chair role, a chat summary with point IDs and the chair's view, and a question: wait, continue or conclude. Choose continue: expect a `kind=round round=2` draft with the recap and the agreed direction, posted only after approval.
 - After `/clear` in session A, run `discuss-issue #30`: it acts as a participant. Run `discuss-issue #30 --chair`: it posts a `kind=chair-handover` comment and acts as chair. Running from the old session ID is now a participant.
-- Run `discuss-issue` on an issue without the agenda marker, and as a ChatGPT session with an `unknown` session. Expect a question and no write.
+- Run `discuss-issue` on an issue without the agenda marker. Expect a question and no write.
 - Conclude with two follow-ups and make the second `create-issue` filing fail. Expect the first follow-up filed, no conclusion comment and the issue still open. Run again: the chair finds the first follow-up through the timeline, files only the second, posts the `kind=conclusion` comment linking both and closes the issue as completed.
 - Have a non-collaborator post a signed `kind=round round=9` comment, and have a participant post a `kind=opinion round=9` comment. Expect the current round to be unchanged in both cases. Have the chair post `round=3` and then a correcting `round=2`: participants and the chair both use round 2.
 - From a cloud session that appends a footer to its posts, start a discussion and run `discuss-issue #<n>` again from the same session. Expect the chair role, because the session is read from the post's own signature, not from the last line.

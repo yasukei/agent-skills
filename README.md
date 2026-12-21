@@ -1,6 +1,6 @@
 # agent-skills
 
-Agent skills shared by Claude Code, ChatGPT and Codex.
+Agent skills shared by Claude Code and Codex.
 
 ## Skills
 
@@ -53,7 +53,7 @@ For what was verified on Claude Code on the web, see [Cloud environments](docs/c
 After registering, delete any copies of the skills you imported into claude.ai by hand earlier (e.g. `create-issue`).
 Otherwise two skills with the same description are listed, and the old one may be used.
 
-### As a ChatGPT / Codex plugin
+### As a Codex plugin
 
 [plugin.json](plugin.json) at the root is the plugin definition in the Agent Plugins 1.0 format, and
 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) is the distribution catalog.
@@ -66,7 +66,7 @@ The whole repository is registered as one plugin, `agent-skills`, distributing t
 codex plugin marketplace add yasukei/agent-skills
 ```
 
-Then, in the ChatGPT desktop app's plugin list, choose `Yasukei Agent Skills` as the source and install `agent-skills`.
+To install the plugin for Codex in the ChatGPT desktop app, open the app's plugin list, choose `Yasukei Agent Skills` as the source, and install `agent-skills`.
 See the [official packaging and local installation guide](https://developers.openai.com/plugins/build/plugins) for details.
 
 #### Update the Codex plugin
@@ -76,17 +76,6 @@ To update the installed plugin to the latest version, run:
 ```bash
 codex plugin marketplace upgrade yasukei-agent-skills
 ```
-
-#### Import into a ChatGPT workspace
-
-A workspace admin opens Admin → Plugins → Add → Import marketplace and enters:
-
-- Source: `https://github.com/yasukei/agent-skills`
-- Path: empty (the repository root)
-- Branch, tag, or commit: `main`
-
-After importing, set the plugin's installation policy. Updates come with the daily sync, or with `Sync now`.
-See the [official import and sync guide](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github) for details.
 
 Running the skills needs an environment that can work on the target repository, commands such as `git` and `gh`, and GitHub authentication.
 

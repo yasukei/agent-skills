@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print the signature for a new GitHub issue, PR, review or comment, before any trailing markers.
-#   signature.sh [--agent claude-code|codex|chatgpt] [--model MODEL] [--effort LEVEL]
+#   signature.sh [--agent claude-code|codex] [--model MODEL] [--effort LEVEL]
 #
 # Output:
 #   ---
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 [--agent claude-code|codex|chatgpt] [--model MODEL] [--effort LEVEL]" >&2
+  echo "usage: $0 [--agent claude-code|codex] [--model MODEL] [--effort LEVEL]" >&2
   exit 2
 }
 
@@ -52,9 +52,9 @@ while [ $# -gt 0 ]; do
 done
 
 case "$agent" in
-  claude-code | codex | chatgpt | "") ;;
+  claude-code | codex | "") ;;
   *)
-    echo "$0: unknown agent '$agent' (claude-code, codex or chatgpt)" >&2
+    echo "$0: unknown agent '$agent' (claude-code or codex)" >&2
     exit 2
     ;;
 esac
@@ -122,7 +122,6 @@ esac
 case "$agent" in
   claude-code) display="Claude Code" ;;
   codex) display="Codex" ;;
-  chatgpt) display="ChatGPT" ;;
   *) display="an unknown agent" ;;
 esac
 
