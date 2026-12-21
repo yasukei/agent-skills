@@ -25,7 +25,7 @@ The author and the reviewer are often the same GitHub account, so login names ca
 
 ## Signature
 
-Every comment either side posts, and the PR description `author-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code`, `codex` or `chatgpt`), and `MODEL_ID` and `EFFORT` with the values your own instructions state; leave out an option whose value they do not state:
+Every comment either side posts, and the PR description `author-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code` or `codex`), and `MODEL_ID` and `EFFORT` with the values your own instructions state; leave out an option whose value they do not state:
 
 ```bash
 scripts/signature.sh --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
@@ -44,7 +44,7 @@ A comment then looks like this (the values are an illustration; never copy them)
 
 - The script prints a `---` rule and two lines; put them after a blank line (without it, `---` turns the last paragraph into a heading), and the markers after them, so the markers stay the last lines.
 - The display line `<sub>…</sub>` is for people; its wording is fixed English, like the markers, whatever the comment language. The hidden line `<!-- agent-signature … -->` is for agents: keys always appear in the order `v agent model effort session`, values contain no spaces, and `v=1` is the format version. Both lines carry the same values.
-- `agent` is `claude-code`, `codex` or `chatgpt`. Pass `--agent`, since the agent knows what it is running in; the environment is only a fallback, used when exactly one agent's hints are present (`CLAUDECODE=1`, `CODEX_THREAD_ID`), else `unknown`.
+- `agent` is `claude-code` or `codex`. Pass `--agent`, since the agent knows what it is running in; the environment is only a fallback, used when exactly one agent's hints are present (`CLAUDECODE=1`, `CODEX_THREAD_ID`), else `unknown`.
 - Pass `--model` and `--effort` only as stated in your own instructions (the model ID, the effort level). **Never guess them**, the model above all: an agent may name an older model from its training data.
 - The script reads only the resolved agent's environment variables and session data so settings inherited from another agent stay out of the signature. Claude Code fills missing values from `ANTHROPIC_MODEL` and `CLAUDE_EFFORT`.
 - For Codex, the script prefers the latest `turn_context` in the current thread's rollout under `${CODEX_HOME:-$HOME/.codex}/sessions`. Each missing or unsafe field falls back to its argument, then `unknown`. Do not infer values from earlier turns or configuration defaults because the user can change settings between turns.

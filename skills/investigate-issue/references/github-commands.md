@@ -24,7 +24,7 @@ If search is blocked or incomplete, run `gh api --paginate "repos/${repo:?}/issu
 
 Only for a material comment after the final thread check, never in dry runs. Set `skill_dir` to the absolute installed skill directory. Use a private temporary directory outside the repository for `draft`, `signature` and `signed` (three distinct file paths). Save the redacted findings as plain Markdown in `draft`.
 
-Replace AGENT with your own agent (`claude-code`, `codex` or `chatgpt`). Add `--model MODEL_ID` and `--effort EFFORT` only for values stated in your instructions. Codex prefers the current thread's latest `turn_context` for each value, then the argument, then `unknown`.
+Replace AGENT with your own agent (`claude-code` or `codex`). Add `--model MODEL_ID` and `--effort EFFORT` only for values stated in your instructions. Codex prefers the current thread's latest `turn_context` for each value, then the argument, then `unknown`.
 
 ```bash
 "${skill_dir:?}/scripts/signature.sh" --agent AGENT > "${signature:?}" &&

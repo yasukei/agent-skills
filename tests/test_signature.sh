@@ -90,8 +90,6 @@ assert_signature Codex codex current high 019a-thread "latest turn"
 assert_eq "" "$ERR" "no rollout content on stderr"
 sig "${codex_env[@]}" "${CLAUDE_VARS[@]}" -- --agent claude-code
 assert_signature "Claude Code" claude-code claude-opus-5-5 high cse_remote "ignore inherited Codex context"
-sig "${codex_env[@]}" -- --agent chatgpt
-assert_signature ChatGPT chatgpt unknown unknown unknown "ignore Codex context in ChatGPT"
 
 t "Codex: missing and unsafe fields fall back independently without borrowing from older turns"
 echo '{"type":"turn_context","payload":{"model":"next","effort":null}}' >>"$log"
@@ -122,8 +120,6 @@ sig HOME="$WORK" CODEX_THREAD_ID=other
 assert_signature Codex codex unrelated unknown other "default Codex home"
 
 t "an explicit --agent with no environment hints"
-sig -- --agent chatgpt --model gpt-5.5
-assert_signature ChatGPT chatgpt gpt-5.5 unknown unknown "chatgpt"
 sig -- --agent claude-code
 assert_signature "Claude Code" claude-code unknown unknown unknown "claude-code"
 
@@ -144,7 +140,7 @@ sig
 assert_signature "an unknown agent" unknown unknown unknown unknown "empty environment"
 assert_eq "<!-- agent-signature v=1 agent=unknown model=unknown effort=unknown session=unknown -->" "$(hidden)" "hidden line"
 
-t "CLAUDECODE other than 1 is not a hint; ChatGPT has no environment hint"
+t "CLAUDECODE other than 1 is not a hint"
 sig CLAUDECODE=0 CLAUDE_CODE_SESSION_ID=s1
 assert_signature "an unknown agent" unknown unknown unknown unknown "CLAUDECODE=0"
 
@@ -158,9 +154,13 @@ for bad in "a b" 'a`b' "a<b" "a>b" "a--b"; do
   assert_eq 2 "$RC" "exit status for '$bad'"
   assert_eq "" "$OUT" "no output for '$bad'"
 done
-sig -- --agent claude
-assert_eq 2 "$RC" "unknown agent name"
-assert_contains "$ERR" "unknown agent 'claude'" "stderr"
+# Split the retired name so repository searches only find the desktop install step.
+for bad in claude chat'gpt'; do
+  sig -- --agent "$bad"
+  assert_eq 2 "$RC" "unknown agent '$bad'"
+  assert_contains "$ERR" "unknown agent '$bad'" "stderr"
+  assert_eq "" "$OUT" "no signature for '$bad'"
+done
 sig -- --model
 assert_eq 2 "$RC" "missing value"
 sig -- --session x

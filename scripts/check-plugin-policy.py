@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the Claude / ChatGPT / Codex manifests follow the repository's policy.
+"""Check that the Claude / Codex manifests follow the repository's policy.
 
   scripts/check-plugin-policy.py         check the repository's four manifests
   scripts/check-plugin-policy.py <root>  check the manifests in <root> (for tests)
@@ -23,7 +23,7 @@ RESERVED_MARKETPLACE_NAMES = {"agent-skills"}
 
 VERSION_REASON = (
     "this repository does not set version. In Claude, updates are not distributed until "
-    "the string changes. The ChatGPT / Codex manifests omit it too, for consistency"
+    "the string changes. The Codex manifests omit it too, for consistency"
 )
 
 CLAUDE_MARKETPLACE = os.path.join(".claude-plugin", "marketplace.json")
