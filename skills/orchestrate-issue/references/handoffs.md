@@ -77,7 +77,8 @@ If an issue already has an open PR (e.g. from an earlier session), continue from
 
 - Start a new reviewer. It will ask before resolving threads of the earlier reviewer's session; that is a type A question for the user.
 - For fixes, read `agent` and `session` from the PR body's `agent-signature`. If `agent` matches the selected implementer (`codex` for `--implementer codex`, `claude-code` for `--implementer claude`), resume that session with `codex exec resume` (`references/codex.md`) or `claude -p --resume` (`references/claude.md`).
-- If the signature is missing, the agent differs, the session cannot be resumed (for example a Claude Code cloud `cse_…` ID), or the resume fails, start a new session with the selected implementer and the PR as the target, using "Implementer: existing PR" below. Follow the launch references' stop rules for missing permissions or skills.
+- If the signature is missing, names a different agent, or gives an unusable session ID (for example a Claude Code cloud `cse_…` ID), start a new session with the selected implementer and the PR as the target, using "Implementer: existing PR" below. Use the same fallback when the CLI reports that it could not reopen the saved session and the implementer never started. That case takes precedence over the general stop-on-failure rule in `references/claude.md`.
+- Report missing permissions, unavailable skills, and all other resume failures to the user and stop, including failures after the implementer starts work.
 
 ## Implementer: existing PR
 
