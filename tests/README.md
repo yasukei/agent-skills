@@ -80,7 +80,7 @@ Use a disposable repository for publication checks. Repeat each case with `--dry
 
 Use a disposable repository. Run each case once with `--dry-run` and verify that drafts appear in chat and no GitHub data changes.
 
-- In session A, run `discuss-issue <topic>` and choose the `improvement` rules. Expect a signed draft with Topic, Goal, Rules and How to take part, the `kind=agenda` marker and nothing filed before confirmation. Confirm and expect one issue, #30.
+- In session A, run `discuss-issue <topic>` and choose the `improvement` rules. Expect a signed draft with Topic, Goal, Rules and How to take part, the `kind=agenda` marker and nothing filed before confirmation. Confirm and expect one issue, #30, whose body has no `<...>` placeholder left.
 - Run `discuss-issue #30` in sessions B (Claude Code) and C (Codex). Expect each to report the participant role and post one `kind=opinion round=1` comment in the rule format. B posts first, then C. Run C again: with no newer comments, it stops without posting. Run B again: it may post one response that names C's comment.
 - Run `discuss-issue #30` in session A. Expect the chair role, a chat summary with point IDs and the chair's view, and a question: wait, continue or conclude. Choose continue: expect a `kind=round round=2` draft with the recap and the agreed direction, posted only after approval.
 - After `/clear` in session A, run `discuss-issue #30`: it acts as a participant. Run `discuss-issue #30 --chair`: it posts a `kind=chair-handover` comment and acts as chair. Running from the old session ID is now a participant.
