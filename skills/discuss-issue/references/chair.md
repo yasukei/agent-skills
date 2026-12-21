@@ -45,7 +45,7 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
    - The questions for this round, and any rule change.
    - A reminder that opinions in this round use the marker `kind=opinion round=<current + 1>` (participants following this skill do this already).
 3. Show the draft, post it after approval and report its URL.
-4. If the roster has launched participants, resume them for the new round ("Round flow" in `references/launching.md`) and collect again.
+4. If the roster has launched participants, resume them for the new round ("Round flow" in `references/launching.md`) and collect again. In a dry run, show the resume handoff instead of resuming.
 
 ### Conclude
 
@@ -62,4 +62,4 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
 
 ## Dry run
 
-With `--dry-run`, show every draft (body, round comment, follow-up issue content, conclusion) in chat and make no GitHub writes, including through `create-issue`. Launched participants run with `--dry-run` too (`references/launching.md`).
+With `--dry-run`, show every draft (body, round comment, follow-up issue content, conclusion) in chat and make no GitHub writes, including through `create-issue`. New launched participants run with `--dry-run` too, and no participant is resumed (`references/launching.md`).

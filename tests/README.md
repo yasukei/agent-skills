@@ -98,3 +98,5 @@ Launched participants (`references/launching.md`), in a disposable repository:
 - Make one participant fail, for example with a model name that does not exist (`claude:no-such-model`). Expect no post for it from the chair and a question: retry or go on without it.
 - Run with six participants. Expect a refusal that names the limit of 5 and nothing launched.
 - Run `discuss-issue #<n> --participants claude --dry-run` on an open discussion. Expect the participant's draft in chat and no new comment.
+- In the same dry run, choose continue. Expect the round draft and the resume handoff in chat, no resumed process and no new comment.
+- In a cloud session, launch two Claude participants. Expect their opinions signed with their roster UUIDs, not the chair's cloud session.

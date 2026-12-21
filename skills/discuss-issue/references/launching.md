@@ -23,13 +23,15 @@ When you are a new chair (after `/clear`, a restart or `--chair`), you do not ha
 
 1. Post the agenda or the `kind=round` comment first, so participants read the current round.
 2. Launch new participants, or resume every participant in the roster, in parallel in the background. Run from a checkout of the target repository, else ask the user where to run. Wait for every process to exit: in Claude Code, wait for the background notifications; in Codex, block on each command session. Avoid short polls, because each costs a turn. If one runs far longer than the others, report it and ask the user whether to keep waiting.
-3. Read the thread again through `scripts/markers.jq` and check that each roster session has a `kind=opinion` comment for the current round. Trust the thread, not the participant's report.
+3. Read the thread again through `scripts/markers.jq` and check that each roster session has a `kind=opinion` comment for the current round. Trust the thread, not the participant's report. An opinion a participant reports under a session that is not in the roster counts as a failure for step 4, because later rounds could not tell it apart.
 4. For a participant that failed, timed out or posted nothing, **never post for it**: the opinion would carry your signature. Report its error and ask the user whether to retry it (resume the same ID) or go on without it.
 5. Continue with "Collect" in `chair.md`.
 
 Do not launch participants for the conclusion. Manual participants may take part alongside launched ones; collect their posts the same way.
 
-With `--dry-run`, launch participants with `--dry-run` too, so nothing is posted, show each participant's draft from its report in chat, and skip step 3. When the issue does not exist yet, show the handoff instead of launching.
+With `--dry-run`, launch new participants with `--dry-run` too, so nothing is posted, show each participant's draft from its report in chat, and skip step 3. When the issue does not exist yet, show the handoff instead of launching.
+
+**Never resume a participant in a dry run.** Show the resume handoff instead. The round comment was not posted, so a resumed participant would read the previous round, and the resume handoff has no `--dry-run`, so it would post for real. Participants launched in a dry run posted nothing: in a later live run, launch new participants instead of resuming them.
 
 ## Files
 
@@ -37,18 +39,20 @@ Keep each run's files in a private scratch directory outside the checkout, so th
 
 ## Claude Code participant
 
-Generate the session ID yourself, so the roster has it before the process ends:
+Generate the session ID yourself, so the roster has it before the process ends. Unset `CLAUDE_CODE_REMOTE_SESSION_ID` for the child only, in launch and resume alike: in a cloud session the child inherits it, and `scripts/signature.sh` prefers it over the child's own ID, so every participant would sign with the chair's cloud session.
 
 ```bash
 session_id=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr 'A-Z' 'a-z')
-cd "${repo_checkout:?}" && claude -p --session-id "${session_id:?}" --output-format json \
+cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
+  claude -p --session-id "${session_id:?}" --output-format json \
   < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
 ```
 
 Add `--model MODEL` only for `claude:MODEL`. Resume with the recorded ID; `--resume` keeps the session ID, so the participant still finds its earlier opinions:
 
 ```bash
-cd "${repo_checkout:?}" && claude -p --resume "${session_id:?}" --output-format json \
+cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
+  claude -p --resume "${session_id:?}" --output-format json \
   < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
 ```
 
@@ -95,10 +99,10 @@ If the skill named above is not available, stop and say so instead of doing the 
 If something unexpected happens (you cannot follow the skill's procedure, the issue or comments are ambiguous or contradictory, or the environment fails), do not work around it silently: stop and state it in your final report.
 ```
 
-Resume for a new round:
+Resume for a new round (live runs only, see the dry-run rule above):
 
 ```text
-The chair opened round <n>: <round comment URL>. Run the skill <name> again with the same arguments: <OWNER/REPO>#<number> --participant [--perspective "<perspective>"]
+The chair opened round <n>: <round comment URL>. Run the skill <name> again with these arguments: <OWNER/REPO>#<number> --participant [--perspective "<perspective>"]
 Final report: the URL of the opinion you posted, or why you posted nothing.
 Stop when this step is done.
 ```
