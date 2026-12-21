@@ -4,6 +4,20 @@ Identify the canonical GitHub repository and verify the remote's **fetch** URL w
 
 Capture the invoking session's directory before changing directories. Record the main checkout's branch and HEAD before cleanup.
 
+## Safety check script
+
+Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, because cleanup runs from other directories. `repo_dir` is the main checkout's path (the repository itself if the main entry is bare).
+
+```bash
+"$check" acquire-guard "$repo_dir" "$worktree"      # prints guard=<path> and token=<token>
+"$check" worktree "$repo_dir" "$invoking_dir" "$worktree" "$head_sha" "$branch"   # refs/heads/<name> or detached
+"$check" release-guard "$guard" "$token"
+"$check" private-ref "$repo_dir" "$ref" "$checked_sha"
+"$check" ignored-paths "$main" "$default_sha"
+```
+
+The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. The script never deletes a worktree or ref. A pass describes only the moment of the check, so run it right before the step it protects.
+
 ## Prune branch tracking refs
 
 Snapshot `git for-each-ref --format='%(refname) %(objectname)' "refs/remotes/$remote/"` before fetching. Use the fetch's deletion entries to identify the pruned refs and the snapshot to report their SHAs.
@@ -25,13 +39,13 @@ After pruning, obtain `default_sha` from the exact `refs/heads/$default` entry i
 
 ### Exclude protected or active worktrees
 
-Apply these checks before considering removal.
+The `worktree` check covers this section. It needs no guard, so also use it to skip candidates early.
 
-Parse `git worktree list --porcelain -z` as NUL-delimited fields and compare physical paths so a symlink or a session in a subdirectory cannot hide the current worktree. Keep the main entry and any worktree containing the session. Keep a candidate while another registered worktree is nested inside it, because Git can recursively delete an ignored nested worktree even if that nested worktree is locked or dirty.
+It compares physical paths so a symlink or a session in a subdirectory cannot hide the current worktree. It keeps the main entry, the worktree containing the session, and a candidate with another registered worktree nested inside it, because Git can recursively delete an ignored nested worktree even if that nested worktree is locked or dirty.
 
-Keep every Git lock regardless of its reason, including `issue-to-pr OWNER/REPO branch <branch-or-SHA>` for work without an issue or PR number.
+It keeps every Git lock regardless of its reason, including `issue-to-pr OWNER/REPO branch <branch-or-SHA>` for work without an issue or PR number.
 
-Keep dirty worktrees. Keep the worktree if a required check is inconclusive, including when the checkout is missing. Keep worktrees with a rebase or bisect in progress even if status is clean, because the operation may still hold unfinished work.
+It keeps dirty worktrees, and those with a rebase or bisect in progress even if status is clean, because the operation may still hold unfinished work. A missing checkout is inconclusive.
 
 ### Match a merged PR
 
@@ -44,21 +58,21 @@ Read both `AGENTS.md` and `CLAUDE.md` and any worktree instructions they referen
 
 ### Coordinate with agent startup
 
-Set `worktree` to the verified candidate path. Acquire the guard before the final worktree checks and hold it through teardown and removal. Release it when done with the candidate, including when skipping it or when teardown or removal fails. Keep and report a candidate if the guard cannot be acquired. Git can check its worktree lock just before another process acquires that lock, then remove the worktree anyway. The guard serializes cleanup and startup in these skills. Git commands run outside these skills can bypass the guard.
+Set `worktree` to the verified candidate path. Acquire the guard with `acquire-guard` before the final worktree checks and hold it through teardown and removal. Release it with `release-guard` when done with the candidate, including when skipping it or when teardown or removal fails. Keep and report a candidate if the guard cannot be acquired. Git can check its worktree lock just before another process acquires that lock, then remove the worktree anyway. The guard serializes cleanup and startup in these skills. Git commands run outside these skills can bypass the guard.
 
-The startup and cleanup guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`. Use Git's absolute common directory and the linked worktree's absolute Git directory (`git -C "$worktree" rev-parse --path-format=absolute --git-common-dir` and `git -C "$worktree" rev-parse --absolute-git-dir`). Verify the common directory is the target repository's and that the Git directory is directly under its `worktrees/` directory. Use that Git directory's final component as the ID, because Git can give the worktree a different ID than its checkout basename.
+The guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`, where the ID is the final component of the worktree's Git directory, because Git can give the worktree a different ID than its checkout basename. It stays in place between commands, and lives outside the linked worktree's Git directory so removal cannot clear it while cleanup still holds it.
 
-Create the parent with `mkdir -p` and acquire the guard with plain `mkdir "$guard"`, which succeeds for only one caller. Release it with `rmdir "$guard"` only if this run acquired it. The guard lives outside the linked worktree's Git directory so removal cannot clear it while cleanup still holds it. Report failures and any guard left behind by a crash. Leave an existing guard in place, because another run may own it.
+Record the printed `guard` and `token` for this candidate, because shell variables may not survive between tool calls and the worktree is gone after removal. The token identifies the guard this run acquired. Never remove a guard another way, because another run may own it. Report failures and any guard left behind by a crash.
 
 ### Recheck under the guard and run teardown
 
-Take a fresh worktree listing and check for locks, nested worktrees, the same branch or detached state and HEAD, and clean status from `git -C "$path" status --porcelain --untracked-files=all`. An empty result counts as clean only when the command succeeds.
+Run the `worktree` check with the HEAD and the branch or detached state that qualified under "Match a merged PR".
 
 Before running teardown in a fork PR checkout, verify its checkout-local scripts and configuration against trusted target-repository content, because the fork head can differ from the merged tree. Keep the checkout and report why if those inputs cannot be verified. Run any documented teardown from the candidate worktree. If teardown fails, keep the checkout and report the command and result.
 
 ### Recheck after teardown and remove under the guard
 
-With the guard still held, repeat the worktree checks and, for an attached branch, verify it still qualifies. Then run `git worktree remove -- "$path"` from outside the candidate. Never add `--force`, unlock a candidate, or detach its branch to get past a refusal. If removal fails, report the error and what remains of the checkout and keep its branch.
+With the guard still held, repeat the `worktree` check and, for an attached branch, verify it still qualifies. Then run `git worktree remove -- "$path"` from outside the candidate. Never add `--force`, unlock a candidate, or detach its branch to get past a refusal. If removal fails, report the error and what remains of the checkout and keep its branch.
 
 Before deleting a branch that a worktree held, confirm the removal succeeded and repeat the branch checks.
 
@@ -92,9 +106,9 @@ Look up the number for an attributable ref in the target repository's issues end
 
 ### Recompute reachability before each deletion
 
-For each candidate, take a fresh `git worktree list --porcelain -z` snapshot after checking GitHub. For each valid worktree HEAD commit, list all full ref names containing it with `git for-each-ref --contains="$head" --format='%(refname)'`.
+After checking GitHub, run the `private-ref` check for each candidate right before deleting it. Do not check several candidates first and delete them together: two may protect the same worktree HEAD, and each would pass while the other exists.
 
-If the candidate appears and is the only independent ref in that list, keep it. A symbolic ref pointing through the candidate does not count as independent. Attached and detached worktrees both count, including locked worktrees. Keep the candidate if a worktree HEAD can't be inspected, apart from a known bare checkout or an unborn branch with no commit.
+The check blocks if the candidate is the only independent ref containing the HEAD of any worktree, attached or detached, including locked worktrees. A symbolic ref does not count as independent. The check is inconclusive if a worktree HEAD can't be inspected, apart from a bare checkout or an unborn branch with no commit.
 
 ## Delete a checked branch or private ref
 
@@ -104,12 +118,12 @@ Use `git update-ref --no-deref -d <ref> <checked SHA>` with the full direct ref 
 
 Without `--pull`, leave the checkout untouched. With `--pull`, use the default SHA recorded after pruning.
 
-Only with `--pull`, check for ignored untracked paths using `git -C "$main" ls-files --others --ignored --exclude-standard -z` and compare them with the incoming paths from `git ls-tree -r --name-only -z "$default_sha"`. A pull can overwrite ignored files even with clean status. Treat equal paths and file/directory prefix collisions as blockers. Set `ignored_paths_clear=true` only if the check succeeds and finds no collisions.
+Only with `--pull`, run the `ignored-paths` check, because a pull can overwrite ignored files even with clean status. It blocks on equal paths and file/directory prefix collisions between ignored local files and the incoming tree.
 
 Pull the checked SHA so an upstream change cannot invalidate this check. Disable autostash so the pull cannot hide work that appears after the status check.
 
 ```bash
-if [ "$ignored_paths_clear" = true ] &&
+if "$check" ignored-paths "$main" "$default_sha" &&
   status=$(git -C "$main" status --porcelain --untracked-files=all) &&
   [ -z "$status" ] &&
   [ "$(git -C "$main" symbolic-ref --quiet HEAD)" = "refs/heads/$default" ]; then
