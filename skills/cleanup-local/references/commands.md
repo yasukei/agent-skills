@@ -16,7 +16,7 @@ Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, beca
 "$check" ignored-paths "$main" "$default_sha"
 ```
 
-The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. The script never deletes a worktree or ref. A pass describes only the moment of the check, so run it right before the step it protects.
+The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. The script never deletes a worktree or ref. The `worktree` and `private-ref` checks are inconclusive if Git's listing misses a registered worktree, because Git silently omits one whose administrative entry it cannot read. A pass describes only the moment of the check, so run it right before the step it protects.
 
 ## Prune branch tracking refs
 

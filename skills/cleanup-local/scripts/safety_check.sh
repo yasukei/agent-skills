@@ -110,6 +110,27 @@ list_worktrees() {
   git -C "$1" worktree list --porcelain -z && printf '%s\0' "$COMPLETE"
 }
 
+# Git leaves a linked worktree out of the listing, and still succeeds, when it cannot read the worktree's
+# "gitdir" backlink or the directory that holds the entries. Check that no registered worktree is missing.
+require_all_listed() {
+  # require_all_listed <repo dir> <number of listed worktrees, including the main entry>
+  local entries entry backlink count=0
+  entries="$(git_path "$1" --git-common-dir)" || inconclusive "cannot find the common directory of $1"
+  entries="$entries/worktrees"
+  if [ -e "$entries" ] || [ -L "$entries" ]; then
+    if [ ! -r "$entries" ] || [ ! -x "$entries" ]; then inconclusive "cannot read $entries"; fi
+    for entry in "$entries"/* "$entries"/.[!.]*; do
+      # An unmatched pattern stays as it is
+      if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then continue; fi
+      count=$((count + 1))
+      backlink=""
+      { IFS= read -r backlink <"$entry/gitdir"; } 2>/dev/null
+      [ -n "$backlink" ] || inconclusive "Git cannot list a registered worktree; its backlink is unreadable: $entry/gitdir"
+    done
+  fi
+  [ "$count" -eq $(($2 - 1)) ] || inconclusive "$count linked worktrees are registered, but Git listed $(($2 - 1))"
+}
+
 # Identifies one creation of the guard directory. The time distinguishes a later guard that reuses the inode.
 guard_token() {
   # GNU stat, then BSD stat
@@ -192,6 +213,7 @@ check_worktree() {
     esac
   done < <(list_worktrees "$repo")
   "$complete" || inconclusive "cannot list the worktrees"
+  require_all_listed "$repo" "$index"
   "$found" || inconclusive "the worktree is not registered: $WORKTREE"
 
   for name in rebase-merge rebase-apply BISECT_START; do
@@ -241,7 +263,7 @@ check_head_reachable() {
 check_private_ref() {
   require_args 3 "$@"
   local repo="$1" ref="$2" want="$3" info name sha symref
-  local field path="" head="" branch="" bare=false complete=false
+  local field path="" index=0 head="" branch="" bare=false complete=false
   require_sha "$want"
   [[ "$ref" =~ ^refs/agent-skills/[^/]+/[0-9]+/[^/]+$ ]] ||
     blocked "not a refs/agent-skills/<skill>/<number>/<run-id> ref: $ref"
@@ -256,7 +278,7 @@ check_private_ref() {
     complete=false
     case "$field" in
       "$COMPLETE") complete=true ;;
-      "worktree "*) path="${field#worktree }"; head=""; branch=""; bare=false ;;
+      "worktree "*) index=$((index + 1)); path="${field#worktree }"; head=""; branch=""; bare=false ;;
       "HEAD "*) head="${field#HEAD }" ;;
       "branch "*) branch="${field#branch }" ;;
       bare) bare=true ;;
@@ -264,6 +286,7 @@ check_private_ref() {
     esac
   done < <(list_worktrees "$repo")
   "$complete" || inconclusive "cannot list the worktrees"
+  require_all_listed "$repo" "$index"
   passed "every worktree HEAD stays reachable without $ref"
 }
 

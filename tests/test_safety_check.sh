@@ -340,6 +340,50 @@ git -C "$WORK/bare.git" update-ref refs/agent-skills/review-pr/1/a "$HEAD_SHA"
 run_check private-ref "$WORK/bare.git" refs/agent-skills/review-pr/1/a "$HEAD_SHA"
 expect passed "stays reachable"
 
+# --- Worktrees that Git leaves out of a successful listing
+
+t "incomplete listing: a missing, empty or unreadable backlink of a worktree that only the ref protects"
+new_repo
+git -C "$WT" checkout -q --detach
+git -C "$REPO" branch -q -D topic
+private_refs "$HEAD_SHA" review-pr/1/a
+check_ref review-pr/1/a
+expect blocked "only this ref"
+mv "$WT_ADMIN/gitdir" "$WORK/backlink"
+git -C "$REPO" worktree list --porcelain >"$WORK/list"
+assert_eq 0 "$?" "git worktree list without the backlink"
+assert_eq 1 "$(grep -c '^worktree ' "$WORK/list")" "listed worktrees"
+check_ref review-pr/1/a
+expect inconclusive "backlink is unreadable"
+: >"$WT_ADMIN/gitdir"
+check_ref review-pr/1/a
+expect inconclusive "backlink is unreadable"
+mv "$WORK/backlink" "$WT_ADMIN/gitdir"
+check_ref review-pr/1/a
+expect blocked "only this ref"
+# root can read every file
+if [ "$(id -u)" -ne 0 ]; then
+  chmod 000 "$WT_ADMIN/gitdir"
+  check_ref review-pr/1/a
+  expect inconclusive "backlink is unreadable"
+  chmod 644 "$WT_ADMIN/gitdir"
+  chmod 000 "$REPO/.git/worktrees"
+  check_ref review-pr/1/a
+  expect inconclusive "cannot read"
+  chmod 755 "$REPO/.git/worktrees"
+fi
+
+t "incomplete listing: a missing backlink of an ignored nested worktree"
+new_repo
+git -C "$REPO" worktree add -q --detach "$WT/nested/inner" 2>/dev/null
+INNER_ADMIN="$(git -C "$WT/nested/inner" rev-parse --absolute-git-dir)"
+mv "$INNER_ADMIN/gitdir" "$WORK/backlink"
+check_wt
+expect inconclusive "backlink is unreadable"
+mv "$WORK/backlink" "$INNER_ADMIN/gitdir"
+check_wt
+expect blocked "nested inside"
+
 # --- Ignored paths
 
 # incoming <path...>: a commit on top of main that adds the paths, without touching the main checkout
