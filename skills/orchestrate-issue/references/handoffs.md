@@ -23,7 +23,7 @@ Use the templates as written for the default roles. For a Claude Code implemente
 
 ## Two reviewers
 
-For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. If only replies changed, say so instead of claiming a push.
+For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. If only replies changed, say so instead of claiming a push. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never the other's, because each works in a separate checkout.
 
 Append this to each first review and re-check before the closing lines:
 
@@ -140,10 +140,10 @@ Also report each thing you noticed but did not raise as a finding: the head SHA 
 
 ## Reviewer: re-check
 
-Resume the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address.
+Resume the same reviewer. For a conflict resolution, say the reviewer should check the new head and include the resolution commit in the implementer's report. Include finding lines only when there were findings to address. If you have not recorded the reviewer's worktree path, omit the sentence specifying the path and ask for the path in the final report.
 
 ```text
-The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree.
+The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree. Use the same worktree as before: <path>.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
@@ -157,10 +157,10 @@ Also report each new thing you noticed but did not raise as a finding: the head 
 
 ## Reviewer: merge
 
-Send this only when the user gave `--merge`, or approved this merge later in the conversation.
+Send this only when the user gave `--merge`, or approved this merge later in the conversation. If you have not recorded the reviewer's worktree path, handle it as in "Reviewer: re-check" above.
 
 ```text
-The user approved merging PR <OWNER/REPO>#<PR>. Merge it following <review-pr> with --merge.
+The user approved merging PR <OWNER/REPO>#<PR>. Merge it following <review-pr> with --merge. Use the same worktree as before: <path>.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
