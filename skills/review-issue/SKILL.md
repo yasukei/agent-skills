@@ -1,6 +1,6 @@
 ---
 name: review-issue
-description: Review a GitHub issue or a parent and its sub-issues for implementation readiness (e.g. 「このissueをレビューして」「この計画で実装に入れるか見て」), or re-check a prior review. Use review-pr for PR code, author-pr for implementation and discuss-issue for discussion issues.
+description: Review a GitHub issue or a parent and its sub-issues to check whether the plan is ready to implement, or re-check a prior review. Use review-pr for PR code, author-pr for implementation and discuss-issue for discussion issues.
 ---
 
 # review-issue

@@ -1,6 +1,6 @@
 ---
 name: "review-pr"
-description: Review a GitHub PR or an issue's PR, post prioritized findings, check fixes and decide merge readiness (e.g. 「PRをレビューして」「PRを見て」). Supports --worktree for isolation and --merge for merging. Never fixes code. Use review-issue for issue specifications. Not for author responses (use author-pr) or prose-only reviews.
+description: Review a GitHub PR or an issue's PR, post prioritized findings, check fixes and decide merge readiness. Supports --worktree for isolation and --merge for merging. Never fixes code. Use review-issue for issue specifications. Not for author responses (use author-pr) or prose-only reviews.
 ---
 
 # review-pr

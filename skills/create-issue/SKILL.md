@@ -1,6 +1,6 @@
 ---
 name: "create-issue"
-description: Write and create GitHub issues in a fixed format (task and bug templates, title, labels, dependencies). Use when asked to create or draft an issue (e.g. 「issueを作って」「これをissueにしておいて」「バグ報告を書いて」「タスクを分割してissueにして」). A repository's own issue template takes precedence. Not for implementing an issue (use author-pr) or reviewing a PR (use review-pr).
+description: Write and create GitHub issues in a fixed format (task and bug templates, title, labels, dependencies). Use when asked to create or draft an issue. A repository's own issue template takes precedence. Not for implementing an issue (use author-pr) or reviewing a PR (use review-pr).
 ---
 
 # create-issue

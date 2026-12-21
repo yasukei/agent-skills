@@ -1,6 +1,6 @@
 ---
 name: check-agent-skills
-description: Check whether the active yasukei/agent-skills plugin matches the latest upstream skills (「読み込んでいるagent-skillsは最新？」). Read-only. For setting up a cloned project use setup-dev-env.
+description: Check whether the active yasukei/agent-skills plugin matches the latest upstream skills. Read-only. For setting up a cloned project use setup-dev-env.
 ---
 
 # Check agent-skills

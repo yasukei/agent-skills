@@ -1,6 +1,6 @@
 ---
 name: discuss-issue
-description: Hold a discussion on a GitHub issue as chair (open it, summarize rounds with the user, conclude and file follow-ups) or participant (post an opinion in the issue's format) (e.g. 「〜について議論したい」「議論issueに意見を書いて」). Not for implementation readiness (use review-issue) or bug investigation (use investigate-issue).
+description: Hold a discussion on a GitHub issue as chair (open it, summarize rounds with the user, conclude and file follow-ups) or participant (post an opinion in the issue's format). Not for implementation readiness (use review-issue) or bug investigation (use investigate-issue).
 ---
 
 # discuss-issue
