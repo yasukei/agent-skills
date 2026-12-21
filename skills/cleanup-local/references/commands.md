@@ -25,7 +25,7 @@ After pruning, obtain `default_sha` from the exact `refs/heads/$default` entry i
 
 ### Exclude protected or active worktrees
 
-With `--keep-worktrees`, skip teardown and removal for every worktree. Otherwise apply these checks before considering removal.
+Apply these checks before considering removal.
 
 Parse `git worktree list --porcelain -z` as NUL-delimited fields and compare physical paths so a symlink or a session in a subdirectory cannot hide the current worktree. Keep the main entry and any worktree containing the session. Keep a candidate while another registered worktree is nested inside it, because Git can recursively delete an ignored nested worktree even if that nested worktree is locked or dirty.
 

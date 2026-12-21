@@ -24,8 +24,6 @@ Run only on explicit request. Stop and report any missing capability if you cann
 - One or more issue numbers, optionally with `OWNER/REPO`.
 - `--reviewers claude|codex|both` (default `claude`). For `both`, read `references/dual-review.md` before handoffs. Run independent reviewers in parallel. Stop if either fails. Require both to clear the same current head before reporting ready or requesting a merge. Only Claude Code gets the merge handoff to avoid competing merges.
 - `--merge`: when a PR is ready, ask the reviewer to merge it with `--merge`. Without it, stop at ready to merge. If the user approves a merge later, send it to the same reviewer as `--merge`.
-- `--no-delegate`: ask the user about type B design questions. By default, take the agent's recommendation (`references/decisions.md`).
-- `--keep-worktrees`: pass through to `cleanup-local`.
 
 ## Rules
 
