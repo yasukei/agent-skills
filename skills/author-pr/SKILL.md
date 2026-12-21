@@ -92,6 +92,7 @@ Publish it directly, **not as a draft**, with the body written as in `references
 
 Handle each event as in `references/handling-updates.md` (for review comments, also `references/review-protocol.md`). In short:
 
+- **After any push**: run `scripts/wait_pr_head.sh` first; the PR head can lag.
 - **CI fails**: fix it if this PR caused it, re-run once if flaky, report in chat if unrelated.
 - **Review comments**: reply to every comment in its thread (commit SHA for a fix, reason for a decline), ending with `<!-- issue-to-pr -->` to tell author from reviewer on one account.
 - **After pushing fixes**: update a stale PR title and body (`references/opening-the-pr.md`). Do not re-request review; summarize in chat what you fixed, declined and answered.
