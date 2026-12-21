@@ -33,7 +33,7 @@ If the rules say round 1 opinions are written without reading others and the cur
 - Investigate what the rules ask for: code, tests, history, issues and PRs. Pin code references to the default branch SHA or a commit, such as `path/to/file.py:42` with a permalink, so they stay valid after later changes.
 - Separate facts you verified from opinions and guesses, and say what you did not verify.
 - Follow the rules' opinion format and length guide. If the rules leave the format open, use: a one-paragraph summary, then numbered points each with a reason, then open questions.
-- From round 2 on, answer the questions in the latest round comment and respond to points by their IDs (`P3: agree, because ...`, `P5: object, because ...`). Label points nobody raised yet as new.
+- From round 2 on, answer the questions in the latest round comment and respond to points by their IDs (`T3: agree, because ...`, `T5: object, because ...`). Label points nobody raised yet as new.
 - Write your own view even when it repeats another participant's, and say so briefly; the chair weighs agreement across participants.
 - Start the comment with a heading naming the round, such as `Round 2 opinion`.
 

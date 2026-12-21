@@ -28,7 +28,7 @@ Group the thread by round. The body opens round 1, and each valid `kind=round` c
 ### Summarize in chat
 
 - Who posted in each round, and which sessions posted more than once.
-- The points under discussion, each with an ID. Keep the IDs from earlier round comments and number new points after the highest one, so participants can refer to them across rounds.
+- The points under discussion, each with an ID of the form `T<n>`. Keep the IDs from earlier round comments and number new points after the highest one, so participants can refer to them across rounds.
 - For each point: agreements, disagreements with the reasons on each side, and open questions. Separate evidence a participant verified from claims nobody checked.
 - Your own view and a recommendation: wait for more opinions, continue, or conclude. Mention rounds used against the maximum in the rules.
 

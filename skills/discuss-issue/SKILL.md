@@ -46,7 +46,7 @@ Report the role and why in chat before continuing.
 
 Read `references/chair.md`, "Run a discussion", and follow it. In short:
 
-- Summarize every round in chat: agreements, disagreements and open questions, each point with a stable ID (`P1`, `P2`, ...). You may give your own view to the user here.
+- Summarize every round in chat: agreements, disagreements and open questions, each point with a stable ID (`T1`, `T2`, ...). You may give your own view to the user here.
 - Decide with the user whether to wait, continue or conclude. Never decide it alone, because the round direction and the conclusion speak for the user.
 - To continue, post one `kind=round` comment: a short recap with point IDs, the direction agreed with the user and what to discuss next.
 - To conclude, file each follow-up issue with the `create-issue` skill, then post the `kind=conclusion` comment linking them, then close the issue. If `create-issue` is unavailable or a follow-up fails, report it and keep the issue open.
