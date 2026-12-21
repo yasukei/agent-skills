@@ -50,7 +50,7 @@ Read `references/handoffs.md` before handoffs and when continuing an existing op
 
 Read `references/conflicts.md` when a check detects a conflict, before handing off review fixes or a merge, or when a conflict or changed merge state blocks the reviewer. Send the conflict to the implementer, wait for CI, and have the reviewer check the new head. If the implementer cannot resolve the conflict or asks about a large one, stop and ask the user.
 
-Collect the observations agents report that are not findings. Do not pass them to the implementer: acting on them would widen the PR. Post them when the issue ends, in any state. When an agent stops with a question, classify and handle it as `references/decisions.md` says. Relay an irregularity it reports to the user unless you can handle it as type C.
+Collect the observations agents report that are not findings, and your own (`references/observations.md`). Do not pass them to the implementer: acting on them would widen the PR. Post them when the issue ends, in any state. When an agent stops with a question, classify and handle it as `references/decisions.md` says. Relay an irregularity it reports to the user unless you can handle it as type C.
 
 ### Review rounds
 

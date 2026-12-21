@@ -1,6 +1,6 @@
 # Observations
 
-Read at the start of the run, before posting the observations comment, and before writing the final report. Observations are what an agent noticed but did not raise as a finding or include in the PR. Record them as one comment per PR on the target repository's recording issue, so they are not lost in agent reports. Recording is all this skill does with them: it tracks no status and never decides, files or acts on an item, because what to do with them is decided later and outside this skill.
+Read at the start of the run, before posting the observations comment, and before writing the final report. Observations are what an agent noticed but did not raise as a finding or include in the PR, and what you noticed yourself during the run ("Your own observations"). Record them as one comment per PR on the target repository's recording issue, so they are not lost in agent or final reports. Recording is all this skill does with them: it tracks no status and never decides, files or acts on an item, because what to do with them is decided later and outside this skill.
 
 ## Recording issue
 
@@ -25,29 +25,50 @@ Post the comment yourself; together with creating the recording issue, it is the
 | Case | What to do |
 |---|---|
 | Merged, ready to merge (no `--merge`), or stopped with an open PR | Post every item from this session in one comment, with the PR's state in its heading |
-| No agent reported an observation | Do not post. Say so in the final report |
+| No agent reported an observation and you have none to post | Do not post. Say so in the final report |
 | No PR was opened (the implementer found none was needed) | Do not post. Report the items in the final report |
 | No recording issue (the user declined to create one) | Do not post. Report the items in the final report |
 | The post fails | Report the items in the final report with the error |
 
 Post before running `cleanup-local` (`cleanup.md`). In a batch that stops early, post for the stopping issue too.
 
-If work on the PR resumes after you posted (e.g. the user answers the question it stopped on, or approves the merge later), post only the items reported since then, in a new comment when it ends again. A later session that continues the same PR likewise posts only its own items. Earlier items are already in their own comments, so do not repeat or look them up.
+If work on the PR resumes after you posted (e.g. the user answers the question it stopped on, or approves the merge later), post only the items reported or noticed since then, in a new comment when it ends again. A later session that continues the same PR likewise posts only its own items. Earlier items are already in their own comments, so do not repeat or look them up.
 
 A post can succeed even when its response is lost. Give each comment you intend to post a new post ID, and keep it for that comment's retries ("Posting the observations comment" in `github-commands.md`). A comment posted after a resume gets a new ID. Before retrying a failed post, look for a comment with that ID on the recording issue ("Finding a posted comment" in `github-commands.md`); if it is there, report its URL and do not post again. The ID, unlike the PR heading or the time, cannot match an earlier comment for the same PR.
+
+## Your own observations
+
+Record what you noticed while running the workflow, even when no agent reported anything. Do not go looking for items: examining the code is the reviewers' job.
+
+- Record an item with the PR you were processing when you noticed it.
+- Post a problem with the skills themselves only when the target repository hosts them (it contains `skills/orchestrate-issue/SKILL.md`). Otherwise put it in the final report only, because it is unrelated to the target project.
+- Put an item you notice after posting, such as during cleanup, in the final report only, unless work on the PR resumes and ends in another comment.
+- Keep reporting irregularities that need the user's attention in the final report, even when you also record them here, because the user may not read the comment.
 
 ## Fields
 
 | Field | Content |
 |---|---|
-| SHA | The head the reporting agent had checked when it reported the item: the reviewer's head at that review or re-check, or the implementer's head when it reported. The line numbers refer to this SHA |
-| `file:line` | One or more locations. A file without a line when the observation is about the whole file |
+| SHA | The head the reporting agent had checked when it reported the item: the reviewer's head at that review or re-check, or the implementer's head when it reported. For your own item, the PR head when you noticed it, or the PR's first head if there was no PR yet. The line numbers refer to this SHA |
+| `file:line` | One or more locations. A file without a line when the observation is about the whole file. For your own item, the affected file, or `none` if no file applies |
 | Observation | What was noticed |
 | Not raised because | Why it was not a finding or part of the PR, e.g. out of the issue's scope, no current effect, nice to have |
-| Related | A future issue or milestone it belongs to, or `none`, or `unknown` |
-| Source | `reviewer` or `implementer` |
+| Related | A future issue or milestone it belongs to, or `none`, or `unknown`. Map other values as in "Related values" |
+| Source | Who noticed it: `implementer (Claude Code)`, `implementer (Codex)`, `reviewer (Claude Code)`, `reviewer (Codex)`, or `orchestrator` for your own items. Always name the implementer's or reviewer's agent, even with one reviewer, so the format does not depend on the options |
 
 The handoffs ask the agents for these fields ("Final report" lines in `handoffs.md`). Write any field an agent did not report as `not reported`. Do not look it up or guess it: a filled-in value looks like the agent's report, and a guessed reason can lead a reader to drop an item for a reason nobody gave.
+
+### Related values
+
+Agents may report a value outside the set. Record it as follows:
+
+| Reported | Recorded |
+|---|---|
+| Means there is none (e.g. "None known", "N/A") | `none` |
+| Means the agent is unsure | `unknown` |
+| Text that names an issue or milestone | That issue or milestone |
+| Nothing | `not reported` |
+| Anything else | `unknown`, with the original text kept in Observation |
 
 ## Grouping
 
@@ -69,11 +90,11 @@ The state is `merged`, `ready to merge`, or `stopped: <short reason>`. End the c
 
 ### At <SHA>
 
-**`<file>:<line>`, `<file>`**
+**`<file>:<line>`, `<file>` (or `none` for your own item)**
 - Observation: <what was noticed>
 - Not raised because: <reason, or "not reported">
 - Related: <#issue, milestone, none, unknown, or "not reported">
-- Source: <reviewer or implementer>
+- Source: <implementer (Claude Code), implementer (Codex), reviewer (Claude Code), reviewer (Codex), or orchestrator>
 
 **`<file>:<line>`**
 - ...
@@ -91,4 +112,4 @@ The state is `merged`, `ready to merge`, or `stopped: <short reason>`. End the c
 
 ## Final report
 
-For a posted comment, report its URL and the number of items. Otherwise report the items in the format above and why they were not posted. Report a recording issue created in this run with its URL.
+For a posted comment, report its URL and the number of items, then any items of your own that you did not post. Otherwise report the items in the format above and why they were not posted. Report a recording issue created in this run with its URL.
