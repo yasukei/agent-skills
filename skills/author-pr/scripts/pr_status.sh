@@ -285,6 +285,8 @@ elif grep -Eq 'HTTP 403|GraphQL is not available' "$TMP/graphql.err"; then
   paginate "" "$BASE/pulls/$PR/reviews?per_page=100" >"$TMP/reviews.json"
   paginate "" "$BASE/pulls/$PR/comments?per_page=100" >"$TMP/comments.json"
   paginate "" "$BASE/issues/$PR/comments?per_page=100" >"$TMP/issue-comments.json"
+  # One call is enough because this route does not page: it ignores per_page and page, sends no Link
+  # header, and returned all 300 threads of a test PR in one response (Claude Code on the web, 2026-12-21).
   gh api "$BASE/pulls/$PR/ccr/review_threads" >"$TMP/threads.json"
   rest_pr_json "$TMP/rest-pr.json" "$TMP/reviews.json" "$TMP/comments.json" \
     "$TMP/issue-comments.json" "$TMP/threads.json" >"$TMP/pr.json"
