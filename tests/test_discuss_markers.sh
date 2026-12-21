@@ -53,6 +53,33 @@ assert_eq "opinion 1 s-123" "$(parse "$(block kind=conclusion | sed 's/^/> /')
 
 $(block 'kind=opinion round=1')")" "own block wins"
 
+t "a fenced example of a conclusion block"
+assert_eq "null null null" "$(parse "The format looks like this:
+
+\`\`\`markdown
+$(block kind=conclusion)
+\`\`\`")" "fenced alone"
+
+t "a fenced example followed by the post's own opinion"
+assert_eq "opinion 2 s-123" "$(parse "Compare:
+
+~~~
+$(block kind=conclusion)
+~~~
+
+$(block 'kind=opinion round=2')")" "fenced then own block"
+
+t "a longer fence containing a shorter one"
+assert_eq "null null null" "$(parse "\`\`\`\`
+\`\`\`
+\`\`\`
+$(block kind=conclusion)
+\`\`\`\`")" "nested fences"
+
+t "an unclosed fence runs to the end"
+assert_eq "null null null" "$(parse "\`\`\`
+$(block kind=conclusion)")" "unclosed"
+
 t "a footer after the signature (cloud session)"
 assert_eq "round 3 s-123" "$(parse "Next round
 
