@@ -57,7 +57,7 @@ Otherwise two skills with the same description are listed, and the old one may b
 
 [plugin.json](plugin.json) at the root is the plugin definition in the Agent Plugins 1.0 format, and
 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) is the distribution catalog.
-The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. With Codex as orchestrator, `orchestrate-issue` defaults to `codex exec` for implementation and `claude -p` for review. Both CLIs need their respective skills and permissions for non-interactive use.
+The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. `orchestrate-issue` defaults to `codex exec` for implementation and `claude -p` for review, whether the orchestrator runs in Claude Code or Codex. Both CLIs need their respective skills and permissions for non-interactive use.
 `version` is omitted (it is optional in the [official schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)).
 
 #### Register the marketplace in Codex
