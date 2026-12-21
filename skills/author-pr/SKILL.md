@@ -1,6 +1,6 @@
 ---
 name: author-pr
-description: Open a PR from an issue, a direct request or existing changes, or fix CI and respond to reviews on your PRs, including ones opened outside this skill (e.g. 「このissueをやって」「今の変更をPRにして」「レビュー対応して」). Supports --worktree for isolation; never merges. Not for reviewing as the reviewer (use review-pr).
+description: Open a PR from an issue, a direct request or existing changes, or fix CI and respond to review comments on your PRs, including ones opened outside this skill. Supports --worktree for isolation; never merges. Not for reviewing as the reviewer (use review-pr).
 ---
 
 # author-pr

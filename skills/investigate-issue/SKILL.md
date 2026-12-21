@@ -1,6 +1,6 @@
 ---
 name: investigate-issue
-description: Investigate a bug reported in an existing GitHub issue and post evidence and next steps (e.g. 「このバグを調査して」). Use create-issue to file a report or author-pr to implement a fix.
+description: Investigate a bug reported in an existing GitHub issue and post evidence and next steps. Use create-issue to file a report or author-pr to implement a fix.
 ---
 
 # investigate-issue
