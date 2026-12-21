@@ -511,6 +511,38 @@ incoming "dir/é.ign"
 check_ignored
 expect blocked "dir/é.ign"
 
+t "ignored paths: non-ASCII names that fold or normalize to ASCII"
+new_repo
+git -C "$REPO" config core.ignorecase true
+# expect_alias <ignored path> <incoming path>
+expect_alias() {
+  incoming "$2"
+  mkdir -p "$(dirname "$REPO/$1")"
+  echo local >"$REPO/$1"
+  check_ignored
+  expect inconclusive "may be the same file"
+  rm -r "${REPO:?}/${1%%/*}"
+}
+KELVIN="$(printf '\342\204\252')"
+LONG_S="$(printf '\305\277')"
+expect_alias "k.ign" "$KELVIN.ign"
+expect_alias "$KELVIN.ign" "K.ign"
+expect_alias "s.ign" "$LONG_S.ign"
+expect_alias "$LONG_S.ign" "s.ign"
+expect_alias "d$LONG_S/x.ign" "ds/x.ign"
+expect_alias "ds/x.ign" "d$LONG_S/x.ign"
+expect_alias "buiLd.ign" "bu$(printf '\304\261')ld.ign/deep/file"
+expect_alias "o$KELVIN/x.ign" "ok"
+expect_alias "strasse.ign" "stra$(printf '\303\237')e.ign"
+expect_alias "$(printf '\357\254\201')le.ign" "file.ign"
+expect_alias "$(printf '\304\260').ign" "$(printf 'i\314\207').ign"
+expect_alias "a.ign" "a$(printf '\342\200\215').ign"
+echo local >"$REPO/kk.ign"
+echo local >"$REPO/$KELVIN$(printf '\303\251').ign"
+incoming "$KELVIN.ign" "k.ign"
+check_ignored
+expect passed "no ignored path"
+
 t "ignored paths: an unknown commit and an unreadable directory are inconclusive"
 new_repo
 INCOMING=1111111111111111111111111111111111111111

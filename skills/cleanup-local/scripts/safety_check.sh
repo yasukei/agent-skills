@@ -18,7 +18,7 @@
 #                detached state, is clean, and has no rebase or bisect in progress.
 # private-ref    passes if deleting the ref leaves every worktree HEAD reachable from another ref.
 # ignored-paths  passes if no ignored local path collides with a path in the incoming tree. It ignores case if the
-#                checkout does, and is inconclusive there if names with non-ASCII characters might be equal.
+#                checkout does, and is inconclusive there if Unicode names might be equal.
 #
 # Output: "passed: ...", "blocked: <reason>" or "inconclusive: <reason>" on the first line of stdout.
 # acquire-guard adds "guard=<path>" and "token=<token>" lines when it passes.
@@ -321,11 +321,36 @@ check_ignored_paths() {
       } 2>&3 | tr '\n\0' '\001\n' | awk -v complete="$COMPLETE" -v fold="$fold" '
         # Paths are compared by key. Without case sensitivity, the key is in lowercase.
         function key(path) { return fold == "true" ? tolower(path) : path }
-        # tolower handles only ASCII here. Every name with other characters gets the same key, so names that the
-        # filesystem might treat as equal are found, but not proven equal.
+        # tolower handles only ASCII here. The vague key is the same for all names that a filesystem might treat as
+        # equal, so equal vague keys show a possible collision, not a proven one. "//" keeps them apart from keys.
         function vague_key(path) {
           path = key(path)
-          if (fold == "true") gsub(/[^\/]*[\200-\377][^\/]*/, "\200", path)
+          if (path ~ /[\200-\377]/) {
+            path = ascii_equivalent(path)
+            # A name that still has other characters can equal only another such name
+            gsub(/[^\/]*[\200-\377][^\/]*/, "\200", path)
+          }
+          return "//" path
+        }
+        # Replace every character that can fold or normalize to ASCII, given as UTF-8 bytes
+        function ascii_equivalent(path) {
+          # Characters that some filesystems ignore in names (Unicode Default_Ignorable_Code_Point)
+          gsub(/\302\255|\315\217|\330\234|\341\205[\237\240]|\341\236[\264\265]|\341\240[\213-\217]/, "", path)
+          gsub(/\342\200[\213-\217\252-\256]|\342\201[\240-\257]|\343\205\244|\357\270[\200-\217]/, "", path)
+          gsub(/\357\273\277|\357\276\240|\357\277[\260-\270]|\360\233\262[\240-\243]/, "", path)
+          gsub(/\360\235\205[\263-\272]|\363\240[\200-\277][\200-\277]/, "", path)
+          gsub(/\342\204\252/, "k", path)                    # U+212A Kelvin sign
+          gsub(/\305\277/, "s", path)                        # U+017F long s
+          gsub(/\304[\260\261]|i\314\207/, "i", path)        # U+0130, U+0131, and U+0130 decomposed
+          gsub(/\303\237|\341\272\236/, "ss", path)          # U+00DF, U+1E9E sharp s
+          gsub(/\357\254\200/, "ff", path)                   # U+FB00 to U+FB06 ligatures
+          gsub(/\357\254\201/, "fi", path)
+          gsub(/\357\254\202/, "fl", path)
+          gsub(/\357\254\203/, "ffi", path)
+          gsub(/\357\254\204/, "ffl", path)
+          gsub(/\357\254[\205\206]/, "st", path)
+          gsub(/\315\276/, ";", path)                        # U+037E Greek question mark
+          gsub(/\341\277\257/, "`", path)                    # U+1FEF Greek varia
           return path
         }
         function add(path, original) {
@@ -343,14 +368,14 @@ check_ignored_paths() {
         listings == 0 {
           sub(/\/$/, "")   # a nested repository is listed as one directory
           add(key($0), $0)
-          if (vague_key($0) != key($0)) add(vague_key($0), $0)
+          if (fold == "true") add(vague_key($0), $0)
           next
         }
         collision != "" { next }
         {
           hit = find(key($0))
           if (hit != "") { collision = hit (hit == $0 ? "" : " (incoming " $0 ")"); next }
-          if (unsure == "" && vague_key($0) != key($0)) {
+          if (fold == "true" && unsure == "") {
             hit = find(vague_key($0))
             if (hit != "") unsure = hit " and incoming " $0
           }
@@ -358,7 +383,7 @@ check_ignored_paths() {
         END {
           if (listings != 2) print "a listing is incomplete"
           else if (collision != "") print "collision: " collision
-          else if (unsure != "") print "these may be the same file without case sensitivity: " unsure
+          else if (unsure != "") print "these may be the same file on this filesystem: " unsure
           else print "clear"
         }'
     } 3>&1
