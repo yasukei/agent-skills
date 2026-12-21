@@ -1,6 +1,18 @@
 # Handling CI failures, review comments and conflicts
 
-Read this in step 5 of SKILL.md when CI fails, review comments arrive or the PR conflicts. Commands are in `github-commands.md`.
+Read this in step 5 of SKILL.md after pushing to an open PR, or when CI fails, review comments arrive or the PR conflicts. Commands are in `github-commands.md`.
+
+## After pushing to the PR
+
+GitHub can keep returning the old PR head for some seconds after a successful push. `gh pr view`, the REST PR lookup and `scripts/pr_status.sh` all read that PR data, so the script could judge CI and reviews on the old commit. After every successful push to an open PR, run `scripts/wait_pr_head.sh` once ("Handling PR updates" in `github-commands.md`) before anything that depends on the PR head. It reads the PR head every 5 seconds for up to 60 seconds and prints the result as JSON:
+
+| `state` | Exit status | Meaning | What to do |
+|---|---|---|---|
+| `caught_up` | 0 | The PR head is the pushed commit | Continue. An old head read before this was only a delay, not an unexpected event |
+| `stale` | 3 | The remote branch has the pushed commit, but the PR head still differs at the limit | Stop and report `pushed`, `pr_head` and `branch_head` |
+| `branch_moved` | 4 | The remote branch has another commit or is gone; reported without waiting | Stop and report the same three values. Someone else may have pushed, so do not push again or overwrite it |
+
+Exit status 2 is a usage, GitHub API or Git error and says nothing about the head: report it and stop. The script does not wait for CI or mergeability. Do not use it to retry a failed push.
 
 ## When CI fails
 

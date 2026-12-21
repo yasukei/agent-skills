@@ -62,6 +62,9 @@ gh pr create --base <base branch> --title "<title>" --body-file <body file>
 ## Handling PR updates
 
 ```bash
+# After each successful push, in the checkout that pushed ("After pushing to the PR" in handling-updates.md).
+# <push remote> is the remote that received the push (a fork's for a fork PR). Uses REST and git, not GraphQL.
+scripts/wait_pr_head.sh <PR number> <owner/repo> <push remote> "$(git rev-parse HEAD)"
 scripts/pr_status.sh <PR number> [owner/repo]    # CI, reviews, threads and verdict as JSON
 gh run view <run-id> --log-failed                # logs of the failed jobs
 gh run rerun <run-id> --failed                   # re-run the failed jobs once (suspected flaky)
