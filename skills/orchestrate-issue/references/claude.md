@@ -30,7 +30,15 @@ cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
 
 ## Reading either result
 
-Check the exit status, verify that the returned session ID matches the recorded ID, and read the report:
+Check the exit status and inspect permission denials in the result, even if the process exited successfully and `is_error` is false:
+
+```bash
+jq -ce '.permission_denials // [] | arrays' "${result_file:?}"
+```
+
+For each denial affecting a required action, verify the outcome, such as checking GitHub for a review the agent says it posted. If a required action was blocked or its success cannot be confirmed, report the denial to the user and stop before using the result.
+
+Once the call and permission checks pass, verify that the returned session ID matches the recorded ID and read the report:
 
 ```bash
 jq -er --arg session_id "${session_id:?}" \
