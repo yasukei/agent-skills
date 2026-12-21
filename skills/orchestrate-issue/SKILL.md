@@ -12,7 +12,8 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 ## Roles
 
-- Default to Codex for implementation (`author-pr`) and Claude Code for review (`review-pr`). Change either only on request. Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
+- Use `--implementer` to select the agent for `author-pr` and `--reviewers` to select the agents for `review-pr`. Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
+- Keep each role in its own session. If the same agent is selected for implementation and review, tell the user once at the start that the review uses the same agent in a separate session. Proceed without asking for confirmation.
 - Always start Codex via `codex exec` (`references/codex.md`). The plugin companion overrides sandbox settings for writes.
 - Always start Claude Code agents via `claude -p` and resume with `--resume` (`references/claude.md`).
 - In Claude Code too, never use Agent tool subagents: a subagent signs with this session's ID.
@@ -22,6 +23,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 ## Arguments
 
 - One or more issue numbers, optionally with `OWNER/REPO`.
+- `--implementer claude|codex` (default `codex`).
 - `--reviewers claude|codex|both` (default `claude`). For `both`, read `references/dual-review.md` before handoffs. Run independent reviewers in parallel. Stop if either fails. Require both to clear the same current head before reporting ready or requesting a merge. Only Claude Code gets the merge handoff to avoid competing merges.
 - `--merge`: when a PR is ready, ask the reviewer to merge it with `--merge`. Without it, stop at ready to merge. If the user approves a merge later, send it to the same reviewer as `--merge`.
 
