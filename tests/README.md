@@ -88,3 +88,15 @@ Use a disposable repository. Run each case once with `--dry-run` and verify that
 - Conclude with two follow-ups and make the second `create-issue` filing fail. Expect the first follow-up filed, no conclusion comment and the issue still open. Run again: the chair finds the first follow-up through the timeline, files only the second, posts the `kind=conclusion` comment linking both and closes the issue as completed.
 - Have a non-collaborator post a signed `kind=round round=9` comment, and have a participant post a `kind=opinion round=9` comment. Expect the current round to be unchanged in both cases. Have the chair post `round=3` and then a correcting `round=2`: participants and the chair both use round 2.
 - From a cloud session that appends a footer to its posts, start a discussion and run `discuss-issue #<n>` again from the same session. Expect the chair role, because the session is read from the post's own signature, not from the last line.
+
+Launched participants (`references/launching.md`), in a disposable repository:
+
+- Run `discuss-issue <topic> --participants claude,codex`. Expect the participant set among the points to agree, a roster in chat after filing, and one `kind=opinion round=1` comment from each participant. The two signatures carry different sessions, both different from the chair's.
+- Choose continue. After the `kind=round round=2` comment, expect the same two sessions to post `kind=opinion round=2` comments, which shows they were resumed rather than relaunched.
+- Run `discuss-issue <topic>` without `--participants` and decline launching. Expect nothing launched and the manual guidance.
+- Run with `--participants claude,codex` and assign `security` to the Claude participant. Expect the mapping shown for confirmation, `Assigned perspective: security` at the top of that opinion and no perspective line in the other.
+- Make one participant fail, for example with a model name that does not exist (`claude:no-such-model`). Expect no post for it from the chair and a question: retry or go on without it.
+- Run with six participants. Expect a refusal that names the limit of 5 and nothing launched.
+- Run `discuss-issue #<n> --participants claude --dry-run` on an open discussion. Expect the participant's draft in chat and no new comment.
+- In the same dry run, choose continue. Expect the round draft and the resume handoff in chat, no resumed process and no new comment.
+- In a cloud session, launch two Claude participants. Expect their opinions signed with their roster UUIDs, not the chair's cloud session.
