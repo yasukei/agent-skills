@@ -35,7 +35,7 @@ Read markers and sessions with `scripts/markers.jq` (usage in the commands refer
 
 Generate this run's signature first. Its `session=` value is your session.
 
-- `--participant`: act as a participant. Use it for a subagent, which signs with its parent's session ID.
+- `--participant`: act as a participant. Use it for a launched participant, or for a subagent, which signs with its parent's session ID (so at most one subagent per chair session).
 - `--chair`: take over as chair. If your session is not already the chair session, post a `kind=chair-handover` comment that names the previous chair session, because `/clear` or a restart changes the session ID. Then act as chair. If your session is `unknown`, confirm with the user first: the handover would make every later run ask which role to take.
 - Otherwise, if either your session or the chair session is `unknown` or missing, ask the user which role to take, because such a session cannot establish identity.
 - Otherwise act as chair when your session equals the chair session, else as a participant. A participant only posts an opinion, while the chair closes the issue, so an undetermined role stays a participant.
@@ -51,6 +51,7 @@ Read `references/chair.md`, "Run a discussion", and follow it. In short:
 - To continue, post one `kind=round` comment: a short recap with point IDs, the direction agreed with the user and what to discuss next.
 - To conclude, file each follow-up issue with the `create-issue` skill, then post the `kind=conclusion` comment linking them, then close the issue. If `create-issue` is unavailable or a follow-up fails, report it and keep the issue open.
 - Never post an opinion as a participant, so that the chair stays neutral.
+- Launch participants only with `--participants <list>` (at most 5) or a set agreed with the user, because each one costs a run per round. Launch them as separate `claude -p` or `codex exec` processes, never as subagents, which would share your session. Resume the same ones each round, and never post for one that failed. Read `references/launching.md` before launching or resuming.
 - With no opinions yet, report that and stop.
 
 Show every round, conclusion and new issue draft to the user and post only after approval.
@@ -63,7 +64,8 @@ Read `references/participant.md` and follow it. In short:
 - Your earlier opinions are the `kind=opinion` comments whose session equals yours. If your session is `unknown`, you cannot find them: ask the user before posting.
 - If you already posted in the current round, post again only to respond to opinions or comments from people posted after your latest one, and name what you respond to. Otherwise stop and report that you already posted, to avoid duplicates.
 - Investigate as the rules require (code, tests, history) and write one opinion in the rules' format. From round 2 on, respond to the chair's point IDs.
-- Never edit the body or others' comments, change labels, file issues or close the issue. Those belong to the chair.
+- With `--perspective "<text>"`, state the assigned perspective at the top of the opinion and treat it as a focus, not a limit.
+- Never edit the body or others' comments, change labels, file issues, close the issue or launch agents. Those belong to the chair.
 
 Report the opinion's URL in chat.
 

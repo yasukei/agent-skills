@@ -2,6 +2,18 @@
 
 A participant gives its own opinion in the format the issue's rules define. It does not judge readiness, decide the outcome or summarize others; the chair and the user do that.
 
+Never launch other agents, even when the chair launched you, because only the chair manages participants and their cost.
+
+## Perspective
+
+With `--perspective "<text>"`, the user assigned you a perspective, such as security or maintainability.
+
+- State it at the top of the opinion, right after the heading (`Assigned perspective: security`). Readers do not see how you were launched, and must tell an assigned stance from an independent view.
+- Treat it as a focus, not a limit: still report serious problems outside it.
+- Keep the same perspective in later rounds unless the user changes it.
+
+Without `--perspective`, write no perspective line.
+
 ## Read
 
 - The topic, goal and rules in the issue body, and every valid `kind=round` comment. The latest valid round comment in thread order sets the current round, the chair's direction and any rule change, which overrides the body. Opinion markers never change the round.

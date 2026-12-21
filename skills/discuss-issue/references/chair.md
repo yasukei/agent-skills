@@ -10,11 +10,16 @@ Never edit the issue body after filing it. Put changes to the topic or rules in 
    - **Topic**: the question to discuss, with its scope and what is out of scope.
    - **Goal**: what a conclusion should look like, such as a prioritized list of follow-up issues, a chosen option or a yes/no decision.
    - **Rules**: one template from `assets/rules/` (`improvement`, `brainstorm`, `debate`, `decision`) or custom rules. Adjust its fields as agreed: the opinion format, the evidence required, the length guide, the maximum rounds and whether round 1 opinions are written without reading others.
+   - **Participants**: launch participants (such as `claude,codex`) or leave participation to manual sessions. Take the set from `--participants` if given. Say that each launched participant runs on every round, so cost grows with participants × rounds. Assign perspectives only as the user asks (`references/launching.md`).
 2. Draft the body from `assets/agenda-template.md`, with the chosen rules filled in. Follow "Language" in SKILL.md. Title it in the repository's issue title convention and make it clear that the issue is a discussion (for example `skills: discuss ways to reduce prompt size`). Choose labels from existing ones only; prefer one meaning discussion or question if it exists.
 3. Sign the body with the `kind=agenda` marker. Show the signed draft and wait for confirmation, even when the user asked to create it, because the rules are mostly inferred from the conversation.
-4. File it. Report the URL and tell the user how participants take part: run `discuss-issue #<n>` in another session (another Claude Code session, Codex, ChatGPT), with `--participant` for a subagent of this session.
+4. File it and report the URL. If participants are to be launched, follow "Round flow" in `references/launching.md`. Otherwise tell the user how participants take part: run `discuss-issue #<n>` in another session (another Claude Code session, Codex, ChatGPT). A subagent of this session can take part with `--participant`, but it signs with this session's ID, so at most one subagent can take part this way; use `--participants` for more.
 
 ## Run a discussion
+
+### Launch
+
+If this run launches or resumes participants, follow "Round flow" in `references/launching.md` before collecting. When the user wants the next round and has launched participants, resume them after posting the round comment (see "Continue").
 
 ### Collect
 
@@ -40,6 +45,7 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
    - The questions for this round, and any rule change.
    - A reminder that opinions in this round use the marker `kind=opinion round=<current + 1>` (participants following this skill do this already).
 3. Show the draft, post it after approval and report its URL.
+4. If the roster has launched participants, resume them for the new round ("Round flow" in `references/launching.md`) and collect again.
 
 ### Conclude
 
@@ -56,4 +62,4 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
 
 ## Dry run
 
-With `--dry-run`, show every draft (body, round comment, follow-up issue content, conclusion) in chat and make no GitHub writes, including through `create-issue`.
+With `--dry-run`, show every draft (body, round comment, follow-up issue content, conclusion) in chat and make no GitHub writes, including through `create-issue`. Launched participants run with `--dry-run` too (`references/launching.md`).
