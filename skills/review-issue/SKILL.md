@@ -46,7 +46,3 @@ Refresh the target, plan and replies before writing. Reassess changes. Post one 
 Identify your prior review by its dedicated marker, target, authenticated author and matching signed agent and known session. An account or model alone cannot distinguish reviewers. For a resumed review with a different or unknown session require explicit user confirmation of the exact prior review URL and ownership. For a first review, leave clearly independent reviews untouched and create your own. If ownership is ambiguous, the thread is incomplete or a requested prior review cannot be verified, ask in chat without writing to avoid duplicates or overwrites.
 
 Update only that verified comment on re-check. Report the verdict and comment URL in chat. If signing or publication fails, return the report and failure in chat. Before retrying, refresh and check whether the write succeeded to avoid duplicates.
-
-## Optional feedback
-
-With `--feedback`, append short skill feedback to the normal final chat report, including on early stops when possible. Describe only what helped or caused friction during this run and its effect. Cite the instruction when possible and suggest a change only if useful. Either category may be empty. Say if nothing stood out. Keep feedback separate from findings and in chat only. Do no extra investigation, skill edits, filing or publishing for feedback.
