@@ -14,7 +14,7 @@ Run when the user requests local cleanup or as the final step of a requested mer
 
 ## 1. Confirm the target and prune
 
-Read [the commands and GitHub REST lookups](references/commands.md) before running cleanup.
+Read [the commands and GitHub REST lookups](references/commands.md) before running cleanup. Run the guard, worktree, private ref and ignored path checks below with `scripts/safety_check.sh`, not hand-written commands, because a mistake there could delete something still needed. Continue only on exit status 0 (passed). Keep on 1 (blocked), 2 (inconclusive) or any other status, and report the printed reason.
 
 1. Verify which remote points to the target GitHub repository and find its default branch and the main checkout. Ask if the target or remote is unclear, because PR numbers and branch names can repeat across repositories.
 2. Capture the invoking directory before changing directories. Record the main checkout's branch and HEAD before cleanup.
@@ -33,9 +33,9 @@ Keep the main worktree, any worktree containing the invoking session or another 
 ### Teardown and removal
 
 1. Read the repository's `AGENTS.md` and `CLAUDE.md` as described in the reference. Keep the checkout if the applicable teardown cannot be established.
-2. Acquire the shared guard to coordinate with agent startup. If unavailable, keep and report the checkout. Hold it through the following checks, teardown and removal. Release only your own guard on every exit, including skips and failures.
-3. Recheck locks, nesting, branch or detached state, HEAD and clean status. For a fork PR, keep the checkout if teardown inputs cannot be verified against trusted content. Run documented teardown from the candidate. On failure, report it and keep the checkout so its resources can still be found.
-4. Repeat the worktree checks and recheck attached branch eligibility. Run `git worktree remove` from outside the candidate. Never use `--force`, unlock or detach to bypass Git's refusal. On failure, report what remains and keep the branch.
+2. Acquire the shared guard (`acquire-guard`) to coordinate with agent startup. If unavailable, keep and report the checkout. Hold it through the following checks, teardown and removal. Release only your own guard (`release-guard` with its token) on every exit, including skips and failures.
+3. Run the `worktree` check with the checked HEAD and branch or detached state. For a fork PR, keep the checkout if teardown inputs cannot be verified against trusted content. Run documented teardown from the candidate. On failure, report it and keep the checkout so its resources can still be found.
+4. Repeat the `worktree` check and recheck attached branch eligibility. Run `git worktree remove` from outside the candidate. Never use `--force`, unlock or detach to bypass Git's refusal. On failure, report what remains and keep the branch.
 
 Ignored files go with a removed worktree, even if they exist only there. The merged work is recorded in Git, and keeping worktrees because they contain ignored files would leave ordinary dependency installs behind.
 
@@ -57,12 +57,12 @@ For each eligible ref use `git update-ref --no-deref -d <ref> <checked SHA>`. Ke
 Consider only exact `refs/agent-skills/<skill>/<number>/<run-id>` refs attributable to the target repository.
 
 1. Require GitHub confirmation that issue or PR `<number>` is closed.
-2. Recompute reachability for each deletion. Keep the ref unless every worktree HEAD it keeps reachable is also reachable from another independent current ref. Two candidates may protect the same worktree and the last one must be kept.
+2. Run the `private-ref` check anew right before each deletion. Keep the ref unless every worktree HEAD it keeps reachable is also reachable from another independent current ref. Two candidates may protect the same worktree and the last one must be kept.
 
 ## 5. Check the main checkout
 
 - Without `--pull`, leave the checkout untouched and report how many commits its HEAD is behind the remote default branch.
-- With `--pull`, run `git pull --ff-only` for the checked SHA only when the incoming tree preserves ignored local files, `git status --porcelain --untracked-files=all` succeeds with empty output and the main checkout is on the default branch. This preserves the user's work in a shared checkout. If a check fails or the pull cannot fast-forward, report the reason.
+- With `--pull`, run `git pull --ff-only` for the checked SHA only when the `ignored-paths` check shows that the incoming tree preserves ignored local files, `git status --porcelain --untracked-files=all` succeeds with empty output and the main checkout is on the default branch. This preserves the user's work in a shared checkout. If a check fails or the pull cannot fast-forward, report the reason.
 
 ## Report
 
