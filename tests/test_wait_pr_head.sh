@@ -72,25 +72,27 @@ assert_eq "$PUSHED" "$(field pushed)" "pushed SHA"
 assert_eq "$OLD" "$(field pr_head)" "PR head"
 assert_eq "$PUSHED" "$(field branch_head)" "branch head"
 
+# SECONDS counts clock-second boundaries, so a limit of 1 could run out before the second read. Use 3 in the
+# next two cases.
 t "an interval longer than the limit does not extend the wait"
 reset "$OLD" "$PUSHED"
 SECONDS=0
-run_wait --interval 20 --timeout 1
+run_wait --interval 20 --timeout 3
 elapsed=$SECONDS
 assert_eq 3 "$RC" "exit status"
 assert_eq stale "$(field state)" "state"
 assert_eq 2 "$(reads)" "PR reads, including the final one at the limit"
-if [ "$elapsed" -lt 15 ]; then pass; else fail "waited ${elapsed}s with a limit of 1s"; fi
+if [ "$elapsed" -lt 15 ]; then pass; else fail "waited ${elapsed}s with a limit of 3s"; fi
 
 t "the final read at the limit can still find the pushed commit"
 reset "$OLD" "$PUSHED"
 pull "$PUSHED" >"$PR_RESPONSE.next"
 SECONDS=0
-run_wait --interval 20 --timeout 1
+run_wait --interval 20 --timeout 3
 elapsed=$SECONDS
 assert_eq 0 "$RC" "exit status"
 assert_eq caught_up "$(field state)" "state"
-if [ "$elapsed" -lt 15 ]; then pass; else fail "waited ${elapsed}s with a limit of 1s"; fi
+if [ "$elapsed" -lt 15 ]; then pass; else fail "waited ${elapsed}s with a limit of 3s"; fi
 
 t "a different commit on the remote branch is reported without waiting"
 reset "$OLD" "$OTHER"
