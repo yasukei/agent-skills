@@ -11,7 +11,7 @@
 # Output: {"state": "...", "pushed": "...", "pr_head": "...", "branch": "...", "branch_head": "..."|null}
 #   caught_up     the PR head is the pushed commit (branch_head is null: the branch was not needed)
 #   stale         the branch has the pushed commit, but the PR head still differs after --timeout (default 60 s,
-#                 read every --interval, default 5 s)
+#                 read every --interval, default 5 s, with a final read at the limit)
 #   branch_moved  the branch has another commit or is gone (branch_head is null). Reported without waiting,
 #                 because this is not a delay: someone else may have pushed
 # Exit status: 0 for caught_up, 3 for stale, 4 for branch_moved, 2 for a usage, GitHub API or Git error.
@@ -47,6 +47,9 @@ for n in "$pr" "$interval" "$timeout"; do
     '' | *[!0-9]*) usage ;;
   esac
 done
+# Read values such as 08 as decimal, not octal, in the arithmetic below.
+interval=$((10#$interval))
+timeout=$((10#$timeout))
 if [ -z "$repo" ] || [ -z "$remote" ]; then usage; fi
 # An abbreviated SHA would never equal the PR head and would look like a moved branch.
 [[ "$pushed" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]] || error "the pushed SHA must be a full commit SHA: '$pushed'"
@@ -75,6 +78,8 @@ while :; do
   branch_head="$(awk -v ref="refs/heads/${branch}" '$2 == ref { print $1 }' <<<"$refs")"
   [ "$branch_head" = "$pushed" ] || emit_result branch_moved 4
 
-  [ "$SECONDS" -lt "$timeout" ] || emit_result stale 3
-  sleep "$interval"
+  # Never sleep past the limit: the last read starts at the limit, and none starts if a slow call already passed it.
+  remaining=$((timeout - SECONDS))
+  [ "$remaining" -gt 0 ] || emit_result stale 3
+  sleep "$((interval < remaining ? interval : remaining))"
 done
