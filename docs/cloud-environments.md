@@ -19,3 +19,11 @@ In Claude Code on the web sessions, the GitHub GraphQL API is rejected with `HTT
 
 - `skills/author-pr/scripts/pr_status.sh` switches to REST and the CCR route automatically when GraphQL returns 403.
 - Each skill documents the replacement commands: [create-issue](../skills/create-issue/SKILL.md), [author-pr](../skills/author-pr/references/github-commands.md), [review-pr](../skills/review-pr/references/github-commands.md).
+
+## Signatures can show an unknown model
+
+In Claude Code on the web, the `model` in a skill's signature can be `unknown` (verified on 2026-12-21). This comes from the environment's system instructions, not from a bug in `signature.sh`.
+
+- `ANTHROPIC_MODEL` is not set there, so the script knows the model only if the agent passes `--model`.
+- The system instructions tell the agent to keep model identifiers out of artifacts pushed to a repository. An agent may apply that to issues and comments too and leave `--model` out, so the result can differ between sessions.
+- The signature still records the session ID, which the session's owner can use to look up the model.
