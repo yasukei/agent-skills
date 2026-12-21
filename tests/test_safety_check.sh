@@ -456,6 +456,61 @@ echo local >"$REPO/$(printf 'new\nline.ign')"
 check_ignored
 expect blocked "new"
 
+t "ignored paths: names that differ only in case"
+new_repo
+git -C "$REPO" config core.ignorecase false
+printf '%s\n' '.env' 'Build' 'Out dir/' >>"$REPO/.git/info/exclude"
+incoming ".ENV"
+echo local >"$REPO/.env"
+check_ignored
+# The filesystem of the test machine may itself ignore case
+if [ "$REPO/.GIT" -ef "$REPO/.git" ]; then
+  expect blocked ".env (incoming .ENV)"
+else
+  expect passed "no ignored path"
+fi
+git -C "$REPO" config core.ignorecase true
+check_ignored
+expect blocked ".env (incoming .ENV)"
+rm "$REPO/.env"
+incoming "bUILD/config"
+echo local >"$REPO/Build"
+check_ignored
+expect blocked "Build (incoming bUILD/config)"
+rm "$REPO/Build"
+incoming "OUT DIR"
+mkdir "$REPO/Out dir"
+echo local >"$REPO/Out dir/x"
+check_ignored
+expect blocked "Out dir/x (incoming OUT DIR)"
+incoming "other"
+check_ignored
+expect passed "no ignored path"
+git -C "$REPO" config core.ignorecase maybe
+check_ignored
+# Git rejects every command with a broken setting
+expect inconclusive ""
+
+t "ignored paths: non-ASCII names that may be equal without case sensitivity"
+new_repo
+git -C "$REPO" config core.ignorecase false
+incoming "dir/É.ign"
+mkdir "$REPO/dir"
+echo local >"$REPO/dir/é.ign"
+if [ ! "$REPO/.GIT" -ef "$REPO/.git" ]; then
+  check_ignored
+  expect passed "no ignored path"
+fi
+git -C "$REPO" config core.ignorecase true
+check_ignored
+expect inconclusive "may be the same file"
+incoming "É.ign" "dir/ascii"
+check_ignored
+expect passed "no ignored path"
+incoming "dir/é.ign"
+check_ignored
+expect blocked "dir/é.ign"
+
 t "ignored paths: an unknown commit and an unreadable directory are inconclusive"
 new_repo
 INCOMING=1111111111111111111111111111111111111111

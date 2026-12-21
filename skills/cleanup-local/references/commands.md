@@ -118,7 +118,7 @@ Use `git update-ref --no-deref -d <ref> <checked SHA>` with the full direct ref 
 
 Without `--pull`, leave the checkout untouched. With `--pull`, use the default SHA recorded after pruning.
 
-Only with `--pull`, run the `ignored-paths` check, because a pull can overwrite ignored files even with clean status. It blocks on equal paths and file/directory prefix collisions between ignored local files and the incoming tree.
+Only with `--pull`, run the `ignored-paths` check, because a pull can overwrite ignored files even with clean status. It blocks on equal paths and file/directory prefix collisions between ignored local files and the incoming tree. If the checkout ignores case, names that differ only in case count as equal, and non-ASCII names that might be equal are inconclusive.
 
 Pull the checked SHA so an upstream change cannot invalidate this check. Disable autostash so the pull cannot hide work that appears after the status check.
 

@@ -17,7 +17,8 @@
 #                invoking worktree, is not locked, contains no other worktree, has the expected HEAD and branch or
 #                detached state, is clean, and has no rebase or bisect in progress.
 # private-ref    passes if deleting the ref leaves every worktree HEAD reachable from another ref.
-# ignored-paths  passes if no ignored local path collides with a path in the incoming tree.
+# ignored-paths  passes if no ignored local path collides with a path in the incoming tree. It ignores case if the
+#                checkout does, and is inconclusive there if names with non-ASCII characters might be equal.
 #
 # Output: "passed: ...", "blocked: <reason>" or "inconclusive: <reason>" on the first line of stdout.
 # acquire-guard adds "guard=<path>" and "token=<token>" lines when it passes.
@@ -290,12 +291,25 @@ check_private_ref() {
   passed "every worktree HEAD stays reachable without $ref"
 }
 
+# Prints true if paths that differ only in case name the same file in this checkout
+ignores_case() {
+  local value rc
+  value="$(git -C "$1" config --type=bool --get core.ignorecase)"
+  rc=$?
+  # 1 means the setting is absent
+  [ "$rc" -le 1 ] || return 1
+  # The setting can be wrong, e.g. after a move to another filesystem, so also try the filesystem itself
+  if [ "$1/.GIT" -ef "$1/.git" ]; then value=true; fi
+  printf '%s\n' "${value:-false}"
+}
+
 check_ignored_paths() {
   require_args 2 "$@"
-  local main sha="$2" found
+  local main sha="$2" found fold
   require_sha "$sha"
   # ls-files lists only the current directory, so start at the root
   main="$(git_path "$1" --show-toplevel)" || inconclusive "not a checkout: $1"
+  fold="$(ignores_case "$main")" || inconclusive "cannot read core.ignorecase"
 
   # tr makes one line per path; a newline in a path becomes \001. Git's messages go to the result, because Git
   # exits with 0 after warning about a directory it cannot read.
@@ -304,24 +318,47 @@ check_ignored_paths() {
       {
         git -C "$main" ls-files --others --ignored --exclude-standard -z && printf '%s\0' "$COMPLETE" &&
           git -C "$main" ls-tree -r --full-tree --name-only -z "$sha" && printf '%s\0' "$COMPLETE"
-      } 2>&3 | tr '\n\0' '\001\n' | awk -v complete="$COMPLETE" '
+      } 2>&3 | tr '\n\0' '\001\n' | awk -v complete="$COMPLETE" -v fold="$fold" '
+        # Paths are compared by key. Without case sensitivity, the key is in lowercase.
+        function key(path) { return fold == "true" ? tolower(path) : path }
+        # tolower handles only ASCII here. Every name with other characters gets the same key, so names that the
+        # filesystem might treat as equal are found, but not proven equal.
+        function vague_key(path) {
+          path = key(path)
+          if (fold == "true") gsub(/[^\/]*[\200-\377][^\/]*/, "\200", path)
+          return path
+        }
+        function add(path, original) {
+          ignored[path] = original
+          while (sub(/\/[^\/]*$/, "", path)) inside[path] = original
+        }
+        # The ignored path that collides with an incoming path, or ""
+        function find(path) {
+          if (path in ignored) return ignored[path]
+          if (path in inside) return inside[path]
+          while (sub(/\/[^\/]*$/, "", path)) if (path in ignored) return ignored[path]
+          return ""
+        }
         $0 == complete { listings++; next }
         listings == 0 {
           sub(/\/$/, "")   # a nested repository is listed as one directory
-          ignored[$0] = 1
-          for (path = $0; sub(/\/[^\/]*$/, "", path);) inside[path] = $0
+          add(key($0), $0)
+          if (vague_key($0) != key($0)) add(vague_key($0), $0)
           next
         }
         collision != "" { next }
-        $0 in ignored { collision = $0; next }
-        $0 in inside { collision = inside[$0] " (incoming " $0 ")"; next }
         {
-          for (path = $0; sub(/\/[^\/]*$/, "", path);)
-            if (path in ignored) { collision = path " (incoming " $0 ")"; break }
+          hit = find(key($0))
+          if (hit != "") { collision = hit (hit == $0 ? "" : " (incoming " $0 ")"); next }
+          if (unsure == "" && vague_key($0) != key($0)) {
+            hit = find(vague_key($0))
+            if (hit != "") unsure = hit " and incoming " $0
+          }
         }
         END {
           if (listings != 2) print "a listing is incomplete"
           else if (collision != "") print "collision: " collision
+          else if (unsure != "") print "these may be the same file without case sensitivity: " unsure
           else print "clear"
         }'
     } 3>&1
