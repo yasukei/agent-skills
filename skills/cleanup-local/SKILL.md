@@ -11,7 +11,6 @@ Run when the user requests local cleanup or as the final step of a requested mer
 
 - Optional `OWNER/REPO`, otherwise the repository of the current checkout.
 - Optional `--pull` to fast-forward the main checkout.
-- Optional `--keep-worktrees` to keep every worktree and the branches they hold.
 
 ## 1. Confirm the target and prune
 
@@ -24,7 +23,7 @@ Read [the commands and GitHub REST lookups](references/commands.md) before runni
 
 ## 2. Clean up merged worktrees
 
-With `--keep-worktrees`, keep every worktree and its checked-out branch. Otherwise keep the main worktree, any worktree containing the invoking session or another registered worktree, and every locked worktree because another session may be using it. Keep worktrees with nonempty `git status --porcelain --untracked-files=all`, a rebase or a bisect because they may hold unfinished work. Keep the checkout if any required check is inconclusive. Report each skip reason.
+Keep the main worktree, any worktree containing the invoking session or another registered worktree, and every locked worktree because another session may be using it. Keep worktrees with nonempty `git status --porcelain --untracked-files=all`, a rebase or a bisect because they may hold unfinished work. Keep the checkout if any required check is inconclusive. Report each skip reason.
 
 | Checkout | Required evidence before teardown |
 |---|---|
