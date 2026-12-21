@@ -18,6 +18,11 @@ If given an issue, find its PR once (0). For a ready PR found this way or a PR g
 | First PR review | Prepare (1), review the diff (2), post one review (3), then check readiness (5). |
 | Re-check an earlier review | Prepare (1), check new commits and replies once (4), then check readiness (5). |
 
+An explicitly requested pass, such as a full review or a re-check, takes precedence. For a plain request like "review #N", given a PR or an issue:
+
+- Re-check if this run already owns a review that qualifies as a baseline under `references/monitoring.md`, to avoid repeating a full review.
+- Otherwise do a first review, even if another session or agent reviewed the PR, because this run never checked those commits.
+
 On a re-check, if no prior review qualifies as a baseline under `references/monitoring.md`, review the full diff in step 4 so no commits are missed. Still check replies and apply the thread ownership rules.
 
 On any path, **merge only** if all step 5 conditions hold in this pass and the user supplied `--merge` or explicitly asked to merge (e.g. "review and merge it"). 「レビューして」「PRを見て」 and "can it be merged?" do not authorize a merge. When in doubt, do not merge because it is hard to undo.
