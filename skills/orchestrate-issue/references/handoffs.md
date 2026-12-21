@@ -23,7 +23,7 @@ Use the templates as written for the default roles. For a Claude Code implemente
 
 ## Two reviewers
 
-For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. If only replies changed, say so instead of claiming a push. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never the other's, because each works in a separate checkout.
+For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never the other's, because each works in a separate checkout.
 
 Append this to each first review and re-check before the closing lines:
 
@@ -153,6 +153,12 @@ CI: <state>
 
 Final report: each finding (resolved, or not and why), threads resolved, new findings, what you posted with URLs, checks run and their results, final merge verdict.
 Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have), and the related future issue or milestone (or none, or unknown).
+```
+
+If the implementer only replied and pushed nothing, replace the first line with the one below, with one reviewer or two, so the reviewer does not look for a push that never happened:
+
+```text
+The implementer replied to the review comments on PR <OWNER/REPO>#<PR> and pushed nothing. Re-check the replies as a continuation of your review, following <review-pr> with --worktree. Use the same worktree as before: <path>.
 ```
 
 ## Reviewer: merge
