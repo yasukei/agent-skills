@@ -1,20 +1,21 @@
-# Running Claude Code from Codex
+# Running Claude Code agents
 
 Run from the target checkout. For each call, save the handoff with a file editor or quoted heredoc in a scratch directory outside the repository. Use fresh prompt, result and stderr files to preserve the record. Run in the background and wait for exit.
 
-For a reviewer, use high effort on every call. For an implementer, omit `--effort high` to preserve the user's settings.
+Use the user's settings for permissions, model and effort. Unset `CLAUDE_CODE_REMOTE_SESSION_ID` for the child on every call so its GitHub signature uses its own session ID.
 
 ## First run
 
+Generate and record a fresh session ID for the role before starting Claude Code.
+
 ```bash
-cd "${repo_checkout:?}" && claude -p --output-format json --effort high \
-  < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
+session_id=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr 'A-Z' 'a-z')
 ```
 
-Record the session ID for this role from the result file:
-
 ```bash
-jq -er '.session_id | select(length > 0)' "${result_file:?}"
+cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
+  claude -p --session-id "${session_id:?}" --output-format json \
+  < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
 ```
 
 ## Resume
@@ -22,16 +23,18 @@ jq -er '.session_id | select(length > 0)' "${result_file:?}"
 Use the recorded ID in the same checkout. Continuing the latest session could pick another task.
 
 ```bash
-cd "${repo_checkout:?}" && claude -p --resume "${session_id:?}" --output-format json --effort high \
+cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
+  claude -p --resume "${session_id:?}" --output-format json \
   < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
 ```
 
 ## Reading either result
 
-Check the exit status and read the report:
+Check the exit status, verify that the returned session ID matches the recorded ID, and read the report:
 
 ```bash
-jq -er 'select(.is_error == false) | .result | select(length > 0)' "${result_file:?}"
+jq -er --arg session_id "${session_id:?}" \
+  'select(.is_error == false and .session_id == $session_id) | .result | select(length > 0)' "${result_file:?}"
 ```
 
-On failure, inspect stderr and the result. Report missing permissions or unavailable skills to the user. Never bypass permission checks or treat a failed call as a review verdict.
+On failure, inspect stderr and the result, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly because a non-interactive call cannot ask for approval. Never bypass permission checks, add allowed-tool lists or treat a failed call as a review verdict.

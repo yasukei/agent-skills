@@ -16,7 +16,6 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 `<author-pr>` and `<review-pr>` stand for the installed skill names. Use plain `<name>` for a standalone skill and `agent-skills:<name>` for the plugin.
 
-- For a Claude Code subagent, use the name in your Claude Code skill list.
 - For `claude -p`, check `.claude/skills/<name>/SKILL.md` in the target checkout and then `~/.claude/skills/<name>/SKILL.md`. Use the plugin name if neither exists. The Codex skill list cannot tell you what Claude Code has installed.
 - For Codex, check `.agents/skills/<name>/SKILL.md` in the target checkout and then `~/.agents/skills/<name>/SKILL.md`. Use the plugin name if neither exists.
 
@@ -125,14 +124,13 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 ## Reviewer: first review
 
-Start the reviewer in the target repository's checkout using the launch and effort settings in "Roles" in `SKILL.md`. Record its ID for re-checks. Omit the high-effort signature instruction below for a Codex reviewer because its effort depends on the user's settings.
+Start the reviewer in the target repository's checkout using the launch settings in "Roles" in `SKILL.md`. Record its ID for re-checks.
 
 ```text
 Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
 
 The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
-You run at effort high; use that value in your signature.
 The PR implements issue #<issue>. It was written by <implementer agent> through author-pr. Fix requests and your re-check will follow later through this same conversation, so remember your findings.
 Final report: verdict (ready to merge, or changes needed), findings (priority, file and line, content), what you posted with URLs, worktree path, checks run and their results.
 Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have), and the related future issue or milestone (or none, or unknown).

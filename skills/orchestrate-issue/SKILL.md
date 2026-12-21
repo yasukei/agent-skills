@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # orchestrate-issue
 
-Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except recording observations. That keeps each role's judgment separate. Also, a Claude Code subagent signs its comments with this session's ID, so your posts could be mistaken for the reviewer's.
+Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except recording observations. That keeps each role's judgment separate.
 
 Run only on explicit request. Stop and report any missing capability if you cannot launch and resume separate agents or wait for jobs to finish.
 
@@ -14,9 +14,10 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 - Default to Codex for implementation (`author-pr`) and Claude Code for review (`review-pr`). Change either only on request. Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
 - Always start Codex via `codex exec` (`references/codex.md`). The plugin companion overrides sandbox settings for writes.
-- In Claude Code, launch Claude Code agents with the Agent tool and resume via SendMessage. In Codex, use `claude -p` and `--resume` (`references/claude.md`).
-- Record each role's thread, subagent or session ID and resume that same agent for follow-ups to preserve context.
-- Respect the user's setup. Never change permissions, model or effort except to set high effort for a Claude Code reviewer (`effort: "high"` or `--effort high`).
+- Always start Claude Code agents via `claude -p` and resume with `--resume` (`references/claude.md`).
+- In Claude Code too, never use Agent tool subagents: a subagent signs with this session's ID.
+- Record each role's thread or session ID and resume that same agent for follow-ups to preserve context.
+- Respect the user's setup. Never change permissions, model or effort.
 
 ## Arguments
 
@@ -29,7 +30,6 @@ Run only on explicit request. Stop and report any missing capability if you cann
 ## Rules
 
 - Pass `--worktree` to both skills without a path, unless the user gave one or parallel reviewers need distinct paths to avoid a collision. Record the absolute paths the agents report.
-- Do not use the Agent tool's `isolation: "worktree"`, because it would create a second worktree.
 - Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
 - Merge only through the reviewer with `--merge`, never yourself.
