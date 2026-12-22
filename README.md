@@ -83,7 +83,7 @@ Rules for editing and adding skills are in [AGENTS.md](AGENTS.md). CI runs the s
 
 ```bash
 uv lock --check                     # check that uv.lock matches pyproject.toml
-uv run scripts/validate-skills.py   # validate SKILL.md (frontmatter, references, size) and shared files
+uv run scripts/validate-skills.py   # validate SKILL.md (frontmatter, references, size), reference links and shared files
 scripts/check-plugin-policy.py      # check the four manifests against the repository's policy
 uv run tests/run.sh                 # lint and all tests
 claude plugin validate .            # validate the Claude manifests (needs Claude Code)

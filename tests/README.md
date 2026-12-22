@@ -4,7 +4,7 @@ CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs these on every
 
 ```bash
 uv lock --check                     # check that uv.lock matches pyproject.toml
-uv run scripts/validate-skills.py   # validate SKILL.md and the files shared between skills
+uv run scripts/validate-skills.py   # validate SKILL.md, reference links and the files shared between skills
 scripts/check-plugin-policy.py      # policy check of the four Claude / Codex manifests
 uv run tests/run.sh                 # lint and all tests
 uv run tests/run.sh lint            # bash -n and shellcheck only
@@ -26,6 +26,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
 - `SKILL.md` exists and starts with a YAML frontmatter.
 - `name` matches the directory name and uses only lowercase letters, digits and hyphens, at most 64 characters (no leading, trailing or consecutive hyphens). `description` is non-empty and at most 1024 characters. These follow the [Agent Skills spec](https://agentskills.io/specification).
 - The `references/`, `scripts/` and `assets/` paths and the relative Markdown link targets in the body exist in that skill's directory; a link pointing outside it is an error, because skills are installed one directory at a time.
+- Relative targets of inline Markdown links in `references/**/*.md` exist, resolved from the containing file, and stay inside that skill's directory. Fenced code blocks and code spans are ignored; indented code blocks are not, so put example links in a fence. Fragments and paths in prose or backticks are not checked.
 - Files under `scripts/` are executable.
 - `SKILL.md` is at most 200 lines and 7,000 bytes (UTF-8, frontmatter included) (`SKILL_MAX_LINES` and `SKILL_MAX_BYTES`), the budget in [AGENTS.md](../AGENTS.md). Bytes and lines stand in for tokens.
 - Files shared between skills are byte-identical. Each skill is installed on its own, so a shared file is copied into each skill that uses it. `SHARED_FILES` lists the groups below. A missing copy is an error. A group is skipped only when none of its skills exists.
@@ -33,6 +34,8 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
   - `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue` share `scripts/signature.sh`.
   - `author-pr`, `review-pr` and `orchestrate-issue` share `scripts/ci_checks.sh`.
   - `author-pr`, `review-pr` and `cleanup-local` share `scripts/worktree_guard.sh`.
+
+`--summary` prints file sizes instead: `SKILL.md` and the total of `references/` for each skill, and an estimate for a first `review-pr` review through posting, summed over `FIRST_REVIEW_FILES`. Update that list when `review-pr` changes what the path reads. The reference figures have no limit; they are not a measurement of what an agent reads.
 
 ## `scripts/check-plugin-policy.py`
 
