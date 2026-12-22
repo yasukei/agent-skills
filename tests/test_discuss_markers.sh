@@ -76,6 +76,34 @@ assert_eq "null null null" "$(parse "\`\`\`\`
 $(block kind=conclusion)
 \`\`\`\`")" "nested fences"
 
+t "a tilde fence is not closed by tildes followed by a backtick (issue #125)"
+assert_eq "null null null" "$(parse "~~~
+example
+~~~\`
+$(block kind=conclusion)
+~~~")" "mixed closer, tilde fence"
+
+t "a backtick fence is not closed by backticks followed by a tilde (issue #125)"
+assert_eq "null null null" "$(parse "\`\`\`
+example
+\`\`\`~
+$(block kind=conclusion)
+\`\`\`")" "mixed closer, backtick fence"
+
+t "the post's own block after a fence with a mixed-character line is properly closed"
+assert_eq "opinion 2 s-123" "$(parse "~~~
+~~~\`
+$(block kind=conclusion)
+~~~~
+
+$(block 'kind=opinion round=2')")" "own block after tilde fence"
+assert_eq "opinion 2 s-123" "$(parse "\`\`\`
+\`\`\`~
+$(block kind=conclusion)
+\`\`\`\`
+
+$(block 'kind=opinion round=2')")" "own block after backtick fence"
+
 t "an unclosed fence runs to the end"
 assert_eq "null null null" "$(parse "\`\`\`
 $(block kind=conclusion)")" "unclosed"

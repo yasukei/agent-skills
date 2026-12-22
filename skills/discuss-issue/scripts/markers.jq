@@ -16,11 +16,12 @@
 # blockquoted copy (> <!-- ... -->) does not count. Text after the block, such as a footer a cloud
 # session appends, is allowed. Fenced code blocks (``` or ~~~, closed or running to the end as
 # Markdown renders them) are removed first, so a pasted example of a block does not count either.
+# A closing fence uses only the opening character, at least as many times as the opening.
 # With several blocks, the last one counts. kind, round and session are null when there is no block;
 # a session of "unknown" stays "unknown".
 
 def without_fences:
-  gsub("(?:\\A|\\n) {0,3}(?<f>```+|~~~+)[^\\n]*(?:\\n[\\s\\S]*?)??(?:\\n {0,3}\\k<f>[`~]*[ \\t]*\\r?(?=\\n|\\z)|\\z)"; "\n");
+  gsub("(?:\\A|\\n) {0,3}(?<f>(?<c>[`~])\\k<c>{2,})[^\\n]*(?:\\n[\\s\\S]*?)??(?:\\n {0,3}\\k<f>\\k<c>*[ \\t]*\\r?(?=\\n|\\z)|\\z)"; "\n");
 
 def footer:
   [ (.body // "") | without_fences
