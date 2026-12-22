@@ -4,8 +4,9 @@ Agent skills shared by Claude Code and Codex. Most work here is editing a skill 
 
 ## Language
 
-- Write everything in this repository in English: skills, references, docs, scripts, tests, commits, PRs and issues. This applies even though the existing history is in Japanese.
-- Do not hard-code a natural language in skill instructions. What a skill writes (commits, PRs, issues, comments) follows the target repository's existing language, else the user's language. Chat replies use the user's language.
+- Write everything in this repository in English: skills, references, docs, scripts, tests, commits, PRs and issues.
+- Do not hard-code a natural language for repository output or chat with the user. What a skill writes (commits, PRs, issues, comments) follows the target repository's existing language, else the user's language. Chat replies use the user's language.
+- Handoffs between agents may use a fixed language if they pass the user's language separately, so the receiving agent can still apply the rule above.
 
 ## Skill layout
 
@@ -15,6 +16,7 @@ Agent skills shared by Claude Code and Codex. Most work here is editing a skill 
 
 ## Writing skills
 
+- Add a rule only for a failure that has happened, or one that would lose work or data or act without the user's approval. Otherwise leave it out, and prefer replacing a rule to adding one.
 - SKILL.md: at most 200 lines and 7,000 bytes, because Codex inserts only the first 8,000 bytes of a skill. The whole file counts, frontmatter included, in UTF-8 bytes (`wc -c < SKILL.md`).
 - Keep these in SKILL.md and preserve their meaning when shortening them:
   - The workflow and instructions needed on every run, because moving them saves no context and adds a file read every time.
@@ -25,7 +27,7 @@ Agent skills shared by Claude Code and Codex. Most work here is editing a skill 
 - Move text word for word before editing it in the reference if needed, so the move can be checked for missing rules. Leave a one-line pointer in SKILL.md that says when to read the reference.
 - `description`: what the skill does, when to use it, and when not to (name the neighboring skill). Keep it short.
 - State the reason for each rule in a short clause; agents handle edge cases better when they know why.
-- Skills that call `gh` must also work when GitHub GraphQL returns HTTP 403 (cloud sessions): give REST (`gh api repos/...`) alternatives in `references/`.
+- Skills that call `gh` must also work when GitHub GraphQL returns HTTP 403 (cloud sessions). Use REST (`gh api repos/...`) alone where it does the job, and document GraphQL only where REST cannot. Apply this when commands are next edited, not to all skills at once.
 - Skills install independently, so keep CI fallback, deduplication and completion rules aligned in `skills/author-pr/scripts/pr_status.sh`, `skills/orchestrate-issue/scripts/wait_ci.sh` and `skills/review-pr/references/github-commands.md`. Update all three in the same PR when these rules change.
 - `author-pr` and `review-pr` interoperate through comment markers, priority labels and completion signals. Change both in the same PR.
 - `cleanup-local`, `author-pr` and `review-pr` share the worktree guard path, worktree ID rule, guard lifetime and Git lock reason format. Update all three in the same PR when changing this contract, so cleanup and agent startup stay coordinated.
