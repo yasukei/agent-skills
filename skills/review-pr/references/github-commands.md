@@ -4,10 +4,10 @@ Use the `gh` CLI. Replace `OWNER`, `REPO`, `NUMBER` and `PR_URL` with the target
 
 The comment bodies below are English examples; write the real ones in the comment language (see "Language" in SKILL.md), keeping the labels, the signature and the markers as they are.
 
-Every body ends with the signature and then the marker ("Signature" in `review-protocol.md`). Generate the signature once per run into `SIG_FILE`, a file outside the repository. `AGENT` is the agent you are running in (`claude-code` or `codex`); pass `--model` and `--effort` only with the values your own instructions state, and leave out the rest; never guess:
+Every body ends with the signature and then the marker ("Signature" in `review-protocol.md`). Generate the signature once per run into `SIG_FILE`, a file outside the repository. `AGENT` is the agent you are running in (`claude-code` or `codex`); pass `--model` only with the model ID your own instructions state. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Never guess:
 
 ```bash
-scripts/signature.sh --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
+scripts/signature.sh --agent AGENT --model MODEL_ID > SIG_FILE
 ```
 
 Read the file in every post rather than keeping the signature in a shell variable: variables do not survive between tool calls, and an empty one posts an unsigned comment without any error. The examples write the text to `BODY_FILE` with a quoted heredoc, so backticks and `$` in it stay as they are, then append the signature and the marker and post the file with `-F body=@BODY_FILE`.
