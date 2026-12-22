@@ -17,7 +17,7 @@
 #                symlink or a session in a subdirectory cannot hide the invoking worktree. Any lock blocks, whatever
 #                its reason. A nested worktree blocks because Git can delete an ignored one with its parent, even if
 #                it is locked or dirty. A rebase or bisect can hold unfinished work even if the status is clean. A
-#                missing checkout is inconclusive.
+#                missing checkout is inconclusive, and so are several registered entries that resolve to its path.
 # private-ref    passes if deleting the ref leaves every worktree HEAD reachable from another ref.
 # ignored-paths  passes if no ignored local path collides with a path in the incoming tree. It ignores case if the
 #                checkout does, and is inconclusive there if Unicode names might be equal.
@@ -71,7 +71,7 @@ require_all_listed() {
 check_worktree() {
   require_args 5 "$@"
   local repo="$1" invoking want_head="$4" want_branch="$5"
-  local field path="" index=0 complete=false current=false found=false head="" branch="" status name file
+  local field path="" index=0 complete=false current=false found=false head="" branch="" lock="" status name file
   require_sha "$want_head"
   case "$want_branch" in
     refs/heads/?* | detached) ;;
@@ -92,6 +92,8 @@ check_worktree() {
           inconclusive "cannot resolve a registered worktree: ${field#worktree }"
         if [ "$path" = "$WORKTREE" ]; then
           [ "$index" -ne 1 ] || blocked "this is the main worktree"
+          # A stale entry whose old path is now a symlink to this worktree has its own HEAD, branch and lock
+          if "$found"; then inconclusive "several registered worktrees resolve to $WORKTREE"; fi
           current=true
           found=true
         elif is_same_or_inside "$path" "$WORKTREE"; then
@@ -99,7 +101,8 @@ check_worktree() {
         fi
         ;;
       locked | "locked "*)
-        if "$current"; then blocked "the worktree is locked: ${field#locked}"; fi
+        # Judge it after the loop, because a later entry can show that this one is not reliable
+        if "$current"; then lock="$field"; fi
         ;;
       prunable | "prunable "*)
         if "$current"; then inconclusive "Git reports the worktree as prunable: ${field#prunable}"; fi
@@ -112,6 +115,7 @@ check_worktree() {
   "$complete" || inconclusive "cannot list the worktrees"
   require_all_listed "$repo" "$index"
   "$found" || inconclusive "the worktree is not registered: $WORKTREE"
+  [ -z "$lock" ] || blocked "the worktree is locked: ${lock#locked}"
 
   for name in rebase-merge rebase-apply BISECT_START; do
     file="$(git -C "$WORKTREE" rev-parse --path-format=absolute --git-path "$name")" ||

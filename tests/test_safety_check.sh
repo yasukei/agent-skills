@@ -192,6 +192,32 @@ git -C "$REPO" worktree add -q --lock --detach "$WORK/other" 2>/dev/null
 check_wt
 expect passed "can be removed"
 
+t "worktree: a stale entry whose old path is now a symlink to this worktree"
+# Git lists linked worktrees by path, so the stale entry comes before or after the real one
+for stale in "a stale" "z stale"; do
+  new_repo
+  git -C "$WT" checkout -q --detach
+  BASE_SHA="$(git -C "$REPO" rev-parse main)"
+  git -C "$REPO" worktree add -q --detach "$WORK/$stale" main 2>/dev/null
+  mv "$WORK/$stale" "$WORK/moved"
+  ln -s "$WT" "$WORK/$stale"
+  LISTED="$(git -C "$REPO" worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2)"
+  case "$stale" in
+    a*) assert_eq "$WORK/$stale"$'\n'"$WT" "$LISTED" "listing order" ;;
+    *) assert_eq "$WT"$'\n'"$WORK/$stale" "$LISTED" "listing order" ;;
+  esac
+  for path in "$WT" "$WORK/$stale"; do
+    for sha in "$BASE_SHA" "$HEAD_SHA"; do
+      run_check worktree "$REPO" "$REPO" "$path" "$sha" detached
+      expect inconclusive "several registered worktrees resolve to $WT"
+    done
+  done
+  # The stale entry's lock is not this worktree's lock
+  git -C "$REPO" worktree lock "$WORK/$stale"
+  check_wt detached
+  expect inconclusive "several registered worktrees resolve to $WT"
+done
+
 t "worktree: nested, ignored and even when its directory is missing"
 new_repo
 git -C "$REPO" worktree add -q --detach "$WT/nested/inner tree" 2>/dev/null
