@@ -46,7 +46,7 @@ Find marked commits with the command below. The `(#<number>)` suffix in the squa
 git log -E --grep='^[a-z]+(\([^)]+\))?!: '
 ```
 
-Run the same checks as CI:
+Run these checks. If you change `.github/`, also run zizmor (see `tests/README.md`):
 
 ```bash
 uv lock --check
