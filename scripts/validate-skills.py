@@ -201,14 +201,20 @@ def referenced_paths(body):
     return list(dict.fromkeys(found))
 
 
+def is_inside(path, directory):
+    return os.path.relpath(path, directory).split(os.sep)[0] != ".."
+
+
 def check_paths(skill_dir, from_dir, rel, refs, errors):
     """Check that the paths, relative to from_dir, exist inside the skill directory"""
     for ref in refs:
         resolved = os.path.normpath(os.path.join(from_dir, ref))
-        if os.path.relpath(resolved, skill_dir).split(os.sep)[0] == "..":
+        if not is_inside(resolved, skill_dir):
             errors.append(f"{rel}: reference {ref}: points outside the skill directory")
         elif not os.path.exists(resolved):
             errors.append(f"{rel}: reference {ref}: file not found")
+        elif not is_inside(os.path.realpath(resolved), os.path.realpath(skill_dir)):
+            errors.append(f"{rel}: reference {ref}: points outside the skill directory through a symlink")
 
 
 def reference_files(skill_dir):

@@ -331,6 +331,27 @@ assert_contains "$ERR" "reference missing-3.md: file not found" "title"
 assert_contains "$ERR" "3 problem(s) found" "count"
 
 # ---------------------------------------------------------------------------
+t "symlink in a reference path leaves the skill directory"
+make_skill
+mkdir "$WORK/skills/shared"
+echo outside >"$WORK/skills/shared/outside.md"
+ln -s ../../shared/outside.md "$WORK/skills/my-skill/references/alias.md"
+ln -s ../../shared "$WORK/skills/my-skill/references/dir"
+ln -s ../assets/template.md "$WORK/skills/my-skill/references/inside.md"
+echo '[file](alias.md) [parent](dir/outside.md) [inside](inside.md)' >"$WORK/skills/my-skill/references/guide.md"
+run_validate
+assert_fails_with "skills/my-skill/references/guide.md: reference alias.md: points outside the skill directory through a symlink"
+assert_contains "$ERR" "reference dir/outside.md: points outside the skill directory through a symlink" "symlinked parent"
+assert_eq "" "$(grep 'inside.md:' <<<"$ERR")" "symlink inside the skill"
+# A skills directory that is itself reached through a symlink is fine
+rm "$WORK/skills/my-skill/references/alias.md" "$WORK/skills/my-skill/references/dir"
+rm -r "$WORK/skills/shared"
+echo '[inside](inside.md)' >"$WORK/skills/my-skill/references/guide.md"
+ln -s skills "$WORK/linked"
+run_validate "$WORK/linked"
+assert_eq 0 "$RC" "exit status ($ERR)"
+
+# ---------------------------------------------------------------------------
 t "file under scripts/ is not executable"
 make_skill
 chmod -x "$WORK/skills/my-skill/scripts/run.sh"
