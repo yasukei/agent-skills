@@ -81,7 +81,7 @@ If GraphQL is unavailable or `gh pr checks` reports `Resource not accessible` or
 scripts/ci_checks.sh OWNER/REPO HEAD_SHA
 ```
 
-It reads once without waiting and prints `source`, `limits` and `checks`: the check runs or, if they return HTTP 403, the Actions jobs, plus the commit statuses. Results replaced by a rerun are already dropped.
+It reads once without waiting and prints `source`, `limits` and `checks`. The header of `scripts/ci_checks.sh` explains these fields. Use `checks` as is, without filtering the results again.
 
 - Each check has a `bucket`. `pass` and `skipping` are successful, `fail` and `cancel` are failures (report the name and URL), and `pending` is still running.
 - An empty `checks` list means that no CI was found. Report that instead of saying that CI passed.
