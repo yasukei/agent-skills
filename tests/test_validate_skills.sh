@@ -310,6 +310,27 @@ run_validate
 assert_eq "broken-1.md broken-2.md broken-3.md broken-4.md" "$(grep -oE '(example|broken)-[0-9]\.md' <<<"$ERR" | xargs)" "reported links"
 
 # ---------------------------------------------------------------------------
+t "link targets with parentheses, spaces and titles in a reference file"
+make_skill
+for f in 'guide(v2).md' 'a(b(c(d))).md' 'half(.md' 'with space.md' 'titled.md'; do
+  echo x >"$WORK/skills/my-skill/references/$f"
+done
+cat >"$WORK/skills/my-skill/references/guide.md" <<'EOF'
+[a](guide(v2).md) [b](a(b(c(d))).md#part) [c](half\(.md) [d](<with space.md>) [e](with%20space.md)
+[f](titled.md "Title (1)") [g](titled.md 'Title') [h](<titled.md> (Title)) ([i](titled.md))
+EOF
+run_validate
+assert_eq 0 "$RC" "exit status ($ERR)"
+cat >"$WORK/skills/my-skill/references/guide.md" <<'EOF'
+[a](missing(v2).md) [b](<missing guide.md>) [c](missing-3.md "Title (1)")
+EOF
+run_validate
+assert_fails_with "reference missing(v2).md: file not found"
+assert_contains "$ERR" "reference missing guide.md: file not found" "angle brackets"
+assert_contains "$ERR" "reference missing-3.md: file not found" "title"
+assert_contains "$ERR" "3 problem(s) found" "count"
+
+# ---------------------------------------------------------------------------
 t "file under scripts/ is not executable"
 make_skill
 chmod -x "$WORK/skills/my-skill/scripts/run.sh"

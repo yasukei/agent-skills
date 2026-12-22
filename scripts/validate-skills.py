@@ -77,8 +77,20 @@ SHARED_FILES = [
 # are not relative paths inside the skill, so they are skipped.
 # Matches right after non-ASCII text such as Japanese should count, so the lookbehind uses ASCII, not \w
 DIR_REF_RE = re.compile(r"(?<![A-Za-z0-9_./-])((?:references|scripts|assets)/[A-Za-z0-9._/-]*)")
-# Markdown links [text](target) and images ![alt](target)
-LINK_RE = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^)]*[\"'])?\s*\)")
+# Markdown links [text](target) and images ![alt](target), with an optional title.
+# The target is either <in angle brackets>, where spaces are allowed, or plain with balanced parentheses.
+# CommonMark requires support for at least three levels of parentheses
+_CHAR = r"(?:\\\S|[^\s()\\])"
+_NESTED = _CHAR
+for _ in range(3):
+    _NESTED = rf"(?:{_CHAR}|\({_NESTED}*\))"
+LINK_RE = re.compile(
+    rf"\]\(\s*(?:<((?:\\.|[^<>\\\n])*)>|(?!<)({_NESTED}+))"
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)))?\s*\)""",
+    re.DOTALL,
+)
+# Backslash escapes of ASCII punctuation
+ESCAPE_RE = re.compile(r"\\([!-/:-@\[-`{-~])")
 URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 # Opening line of a fenced code block, after any blockquote and list markers
 FENCE_RE = re.compile(r"^((?:[ \t]*(?:>|(?:[-*+]|\d+[.)])[ \t]))*)[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
@@ -170,7 +182,7 @@ def link_targets(text):
     """Return the relative targets of the Markdown links, without query and fragment"""
     found = []
     for m in LINK_RE.finditer(text):
-        target = m.group(1)
+        target = ESCAPE_RE.sub(r"\1", m.group(1) or m.group(2) or "")
         if URL_SCHEME_RE.match(target) or target.startswith(("#", "/")):
             continue
         target = unquote(re.split(r"[#?]", target, maxsplit=1)[0])
