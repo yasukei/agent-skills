@@ -66,17 +66,18 @@ items() {
   mv "$3.items" "$3"
 }
 
-# Require the fields that match a check run to its workflow. Without them, unrelated workflows would look the same
-# and one could hide a failure in another. GitHub allows a null name, so accept it here.
+# Check the fields that match a check run to its workflow, because unrelated workflows that look the same could hide
+# each other's failures. In GitHub's schema the event is required, while the name and the check suite are optional.
 valid_runs() {
-  jq -e 'all(.[]; type == "object" and (.check_suite_id | type) == "number" and (.event | type) == "string"
-                  and has("name") and (.name | type | . == "string" or . == "null"))' "$TMP/runs" >/dev/null
+  jq -e 'all(.[]; type == "object" and (.event | type) == "string"
+                  and (.check_suite_id | type | . == "number" or . == "null")
+                  and (.name | type | . == "string" or . == "null"))' "$TMP/runs" >/dev/null
 }
 
 # Both print one entry per check for the deduplication below: key, start time and the check itself.
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
-    ($runs[0] | map(select(.name) | {key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
+    ($runs[0] | map(select(.check_suite_id and .name) | {key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
     | .[]
     | (.check_suite.id | tostring) as $suite
     | $workflow[$suite] as $wf

@@ -431,13 +431,64 @@
     "expect": {"error": true}
   },
   {
-    "name": "check runs: workflow runs without a check suite are an error",
-    "rule": "A workflow run without the fields that match it to a check could merge unrelated checks and hide a failure.",
+    "name": "check runs: a workflow run without a check suite leaves its suite unknown",
+    "rule": "The name and the check suite are optional in GitHub's schema. A run without them cannot name a suite, so the suite is unknown.",
     "check_runs": [[
       {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
       {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
     ]],
-    "workflow_runs": [[{"id": 11, "name": "CI", "event": "push"}, {"id": 12, "name": "CI", "event": "push"}]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a workflow run without a name leaves its suite unknown",
+    "rule": "The name and the check suite are optional in GitHub's schema. A run without them cannot name a suite, so the suite is unknown.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 2, "check_suite_id": 2, "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a check suite that is not a number is an error",
+    "rule": "An optional field may be missing or null, but not of another type.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": "2", "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a workflow name that is not a string is an error",
+    "rule": "An optional field may be missing or null, but not of another type.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": 5, "event": "push"}
+    ]],
     "statuses": [[]],
     "expect": {"error": true}
   },
