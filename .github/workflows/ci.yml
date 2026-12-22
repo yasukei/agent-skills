@@ -42,7 +42,7 @@ jobs:
       - name: Test (pr_status.sh, signature.sh, detect.sh, wait_ci.sh, safety_check.sh, scan.sh, validate-skills.py, check-plugin-policy.py)
         run: uv run --locked tests/run.sh test
 
-  # Validate the frontmatter of skills/*/SKILL.md and the files it references
+  # Validate the frontmatter of skills/*/SKILL.md, the files it references and the links in references/
   skills:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -60,9 +60,9 @@ jobs:
           uv --version
           uv run --locked python3 --version
           uv run --locked python3 -c 'import yaml; print("PyYAML", yaml.__version__)'
-      - name: Validate SKILL.md
+      - name: Validate skills
         run: uv run --locked scripts/validate-skills.py
-      - name: Summarize SKILL.md sizes
+      - name: Summarize skill sizes
         if: ${{ !cancelled() }}
         run: uv run --locked scripts/validate-skills.py --summary >> "$GITHUB_STEP_SUMMARY"
 
