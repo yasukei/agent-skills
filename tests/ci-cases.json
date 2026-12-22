@@ -475,6 +475,38 @@
     "expect": {"error": true}
   },
   {
+    "name": "check runs: another failure that mentions HTTP 403 does not fall back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: upstream returned HTTP 403 (HTTP 502)"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a multi-line failure that mentions HTTP 403 does not fall back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: upstream returned HTTP 403\nBad gateway (HTTP 502)"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: HTTP 403 without a message falls back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: HTTP 403"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"source": "actions", "checks": [{"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pass"}]}
+  },
+  {
+    "name": "check runs: HTTP 403 followed by advice falls back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: Resource protected by organization SAML enforcement. (HTTP 403)\nAuthorize in your web browser: https://github.com/orgs/o/sso"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"source": "actions", "checks": [{"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pass"}]}
+  },
+  {
     "name": "commit statuses: an empty body is an error",
     "rule": "If a required request fails or returns invalid data, CI is unverified.",
     "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test"}]],

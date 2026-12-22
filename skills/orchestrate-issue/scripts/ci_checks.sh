@@ -50,6 +50,12 @@ request() {
   gh api --paginate "$1?$2" >"$3" || unverified "GitHub API request failed: $1"
 }
 
+# Print the HTTP status gh reports for the failed check-runs request. gh ends its message with it, as in
+# "gh: <message> (HTTP 403)". The message itself may name another status, for example one from an upstream server.
+error_status() {
+  sed -nE 's/^(.*[ (])?HTTP ([0-9]{3})\)?$/\2/p' "$TMP/error" | tail -n 1
+}
+
 # items <path> <field> <file>: replace the pages in the file with one array of the items in <field>.
 # Require at least one page, so an empty body cannot look like an empty list.
 items() {
@@ -127,7 +133,7 @@ if gh api --paginate "$commit/check-runs?per_page=100" >"$TMP/checks" 2>"$TMP/er
     limits='["Workflow runs could not be read, so workflow names are missing and results replaced by a rerun may still be listed."]'
   fi
   check_run_entries >"$TMP/entries" || unverified "invalid response for $commit/check-runs"
-elif grep -Eq 'HTTP 403([^0-9]|$)' "$TMP/error"; then
+elif [ "$(error_status)" = 403 ]; then
   source=actions
   limits='["Check runs could not be read (HTTP 403), so checks from GitHub Apps other than Actions are missing."]'
   request "$base/actions/runs" "$runs_query" "$TMP/runs"
