@@ -12,7 +12,7 @@ Agent skills shared by Claude Code and Codex.
 | [discuss-issue](skills/discuss-issue/SKILL.md) | Hold a discussion on an issue as chair (open it, summarize rounds with you, conclude and file follow-ups) or as participant (post an opinion). Use `--dry-run` for drafts only. |
 | [author-pr](skills/author-pr/SKILL.md) | Open a PR from an issue, a direct request or existing changes. Handle CI failures and review comments on any of your PRs (`author-pr #<PR>`); `--worktree` isolates the work (never merges) |
 | [review-pr](skills/review-pr/SKILL.md) | Review a PR with prioritized comments (P0–P3, Question), check responses and decide merge readiness; `--worktree` isolates local review, `--merge` merges |
-| [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly to run separate agents for implementation (`--implementer`, default `codex`) and review (`--reviewers`, default `claude`) until each PR is ready to merge. `--merge` also merges it and cleans up. |
+| [orchestrate-issue](skills/orchestrate-issue/SKILL.md) | Invoke explicitly to run separate agents for implementation (`--implementer`, default `claude`) and review (`--reviewers`, default `claude`) until each PR is ready to merge. `--merge` also merges it and cleans up. |
 | [cleanup-local](skills/cleanup-local/SKILL.md) | Prune remote-tracking refs, remove merged worktrees and branches, and delete stale agent fetch refs. Use `git worktree lock <path>` to keep a worktree and its branch. Use `--pull` to fast-forward the main checkout. |
 | [setup-dev-env](skills/setup-dev-env/SKILL.md) | Set up a freshly cloned repository (sbx sandbox, host PC or cloud): pinned runtime versions, devtools, frozen dependency install and a run of the existing tests, ending with a summary of what was set up |
 | [check-agent-skills](skills/check-agent-skills/SKILL.md) | Compare the active plugin’s `skills/` files with the latest default branch of `yasukei/agent-skills` without updating the plugin |
@@ -55,7 +55,7 @@ Otherwise two skills with the same description are listed, and the old one may b
 
 [plugin.json](plugin.json) at the root is the plugin definition in the Agent Plugins 1.0 format, and
 [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) is the distribution catalog.
-The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. `orchestrate-issue` defaults to `codex exec` for implementation and `claude -p` for review, whether the orchestrator runs in Claude Code or Codex. Both CLIs need their respective skills and permissions for non-interactive use.
+The whole repository is registered as one plugin, `agent-skills`, distributing the same skills in `skills/` as for Claude. `orchestrate-issue` defaults to `claude -p` for both implementation and review, whether the orchestrator runs in Claude Code or Codex, so the defaults need only Claude Code. Codex and its skills are needed only when it is selected for a role. Each CLI used needs its skills and permissions for non-interactive use.
 `version` is omitted (it is optional in the [official schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)).
 
 #### Register the marketplace in Codex
