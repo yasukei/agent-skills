@@ -1,6 +1,6 @@
 # Launching participants
 
-Read before the chair launches or resumes participant agents. The chair starts each participant as a separate process, waits for all of them, checks what they posted and then continues the usual chair flow with the user.
+Read before the chair launches or resumes participant agents. The chair starts each participant as a separate process, waits for all of them, checks what they posted and then continues the usual chair flow with the user. The commands to start and resume an agent and read its result are in `agent-cli.md`; read it too.
 
 ## When to launch
 
@@ -11,7 +11,7 @@ Read before the chair launches or resumes participant agents. The chair starts e
 
 Launch participants **only as separate processes** (`claude -p`, `codex exec`), never as Claude Code Agent tool subagents. A subagent signs with its parent's session ID, so several subagents would share your session and no participant could tell its own opinions apart.
 
-Respect the user's setup: keep their permissions, model and effort, except a model given as `agent:model`. Never add permission-bypassing flags or allowed-tool lists. If a participant fails for lack of permission, report that to the user.
+Respect the user's setup: name a model for `agent-cli.md` only when the participant was given as `agent:model`, and never add permission-bypassing flags or allowed-tool lists.
 
 ## Roster
 
@@ -22,9 +22,9 @@ When you are a new chair (after `/clear`, a restart or `--chair`), you do not ha
 ## Round flow
 
 1. Post the agenda or the `kind=round` comment first, so participants read the current round.
-2. Launch new participants, or resume every participant in the roster, in parallel in the background. Run from a checkout of the target repository, else ask the user where to run. Wait for every process to exit: in Claude Code, wait for the background notifications; in Codex, block on each command session. Avoid short polls, because each costs a turn. If one runs far longer than the others, report it and ask the user whether to keep waiting.
+2. Launch new participants, or resume every participant in the roster, in parallel in the background. Run from a checkout of the target repository, else ask the user where to run. Wait for every process to exit: in Claude Code, wait for the background notifications; in Codex, block on each command session. Avoid short polls, because each costs a turn. If one runs far longer than the others, report it and ask the user whether to keep waiting. Then read each result as in `agent-cli.md`, including the permission denials and the returned session or thread ID.
 3. Read the thread again through `scripts/markers.jq` and check that each roster session has a `kind=opinion` comment for the current round. Trust the thread, not the participant's report. An opinion a participant reports under a session that is not in the roster counts as a failure for step 4, because later rounds could not tell it apart.
-4. For a participant that failed, timed out or posted nothing, **never post for it**: the opinion would carry your signature. Report its error and ask the user whether to retry it (resume the same ID) or go on without it.
+4. For a participant that failed, timed out, returned a missing or different session or thread ID, or posted nothing, including because of a permission denial, **never post for it**: the opinion would carry your signature. Report its error or the denied action and ask the user whether to retry it (resume the same ID) or go on without it. If its first launch gave no ID to record, it cannot be resumed: say so, and offer a new launch in its place instead of the resume. First check the thread for a current-round opinion from a session you do not know, and show it to the user, because the failed participant may have posted it and a new launch would duplicate it.
 5. Continue with "Collect" in `chair.md`.
 
 Do not launch participants for the conclusion. Manual participants may take part alongside launched ones; collect their posts the same way.
@@ -32,52 +32,6 @@ Do not launch participants for the conclusion. Manual participants may take part
 With `--dry-run`, launch new participants with `--dry-run` too, so nothing is posted, show each participant's draft from its report in chat, and skip step 3. When the issue does not exist yet, show the handoff instead of launching.
 
 **Never resume a participant in a dry run.** Show the resume handoff instead. The round comment was not posted, so a resumed participant would read the previous round, and the resume handoff has no `--dry-run`, so it would post for real. Participants launched in a dry run posted nothing: in a later live run, launch new participants instead of resuming them.
-
-## Files
-
-Keep each run's files in a private scratch directory outside the checkout, so they are never committed. Use new file names for every launch and resume, so a resume cannot overwrite the first record. Write each prompt with a file editor or a quoted heredoc, because handoffs contain apostrophes and `$`.
-
-## Claude Code participant
-
-Generate the session ID yourself, so the roster has it before the process ends. Unset `CLAUDE_CODE_REMOTE_SESSION_ID` for the child only, in launch and resume alike: in a cloud session the child inherits it, and `scripts/signature.sh` prefers it over the child's own ID, so every participant would sign with the chair's cloud session.
-
-```bash
-session_id=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr 'A-Z' 'a-z')
-cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
-  claude -p --session-id "${session_id:?}" --output-format json \
-  < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
-```
-
-Add `--model MODEL` only for `claude:MODEL`. Resume with the recorded ID; `--resume` keeps the session ID, so the participant still finds its earlier opinions:
-
-```bash
-cd "${repo_checkout:?}" && env -u CLAUDE_CODE_REMOTE_SESSION_ID \
-  claude -p --resume "${session_id:?}" --output-format json \
-  < "${prompt_file:?}" > "${result_file:?}" 2> "${stderr_file:?}"
-```
-
-Read the report and check the exit status:
-
-```bash
-jq -er 'select(.is_error == false) | .result | select(length > 0)' "${result_file:?}"
-```
-
-## Codex participant
-
-```bash
-cd "${repo_checkout:?}" && codex exec --json -o "${last_message:?}" - \
-  < "${prompt_file:?}" > "${events:?}" 2> "${stderr_file:?}"
-head -1 "${events:?}" | jq -r 'select(.type == "thread.started") | .thread_id'
-```
-
-Add `-m MODEL` before `-` only for `codex:MODEL`. `-` reads the prompt from the prompt file; an unredirected stdin makes `codex exec` wait for input. Resume with the recorded ID, never `--last`, which may pick another task:
-
-```bash
-cd "${repo_checkout:?}" && codex exec resume --json -o "${last_message:?}" "${thread_id:?}" - \
-  < "${prompt_file:?}" > "${events:?}" 2> "${stderr_file:?}"
-```
-
-The report is the `-o` file. If the run failed or the file is empty, read the end of stderr and the last events.
 
 ## Handoff
 

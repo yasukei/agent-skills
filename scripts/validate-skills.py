@@ -70,6 +70,7 @@ SHARED_FILES = [
         "review-pr/scripts/worktree_guard.sh",
         "cleanup-local/scripts/worktree_guard.sh",
     ),
+    ("orchestrate-issue/references/agent-cli.md", "discuss-issue/references/agent-cli.md"),
 ]
 
 # Pick up references/... scripts/... assets/... in the body.

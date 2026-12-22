@@ -53,6 +53,9 @@ add_shared_skills() {
   for skill in author-pr review-pr; do
     echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
   done
+  for skill in orchestrate-issue discuss-issue; do
+    echo launch >"$WORK/skills/$skill/references/agent-cli.md"
+  done
 }
 
 # Run the validator with the given arguments (default: $WORK/skills) and capture its results.
@@ -473,6 +476,14 @@ add_shared_skills
 rm "$WORK/skills/author-pr/references/review-protocol.md"
 run_validate
 assert_fails_with "skills/author-pr/references/review-protocol.md: shared file not found"
+
+# ---------------------------------------------------------------------------
+t "shared agent launch references differ"
+make_skill
+add_shared_skills
+echo changed >>"$WORK/skills/discuss-issue/references/agent-cli.md"
+run_validate
+assert_fails_with "skills/orchestrate-issue/references/agent-cli.md and skills/discuss-issue/references/agent-cli.md: shared files differ"
 
 # ---------------------------------------------------------------------------
 t "shared signature scripts differ"
