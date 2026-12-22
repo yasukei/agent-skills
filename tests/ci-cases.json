@@ -61,7 +61,7 @@
   },
   {
     "name": "check runs: a queued rerun without a start time is the latest",
-    "rule": "A queued check without a start time has yet to start, so it is newer than any check that has one.",
+    "rule": "An unfinished check without a start time has yet to start, so it is newer than any check that has one.",
     "check_runs": [[
       {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old", "check_suite": {"id": 1}},
       {"name": "test", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/test-new", "check_suite": {"id": 2}},
@@ -76,6 +76,54 @@
     "expect": {"source": "check-runs", "checks": [
       {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pending"},
       {"name": "lint", "workflow": "CI", "url": "https://ci/lint-new", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: a waiting rerun without a start time is the latest",
+    "rule": "Any unfinished check without a start time has yet to start, so an older success cannot hide it.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/old", "check_suite": {"id": 1}},
+      {"name": "test", "status": "waiting", "conclusion": null, "started_at": null, "html_url": "https://ci/new", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/new", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: a requested rerun without a start time is the latest",
+    "rule": "Any unfinished check without a start time has yet to start, so an older success cannot hide it.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/old", "check_suite": {"id": 1}},
+      {"name": "test", "status": "requested", "conclusion": null, "started_at": null, "html_url": "https://ci/new", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/new", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: a pending rerun without a start time is the latest",
+    "rule": "Any unfinished check without a start time has yet to start, so an older success cannot hide it.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/old", "check_suite": {"id": 1}},
+      {"name": "test", "status": "pending", "conclusion": null, "started_at": null, "html_url": "https://ci/new", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/new", "result": "pending"}
     ]}
   },
   {
@@ -633,6 +681,53 @@
     "expect": {"source": "check-runs", "checks": [
       {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
       {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: checks without a suite stay separate when several workflows lack one",
+    "rule": "Nothing shows which workflow each check belongs to, so a success cannot hide a failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": null},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": null}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": null, "name": "A", "event": "push"},
+      {"id": 12, "workflow_id": 2, "check_suite_id": null, "name": "B", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: checks without a suite stay separate when no workflow run lacks one",
+    "rule": "Nothing relates the checks to each other, so a success cannot hide a failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": null},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": null}
+    ]],
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a rerun without a suite replaces the old result when only one workflow lacks one",
+    "rule": "Every workflow run without a suite is of the same workflow, so the checks belong to it.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": null},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": null}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": null, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": null, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/second", "result": "pass"}
     ]}
   },
   {

@@ -66,12 +66,13 @@ load() {
 }
 
 # Replace every result with a failure. Deduplication does not read results, with two exceptions: it may drop a
-# cancelled run without jobs, so a cancelled run stays cancelled, and a queued check without a start time is the
-# latest, so it gets a late start time.
+# cancelled run without jobs, so a cancelled run stays cancelled, and an unfinished check without a start time is
+# the latest, so it gets a late start time.
 all_failed() {
   jq -c '
     def failed: .status = "completed" | .conclusion = "failure";
-    def started: if .status == "queued" and has("started_at") then .started_at //= "2099-01-01T00:00:00Z" else . end;
+    def started: if .status != "completed" and .conclusion == null and has("started_at")
+      then .started_at //= "2099-01-01T00:00:00Z" else . end;
     .check_runs |= (if type == "array" then map(map(started | failed)) else . end)
     | .jobs |= (. // {} | map_values(map(map(failed))))
     | .workflow_runs |= (if type == "array"

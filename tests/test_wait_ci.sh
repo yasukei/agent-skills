@@ -76,6 +76,7 @@ assert_eq 4 "$RC" "exit status"
 assert_eq conflicting "$(jq -r .state <<<"$OUT")" "state"
 assert_eq false "$(jq -c .mergeable <<<"$OUT")" "mergeable"
 assert_eq null "$(jq -c .checks_source <<<"$OUT")" "check source before querying CI"
+assert_eq "[]" "$(jq -c .limits <<<"$OUT")" "limits before querying CI"
 
 t "a conflict that appears during CI takes precedence over successful checks"
 reset
@@ -206,7 +207,7 @@ statuses '[{"context":"external","state":"failure","target_url":"ext"}]'
 run_wait --timeout 5
 assert_eq 1 "$RC" "exit status"
 assert_eq 2 "$(grep -c '/check-runs' "$FAKE_GH_LOG")" "polled again before reporting failure"
-assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"external","url":"ext"}],"checks_source":"check-runs"}' "$OUT" "result"
+assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"external","url":"ext"}],"checks_source":"check-runs"}' "$(jq -c 'del(.limits)' <<<"$OUT")" "result"
 
 t "a pending status delays a failed check through timeout"
 reset
@@ -214,7 +215,7 @@ checks '[{"name":"build","status":"completed","conclusion":"failure"}]'
 statuses '[{"context":"external","state":"pending"}]'
 run_wait
 assert_eq 3 "$RC" "exit status"
-assert_eq '{"state":"timeout","sha":"'"$SHA"'","mergeable":true,"failing":[],"checks_source":"check-runs"}' "$OUT" "result"
+assert_eq '{"state":"timeout","sha":"'"$SHA"'","mergeable":true,"failing":[],"checks_source":"check-runs"}' "$(jq -c 'del(.limits)' <<<"$OUT")" "result"
 
 t "tied checks keep the first entry and failures retain input order before statuses"
 reset
@@ -473,7 +474,7 @@ STUB_OUT="{\"source\":\"actions\",\"limits\":[\"x\"],\"checks\":[$(stub_check a 
 run_wait
 assert_eq 1 "$RC" "exit status"
 assert_eq "o/r $SHA" "$(cat "$STUB_ARGS")" "asks for the PR head"
-assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"b","url":"u-b"},{"name":"d","url":"u-d"}],"checks_source":"actions"}' "$OUT" "result"
+assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"b","url":"u-b"},{"name":"d","url":"u-d"}],"checks_source":"actions","limits":["x"]}' "$OUT" "result"
 
 t "ci_checks.sh result: a pending check keeps waiting despite a failure"
 STUB_OUT="{\"source\":\"check-runs\",\"limits\":[],\"checks\":[$(stub_check a fail),$(stub_check b pending)]}"

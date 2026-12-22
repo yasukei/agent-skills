@@ -77,19 +77,24 @@ valid_runs() {
 # Both print one entry per check for the deduplication below: key, start time and the check itself.
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
-    # A run without a check suite can match only checks without one.
-    ($runs[0] | map(select(.name // .workflow_id)
+    # A run without a check suite can match only checks without one, and only if every such run is of one workflow.
+    # Otherwise nothing shows which workflow such a check belongs to.
+    ($runs[0] | map(select(.check_suite_id == null) | [.name // {id: .workflow_id}, .event])
+     | unique | length > 1) as $ambiguous
+    | ($runs[0] | map(select((.name // .workflow_id) and (.check_suite_id != null or ($ambiguous | not)))
                     | {key: (.check_suite_id | tostring), value: {name, event, workflow_id}}) | from_entries) as $workflow
-    | .[]
+    | to_entries[] | .key as $i | .value
     | (.check_suite.id | tostring) as $suite
     | $workflow[$suite] as $wf
     # Keep unknown suites and unnamed workflows separate, so they cannot hide a failure in another workflow.
     # The workflow ID still lets a rerun replace the old result of an unnamed workflow.
     | {key: (if $wf.name then [.name, $wf.name, $wf.event]
              elif $wf then [.name, {id: $wf.workflow_id}, $wf.event]
+             # Without a suite either, nothing relates the check to another one.
+             elif .check_suite.id == null then [.name, "", "", {check: $i}]
              else [.name, "", "", $suite] end),
-       # A queued check without a start time has yet to start, so it is newer than any check that has one.
-       unstarted: (.started_at == null and .status == "queued" and .conclusion == null),
+       # An unfinished check without a start time has yet to start, so it is newer than any check that has one.
+       unstarted: (.started_at == null and .status != "completed" and .conclusion == null),
        started: (.started_at // ""),
        workflow: ($wf.name // ""),
        check: {name, status, conclusion, html_url, details_url}}' "$TMP/checks"
