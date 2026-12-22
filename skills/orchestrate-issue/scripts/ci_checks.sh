@@ -77,12 +77,16 @@ valid_runs() {
 # Both print one entry per check for the deduplication below: key, start time and the check itself.
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
-    ($runs[0] | map(select(.check_suite_id and .name) | {key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
+    ($runs[0] | map(select(.check_suite_id and (.name // .workflow_id))
+                    | {key: (.check_suite_id | tostring), value: {name, event, workflow_id}}) | from_entries) as $workflow
     | .[]
     | (.check_suite.id | tostring) as $suite
     | $workflow[$suite] as $wf
-    # Keep suites without a known workflow name separate, so they cannot hide a failure in another workflow.
-    | {key: (if $wf then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
+    # Keep unknown suites and unnamed workflows separate, so they cannot hide a failure in another workflow.
+    # The workflow ID still lets a rerun replace the old result of an unnamed workflow.
+    | {key: (if $wf.name then [.name, $wf.name, $wf.event]
+             elif $wf then [.name, {id: $wf.workflow_id}, $wf.event]
+             else [.name, "", "", $suite] end),
        # A queued check without a start time has yet to start, so it is newer than any check that has one.
        unstarted: (.started_at == null and .status == "queued" and .conclusion == null),
        started: (.started_at // ""),
@@ -94,10 +98,10 @@ action_entries() {
   local run id path
   jq -c '
     # Compare all runs before reading jobs. A replacement can have jobs of its own.
-    def workflow: [(.workflow_id // .name), .event];
+    def workflow: [(.workflow_id // .name // {run: .id}), .event];
     def order: [(.created_at // .run_started_at // ""), .id];
     . as $runs | .[] | . as $run
-    | {id, name, event, status, conclusion, html_url, run_started_at, created_at}
+    | {id, workflow_id, name, event, status, conclusion, html_url, run_started_at, created_at}
     | .superseded = (.conclusion == "cancelled" and
         any($runs[]; workflow == ($run | workflow) and order > ($run | order)))' "$TMP/runs" >"$TMP/run-lines" || return
   while IFS= read -r run; do
@@ -112,7 +116,8 @@ action_entries() {
         {key: [$run.id], started: "", workflow: ($run.name // ""), check: ($run | {name, status, conclusion, html_url})}
       else
         .[]
-        | {key: [.name, $run.name, $run.event],
+        # Keep unnamed workflows separate, as for check runs.
+        | {key: [.name, ($run.name // {id: ($run.workflow_id // {run: $run.id})}), $run.event],
            # A queued job may have no start time yet.
            started: (.started_at // $run.run_started_at // $run.created_at // ""),
            workflow: ($run.name // ""),
