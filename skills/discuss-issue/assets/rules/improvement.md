@@ -7,7 +7,7 @@
   - **Effort**: S (under a day), M (a few days) or L (a week or more), with a short reason.
   - **Priority**: High, Medium or Low.
 - **Evidence**: required for each improvement. Mark unverified claims as such.
-- **Length**: about 400 words per comment.
+- **Length**: as long as the points need. Leave out background the thread already has.
 - **Rounds**: at most 3. The chair opens each round after round 1.
 - **Round 1 independence**: write round 1 opinions without reading other round 1 opinions.
 - **Posting**: one opinion per participant per round. A later comment in the same round only responds to comments posted after your latest one.
