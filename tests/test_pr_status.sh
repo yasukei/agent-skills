@@ -142,7 +142,10 @@ run_status() {
   if [ "$rc" = 0 ]; then assert_eq check-runs "$(field .checks_source)" "REST source"; fi
   run_once
   err="$ERR"
-  if [ "$RC" = 0 ]; then assert_eq gh "$(field .checks_source)" "gh source"; fi
+  if [ "$RC" = 0 ]; then
+    assert_eq gh "$(field .checks_source)" "gh source"
+    assert_eq '[]' "$(jq -c .limits <<<"$OUT")" "no limits from gh"
+  fi
   assert_eq "$RC" "$rc" "same exit status on the REST path"
   if [ -z "$OUT" ] || [ -z "$out" ]; then
     assert_eq "$OUT" "$out" "same stdout on the REST path"
@@ -838,7 +841,7 @@ real_script="$SCRIPT"
 SCRIPT="$WORK/stub/pr_status.sh"
 write_pr OPEN MERGEABLE "[$(review me COMMENTED "$COMPLETE")]" '[]' '[]'
 
-t "ci_checks.sh result: buckets, links and source are passed on"
+t "ci_checks.sh result: buckets, links, source and limits are passed on"
 export STUB_RC=0 STUB_OUT='{"source":"actions","limits":["x"],"checks":[
   {"name":"a","workflow":"CI","state":"SUCCESS","bucket":"pass","url":"u1","details_url":null},
   {"name":"b","workflow":"CI","state":"TIMED_OUT","bucket":"fail","url":"u2","details_url":"d2"},
@@ -850,6 +853,7 @@ for route in run_once run_rest; do
   assert_verdict ci_failing false "$route"
   assert_eq "o/r $SHA" "$(cat "$STUB_ARGS")" "asks for the PR head"
   assert_eq actions "$(field .checks_source)" "source"
+  assert_eq '["x"]' "$(jq -c .limits <<<"$OUT")" "limits"
   assert_eq '[{"name":"b","state":"TIMED_OUT","bucket":"fail","link":"d2","workflow":"CI"},{"name":"c","state":"CANCELLED","bucket":"cancel","link":"u3","workflow":"CI"},{"name":"e","state":"ERROR","bucket":"fail","link":"","workflow":""}]' \
     "$(jq -c .ci.failing <<<"$OUT")" "failing checks"
   assert_eq '["d"]' "$(jq -c .ci.pending <<<"$OUT")" "pending checks"

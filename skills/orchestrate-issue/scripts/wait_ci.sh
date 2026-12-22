@@ -8,7 +8,8 @@
 # Actions jobs as a fallback if check runs return HTTP 403. Run it once in the background and read its output when it exits.
 #
 # Output: {"state": "...", "sha": "...", "mergeable": true|false|null, "failing": [{"name": ..., "url": ...}],
-#          "checks_source": "check-runs"|"actions"|null}
+#          "checks_source": "check-runs"|"actions"|null, "limits": ["..."]}
+#   limits   what the CI result could not cover, from ci_checks.sh. Empty if CI was never queried
 #   success  every check run and status passed
 #   failure  at least one failed (listed in "failing")
 #   none     nothing was registered within --register-timeout (default 300 s): the repository may have no CI
@@ -61,6 +62,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pull_path="repos/${repo}/pulls/${pr}"
 sha=""
 checks_source=""
+limits='[]'
 
 read_pull() {
   local pull_json head
@@ -81,9 +83,9 @@ read_pull() {
 
 emit_result() {
   jq -c --arg state "$1" --arg sha "$sha" --argjson mergeable "$mergeable" \
-    --arg checks_source "$checks_source" \
+    --arg checks_source "$checks_source" --argjson limits "$limits" \
     '{state: $state, sha: $sha, mergeable: $mergeable, failing: .,
-      checks_source: ($checks_source | select(length > 0) // null)}' <<<"$2"
+      checks_source: ($checks_source | select(length > 0) // null), limits: $limits}' <<<"$2"
   exit "$3"
 }
 
@@ -108,11 +110,12 @@ finish() {
   finish_with_mergeability "$@"
 }
 
-# Set checks_source and checks for this poll.
+# Set checks_source, limits and checks for this poll.
 read_ci() {
   local result
   result="$("$script_dir/ci_checks.sh" "$repo" "$sha")" || api_error "CI of $sha is unverified"
   checks_source="$(jq -r .source <<<"$result")"
+  limits="$(jq -c .limits <<<"$result")"
   checks="$(jq -c .checks <<<"$result")"
 }
 

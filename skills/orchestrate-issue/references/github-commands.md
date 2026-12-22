@@ -43,7 +43,7 @@ Run `scripts/wait_ci.sh` once in the background. It loops by itself, so wait for
 "${skill_dir:?}/scripts/wait_ci.sh" "${pr:?}" "${repo:?}"
 ```
 
-`skill_dir` is this skill's absolute directory. The script prints one JSON line with the head `sha`, `state`, `mergeable`, `failing` checks, and `checks_source` (`check-runs`, `actions`, or `null` if CI was never queried). When `checks_source` is `actions`, mention in the final report that the check covered Actions jobs and commit statuses and could not see check runs from other GitHub Apps.
+`skill_dir` is this skill's absolute directory. The script prints one JSON line with the head `sha`, `state`, `mergeable`, `failing` checks, `checks_source` (`check-runs`, `actions`, or `null` if CI was never queried), and `limits`. Report every entry in `limits` in the final report, because checks may be missing from the CI result.
 
 | `state` | Exit | Meaning | Next |
 |---|---|---|---|

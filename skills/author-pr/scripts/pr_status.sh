@@ -29,6 +29,7 @@ NAME="${REPO##*/}"
 TMP="$(mktemp -d)"
 API=graphql
 CHECKS_SOURCE=gh
+CI_LIMITS='[]'
 # When the REST path fails, also print the GraphQL error that triggered the switch,
 # so the cause can be traced when the 403 was not a GraphQL rejection (SAML SSO, etc.)
 on_exit() {
@@ -177,6 +178,7 @@ rest_checks() {
     exit 1
   }
   CHECKS_SOURCE="$(jq -r .source "$TMP/ci.json")"
+  CI_LIMITS="$(jq -c .limits "$TMP/ci.json")"
   CHECKS_JSON="$(jq -c '[.checks[] | {name, state, bucket, link: (.details_url // .url // ""), workflow}]' "$TMP/ci.json")"
 }
 
@@ -226,7 +228,7 @@ MARKER='<!-- issue-to-pr -->'
 # Marker by which the reviewer states "review finished with no findings" (the completion signal on the same account)
 COMPLETE_MARKER='<!-- review-complete -->'
 
-jq --argjson checks "$CHECKS_JSON" --arg source "$CHECKS_SOURCE" \
+jq --argjson checks "$CHECKS_JSON" --arg source "$CHECKS_SOURCE" --argjson limits "$CI_LIMITS" \
   --arg marker "$MARKER" --arg complete "$COMPLETE_MARKER" '
   . as $pr
   | def failed: .bucket == "fail" or .bucket == "cancel";
@@ -306,6 +308,8 @@ jq --argjson checks "$CHECKS_JSON" --arg source "$CHECKS_SOURCE" \
       # PR verdict (see references/exit-conditions.md)
       verdict: { status: $v[0], done: ($v[0] | IN("ready", "merged", "closed")), reason: $v[1] },
       checks_source: $source,
+      # What the CI result could not cover, from ci_checks.sh. Empty when CI came from gh pr checks
+      limits: $limits,
       ci: {
         summary: $ci,
         failing: [ $checks[] | select(failed) ],
