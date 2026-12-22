@@ -129,9 +129,9 @@ graphql_comments() {
 
 # The CCR route returns {resolved, outdated, path, line, comment_ids} per thread, in one response without paging.
 # Convert it to the GraphQL shape, looking the comments up by ID in the REST list. Read the threads first, so a
-# comment posted between the two requests cannot be missing from the list.
+# comment posted between the two requests shows up as one that no thread lists.
 ccr_threads() {
-  local base="repos/$OWNER/$NAME/pulls/$PR"
+  local base="repos/$OWNER/$NAME/pulls/$PR" failed=false
   if ! gh api "$base/ccr/review_threads" >"$TMP/response" 2>"$TMP/error"; then
     problem "Could not read the threads through the CCR route"
     return 0
@@ -142,21 +142,35 @@ ccr_threads() {
     problem "Invalid response from the CCR route"
     return 0
   fi
-  gh api --paginate "$base/comments?per_page=100" >"$TMP/response" 2>"$TMP/error" ||
+  if ! gh api --paginate "$base/comments?per_page=100" >"$TMP/response" 2>"$TMP/error"; then
+    failed=true
     problem "Could not read all review comments"
-  # On a failure, keep the pages already read. The others leave gaps, which the output reports.
-  if ! jq -s '[.[] | arrays[] | {key: (.id | tostring), value: {
-                databaseId: .id, body: (.body // ""), createdAt: .created_at, url: .html_url,
-                author: {login: (.user.login // "ghost")}}}] | from_entries' \
-    "$TMP/response" >"$TMP/comments" 2>"$TMP/error"; then
-    problem "Invalid list of review comments"
-    echo '{}' >"$TMP/comments"
   fi
-  jq --slurpfile byId "$TMP/comments" '[.[] | {
-    id: null, isResolved: .resolved, isOutdated: .outdated, path, line,
-    comments: {pageInfo: {hasNextPage: false},
-               nodes: [.comment_ids[] | $byId[0][tostring] // {databaseId: ., missing: true}]}}]' \
-    "$TMP/ccr" >"$TMP/threads"
+  # On a failure, keep the pages already read. The others leave gaps, which the output reports.
+  if ! jq -s --argjson failed "$failed" '
+    if $failed or (length > 0 and all(.[]; type == "array")) then [.[] | arrays[]]
+    else error("expected a list of comments") end
+    | map({databaseId: .id, replyTo: .in_reply_to_id, body: (.body // ""), createdAt: .created_at, url: .html_url,
+           author: {login: (.user.login // "ghost")}})' "$TMP/response" >"$TMP/comments" 2>"$TMP/error"; then
+    problem "Invalid list of review comments"
+    echo '[]' >"$TMP/comments"
+  fi
+  jq --slurpfile comments "$TMP/comments" '
+    ($comments[0] | map({key: (.databaseId | tostring), value: .}) | from_entries) as $byId
+    | ([.[].comment_ids[] | {key: tostring, value: true}] | from_entries) as $listed
+    | [$comments[0][] | select($listed[.databaseId | tostring] | not)] as $unlisted
+    | {unlisted: [$unlisted[].databaseId],
+       threads: [.[] | .comment_ids[0] as $root | {
+         id: null, isResolved: .resolved, isOutdated: .outdated, path, line,
+         unlistedReply: any($unlisted[]; .replyTo == $root),
+         comments: {pageInfo: {hasNextPage: false},
+                    nodes: [.comment_ids[] | $byId[tostring] // {databaseId: ., missing: true}]}}]}' \
+    "$TMP/ccr" >"$TMP/joined"
+  jq .threads "$TMP/joined" >"$TMP/threads"
+  jq -r '.unlisted | map(tostring) | join(", ")' "$TMP/joined" >"$TMP/error"
+  if [ "$(jq '.unlisted | length' "$TMP/joined")" -gt 0 ]; then
+    problem "The thread list lacks these review comments, probably posted while it was read, so run the script again"
+  fi
 }
 
 SOURCE=graphql
@@ -183,7 +197,7 @@ jq --arg source "$SOURCE" --rawfile problems "$TMP/problems" '
   def marked: contains("<!-- pr-review -->");
   [.[] | .comments.nodes as $all
     | ($all[0] // {missing: true}) as $root
-    | (.comments.pageInfo.hasNextPage or $all == [] or any($all[]; .missing)) as $gap
+    | (.comments.pageInfo.hasNextPage or $all == [] or any($all[]; .missing) or .unlistedReply == true) as $gap
     | {gap: $gap, thread: {
         id, resolved: .isResolved, outdated: .isOutdated, path, line,
         rootCommentId: $root.databaseId,

@@ -148,8 +148,9 @@ write_ccr() {
   jq -n "$JQ_LIB$FIELDS"' | map({resolved: .isResolved, outdated: .isOutdated, path, line,
     comment_ids: [.comments[].databaseId]})' >"$CCR"
   # Two pages, as gh api --paginate prints them
-  jq -n "$JQ_LIB$FIELDS"' | [.[].comments[] | {id: .databaseId, body, created_at: .createdAt, html_url: .url,
-    user: {login: .author.login}}] | .[:3], .[3:]' >"$REST_COMMENTS"
+  jq -n "$JQ_LIB$FIELDS"' | [.[].comments | .[0].databaseId as $root | .[] | {id: .databaseId, body,
+    created_at: .createdAt, html_url: .url, user: {login: .author.login}}
+    + if .databaseId == $root then {} else {in_reply_to_id: $root} end] | .[:3], .[3:]' >"$REST_COMMENTS"
   rm -f "$CCR.err" "$REST_COMMENTS.err"
 }
 write_ccr
@@ -166,6 +167,36 @@ run o/r 1
 assert_incomplete "Comments are missing from the thread at c.sh:6"
 assert_eq '[true,false,null]' "$(query '[.threads[].authorRepliedLast]')" "last replies"
 assert_eq '[null,20]' "$(query '.threads[2] | [.prReview, .rootCommentId]')" "unread root"
+
+# rest_comments <jq filter>: replace the REST comments with the filter's result on the complete list
+rest_comments() {
+  write_ccr
+  jq -s "add | $1" "$REST_COMMENTS" >"$WORK/changed" && mv "$WORK/changed" "$REST_COMMENTS"
+}
+
+t "fallback: a thread opened after the thread list was read"
+rest_comments '. + [.[0] + {id: 99}]'
+run o/r 1
+assert_incomplete "run the script again: 99"
+assert_eq '[true,false,true]' "$(query '[.threads[].authorRepliedLast]')" "other threads keep their state"
+echo '[]' >"$CCR"
+run o/r 1
+assert_incomplete "run the script again: 0, 1, 10, 20, 21, 99"
+
+t "fallback: a reply posted after the thread list was read"
+rest_comments '. + [.[0] + {id: 99, in_reply_to_id: 10}]'
+run o/r 1
+assert_incomplete "run the script again: 99"
+assert_eq '[true,null,true]' "$(query '[.threads[].authorRepliedLast]')" "last reply is unknown"
+
+t "fallback: a comments response that is not a list"
+for bad in '' '{"message":"x"}'; do
+  write_ccr
+  echo '[]' >"$CCR"
+  printf '%s' "$bad" >"$REST_COMMENTS"
+  run o/r 1
+  assert_incomplete "Invalid list of review comments"
+done
 
 t "fallback: failed or malformed requests"
 write_ccr
