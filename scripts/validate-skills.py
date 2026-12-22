@@ -54,6 +54,11 @@ SHARED_FILES = [
         "review-pr/scripts/ci_checks.sh",
         "orchestrate-issue/scripts/ci_checks.sh",
     ),
+    (
+        "author-pr/scripts/worktree_guard.sh",
+        "review-pr/scripts/worktree_guard.sh",
+        "cleanup-local/scripts/worktree_guard.sh",
+    ),
 ]
 
 # Pick up references/... scripts/... assets/... in the body.

@@ -6,7 +6,7 @@ Capture the invoking session's directory before changing directories. Record the
 
 ## Safety check script
 
-Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, because cleanup runs from other directories. `repo_dir` is the main checkout's path (the repository itself if the main entry is bare).
+Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, because cleanup runs from other directories. Never run a copy from the candidate or a PR checkout, because it may hold unreviewed changes. The guard commands come from `scripts/worktree_guard.sh` beside it, which is shared with `author-pr` and `review-pr`. `repo_dir` is the main checkout's path (the repository itself if the main entry is bare).
 
 ```bash
 "$check" acquire-guard "$repo_dir" "$worktree"      # prints guard=<path> and token=<token>
@@ -16,7 +16,7 @@ Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, beca
 "$check" ignored-paths "$main" "$default_sha"
 ```
 
-The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. The script never deletes a worktree or ref. The `worktree` and `private-ref` checks are inconclusive if Git's listing misses a registered worktree, because Git silently omits one whose administrative entry it cannot read. A pass describes only the moment of the check, so run it right before the step it protects.
+The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. If `release-guard` returns a nonzero status, the guard was not released: leave it in place and report it. The script never deletes a worktree or ref. The `worktree` and `private-ref` checks are inconclusive if Git's listing misses a registered worktree, because Git silently omits one whose administrative entry it cannot read. A pass describes only the moment of the check, so run it right before the step it protects.
 
 ## Prune branch tracking refs
 
@@ -59,8 +59,6 @@ Read both `AGENTS.md` and `CLAUDE.md` and any worktree instructions they referen
 ### Coordinate with agent startup
 
 Set `worktree` to the verified candidate path. Acquire the guard with `acquire-guard` before the final worktree checks and hold it through teardown and removal. Release it with `release-guard` when done with the candidate, including when skipping it or when teardown or removal fails. Keep and report a candidate if the guard cannot be acquired. Git can check its worktree lock just before another process acquires that lock, then remove the worktree anyway. The guard serializes cleanup and startup in these skills. Git commands run outside these skills can bypass the guard.
-
-The guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`, where the ID is the final component of the worktree's Git directory, because Git can give the worktree a different ID than its checkout basename. It stays in place between commands, and lives outside the linked worktree's Git directory so removal cannot clear it while cleanup still holds it.
 
 Record the printed `guard` and `token` for this candidate, because shell variables may not survive between tool calls and the worktree is gone after removal. The token identifies the guard this run acquired. Never remove a guard another way, because another run may own it. Report failures and any guard left behind by a crash.
 

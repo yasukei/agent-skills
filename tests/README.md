@@ -32,6 +32,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
   - `author-pr` and `review-pr` share `references/review-protocol.md`.
   - `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue` share `scripts/signature.sh`.
   - `author-pr`, `review-pr` and `orchestrate-issue` share `scripts/ci_checks.sh`.
+  - `author-pr`, `review-pr` and `cleanup-local` share `scripts/worktree_guard.sh`.
 
 ## `scripts/check-plugin-policy.py`
 
@@ -60,6 +61,7 @@ Runs [lint.sh](lint.sh) (`bash -n` and `shellcheck` on `scripts/*.sh`, `skills/*
 - **`test_ci_checks.sh`** (`scripts/ci_checks.sh` of `author-pr`, `review-pr` and `orchestrate-issue`): uses the fake `gh` to check the output format, the reported limits, the number of requests, and usage errors.
 - **`test_ci_cases.sh`** (`ci_checks.sh`, `pr_status.sh` and `wait_ci.sh`): serves the REST responses in [ci-cases.json](ci-cases.json) to all three scripts and checks the result and which checks are left after deduplication. Each case states the rule its expected result follows. When a rule changes, change the case first. The header of the test describes the case format. `test_pr_status.sh` and `test_wait_ci.sh` also replace `ci_checks.sh` with a stub to check how each caller handles its results, empty lists and errors.
 - **`test_safety_check.sh`** (`skills/cleanup-local/scripts/safety_check.sh`): builds temporary repositories in a path with spaces and covers passed, blocked and inconclusive results of the guard, worktree, private ref and ignored path checks. Every call also verifies that no worktree or ref was changed.
+- **`test_worktree_guard.sh`** (the shared `scripts/worktree_guard.sh`): builds temporary repositories in a path with spaces and covers a guard held by another run, a stale token, and the reported lock state and reason. It also takes the guard from one skill's copy while another skill's copy or a plain `mkdir` from an older version holds it.
 - **`test_discuss_markers.sh`** (`skills/discuss-issue/scripts/markers.jq`): feeds comment bodies to the filter and checks that only a post's own footer block (marker line, blank line, signature) sets its kind, round and session. Inline marker examples such as the one in issue #79, blockquoted copies, fenced copies (closed, nested or unclosed) and markers without a signature count as plain comments, while a footer after the signature, CRLF line endings and paginated input still parse.
 - **`test_validate_skills.sh`** (`scripts/validate-skills.py`): breaks a skill created in a temporary directory one thing at a time and checks that validation fails and reports where.
 - **`test_check_plugin_policy.sh`** (`scripts/check-plugin-policy.py`): does the same with manifests created in a temporary directory.
