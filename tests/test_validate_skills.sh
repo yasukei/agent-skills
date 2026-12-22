@@ -280,6 +280,36 @@ assert_fails_with "reference missing-1.md: file not found"
 assert_contains "$ERR" "reference missing-2.md: file not found" "stderr"
 
 # ---------------------------------------------------------------------------
+t "a code block in a reference file ends only at its own quote depth"
+make_skill
+cat >"$WORK/skills/my-skill/references/guide.md" <<'EOF'
+```md
+> ```
+[example](example-1.md)
+```
+[real](broken-1.md)
+
+> ```md
+> > ```
+> [example](example-2.md)
+> ```
+> [real](broken-2.md)
+
+> ```md
+> [example](example-3.md)
+
+[real](broken-3.md)
+
+- > ```md
+  > [example](example-4.md)
+  > ```
+
+[real](broken-4.md)
+EOF
+run_validate
+assert_eq "broken-1.md broken-2.md broken-3.md broken-4.md" "$(grep -oE '(example|broken)-[0-9]\.md' <<<"$ERR" | xargs)" "reported links"
+
+# ---------------------------------------------------------------------------
 t "file under scripts/ is not executable"
 make_skill
 chmod -x "$WORK/skills/my-skill/scripts/run.sh"

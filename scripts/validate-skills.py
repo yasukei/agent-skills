@@ -80,8 +80,8 @@ DIR_REF_RE = re.compile(r"(?<![A-Za-z0-9_./-])((?:references|scripts|assets)/[A-
 # Markdown links [text](target) and images ![alt](target)
 LINK_RE = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+[\"'][^)]*[\"'])?\s*\)")
 URL_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
-# Opening line of a fenced code block, also inside a blockquote or right after a list marker
-FENCE_RE = re.compile(r"^[ \t]*(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+)*(`{3,}(?=[^`]*$)|~{3,})")
+# Opening line of a fenced code block, after any blockquote and list markers
+FENCE_RE = re.compile(r"^((?:[ \t]*(?:>|(?:[-*+]|\d+[.)])[ \t]))*)[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
 # Code span: closed by a backtick run of the same length, within one paragraph
 CODE_SPAN_RE = re.compile(r"(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.DOTALL)
 
@@ -145,17 +145,24 @@ def without_code(text):
     """
     kept = []
     fence = None
+    quote_re = None
     for line in text.splitlines():
-        if fence is None:
-            m = FENCE_RE.match(line)
-            if m:
-                fence = m.group(1)
-            # A blank line in place of the fence keeps a code span from reaching across the block
-            kept.append("" if m else line)
-        else:
-            closing = line.lstrip("> \t").rstrip()
-            if len(closing) >= len(fence) and not closing.strip(fence[0]):
-                fence = None
+        if fence is not None:
+            quote = quote_re.match(line)
+            if quote:
+                # Remove only the quote markers of the opening line. Any further ">" is part of the code
+                closing = line[quote.end():].strip()
+                if len(closing) >= len(fence) and not closing.strip(fence[0]):
+                    fence = None
+                continue
+            # The blockquote around the fence ended, and the code block with it
+            fence = None
+        m = FENCE_RE.match(line)
+        if m:
+            fence = m.group(2)
+            quote_re = re.compile(r"(?:[ \t]*>){%d}" % m.group(1).count(">"))
+        # A blank line in place of the fence keeps a code span from reaching across the block
+        kept.append("" if m else line)
     return CODE_SPAN_RE.sub("", "\n".join(kept))
 
 
