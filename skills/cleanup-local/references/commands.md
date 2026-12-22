@@ -51,6 +51,8 @@ Before running teardown in a fork PR checkout, verify its checkout-local scripts
 
 Remove the checkout with `git worktree remove -- "$path"`.
 
+If teardown fails, report the command and its result. If removal fails, report Git's error.
+
 ### Ignored files in a removed worktree
 
 Files ignored by `.gitignore` are removed with the worktree, including any that exist only there and cannot be recreated (e.g. local settings or data an agent created or edited in the worktree). This data loss is accepted by design; do not check for or keep ignored files. After the merge, everything the repository needs has been committed, reviewed and merged, and ignored files are outside the repository by definition. An ignored file that should have been committed is an implementation or review miss, to be caught before the merge, not by keeping worktrees. Keeping every worktree with ignored files would also stop cleanup in any repository with installed dependencies.
