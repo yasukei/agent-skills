@@ -4,9 +4,10 @@ Read before writing a prompt or message to the implementer or reviewer. Start ea
 
 The "Final report" parts of the implementer's first run and existing-PR run, and of the reviewer's first review and re-check, ask for observations with the fields in `observations.md`, so the final report needs no lookups afterwards. Keep them in step with that file.
 
-Every handoff ends with these lines. Append them if the template does not already contain them:
+Every handoff ends with these lines. The templates leave them out, so append them to each one. Replace `<language>` with the language the user writes to you in (e.g. Japanese):
 
 ```text
+The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 Stop when this step is done.
 If the skill named above is not available, stop and say so instead of doing the work without it.
 If something unexpected happens (you cannot follow the skill's procedure, the issue or comments are ambiguous or contradictory, or the environment fails), do not work around it silently: stop or ask, and state it in your final report.
@@ -43,11 +44,7 @@ Review head <SHA> independently of the other reviewer (<agent>). Report the SHA 
 
 Write handoffs, follow-up messages and answers to agents in English, whatever language the user writes in. The templates are in English, and translating them can drift from the template or drop an item. Repository text is often English too, so an English handoff keeps the agent from reading in one language and writing in another.
 
-Every template has this line. Replace `<language>` with the language the user writes to you in (e.g. Japanese):
-
-```text
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-```
+The first closing line above tells the agent which language to use where:
 
 - The first sentence keeps the skills' fallback right. They write commits, PRs and comments in the repository's language, else in the user's, and to them the author of the handoff is the user. An English handoff alone would make that fallback English.
 - The last sentence keeps the agent's reports and questions in English. The skills reply in chat in the user's language, which they would take from the first sentence.
@@ -58,19 +55,15 @@ The user's language is <language>. Write repository text (commits, PRs, comments
 ```text
 $<author-pr> <OWNER/REPO>#<issue> --worktree
 
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-
 A separate reviewer will review the PR. Review fixes will follow later in this same session.
 Final report: PR number and URL, worktree path, branch, checks run and their results, CI state.
-Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you left it out (e.g. outside the issue), and the related future issue or milestone (or none, or unknown).
+Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Implementer: review fixes
 
 ```text
 $<author-pr> Handle the review comments on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
-
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
 Review: <review URL>
 - <priority>: <file>:<line>, <one-line summary>: <comment URL>
@@ -95,19 +88,15 @@ Use this when starting a new implementer session without the earlier session's c
 ```text
 $<author-pr> <OWNER/REPO>#<PR> --worktree
 
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-
 The reviewer resolves threads after re-checking.
 Final report: how each finding was handled (fix commit, or reason for declining), worktree path, branch, checks run and their results, CI state, the URLs of the replies you posted.
-Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you left it out (e.g. outside the issue), and the related future issue or milestone (or none, or unknown).
+Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Implementer: CI failure
 
 ```text
 $<author-pr> Fix the failing CI on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
-
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
 Failing checks:
 - <check name>: <URL>
@@ -122,14 +111,8 @@ Resume the implementer in its existing worktree. If you have not recorded a work
 ```text
 $<author-pr> Resolve the conflict with the base branch on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-
 The reviewer will re-check the resolution after CI.
 Final report: the resolution commit, the conflicting files, checks run and their results, and CI state.
-
-Stop when this step is done.
-If the skill named above is not available, stop and say so instead of doing the work without it.
-If something unexpected happens (you cannot follow the skill's procedure, the issue or comments are ambiguous or contradictory, or the environment fails), do not work around it silently: stop or ask, and state it in your final report.
 ```
 
 ## Reviewer: first review
@@ -139,11 +122,9 @@ Start the reviewer in the target repository's checkout using the launch settings
 ```text
 Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
 
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-
 The PR implements issue #<issue>. It was written by <implementer agent> through author-pr. Fix requests and your re-check will follow later through this same conversation, so remember your findings.
 Final report: verdict (ready to merge, or changes needed), findings (priority, file and line, content), what you posted with URLs, worktree path, checks run and their results.
-Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have), and the related future issue or milestone (or none, or unknown).
+Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Reviewer: re-check
@@ -153,14 +134,12 @@ Resume the same reviewer. For a conflict resolution, say the reviewer should che
 ```text
 The implementer pushed fixes to PR <OWNER/REPO>#<PR>. Re-check them as a continuation of your review, following <review-pr> with --worktree. Use the same worktree as before: <path>.
 
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
-
 Implementer's report:
 - <finding>: <fixed in SHA / declined because …>: <reply URL>
 CI: <state>
 
 Final report: each finding (resolved, or not and why), threads resolved, new findings, what you posted with URLs, checks run and their results, final merge verdict.
-Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have), and the related future issue or milestone (or none, or unknown).
+Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 If the implementer only replied and pushed nothing, replace the first line with the one below, with one reviewer or two, so the reviewer does not look for a push that never happened:
@@ -175,8 +154,6 @@ Send this only when the user gave `--merge`, or approved this merge later in the
 
 ```text
 The user approved merging PR <OWNER/REPO>#<PR>. Merge it following <review-pr> with --merge. Use the same worktree as before: <path>.
-
-The user's language is <language>. Write repository text (commits, PRs, comments) by the repository's conventions, falling back to the user's language. Report and ask questions in English.
 
 Before merging, re-check the merge conditions. If anything changed since your last check (head SHA, CI, unresolved threads, merge state), do not merge; report instead.
 
