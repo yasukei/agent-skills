@@ -46,7 +46,7 @@ Read "Finding a PR from an issue" in `references/monitoring.md` before lookup.
 
 - If several candidates are open, ask the user which to review.
 - If there is no PR or the selected PR is a draft, report that and end.
-- If ready for review, announce the PR and follow the first review or re-check row above, just as for a direct PR request.
+- If ready for review, announce the PR and follow the first review or re-check row above.
 
 In the review, check that the PR meets the issue's requirements and has no unrelated changes.
 
@@ -79,7 +79,7 @@ Read `references/monitoring.md` before checking new commits and replies.
 
 ## 5. Decide whether it can be merged
 
-Read `references/merging.md` before deciding. Check that every finding thread this skill opened is resolved, no other reviewer's thread or Request changes remains, CI passes, there are no conflicts, branch protection is met, the PR is not a draft, the description matches the implementation, and the head SHA is the last one checked.
+Read `references/merging.md` before deciding. Check that `scripts/review_threads.sh` read every thread, every finding thread this skill opened is resolved, no other reviewer's thread or Request changes remains, CI passes, there are no conflicts, branch protection is met, the PR is not a draft, the description matches the implementation, and the head SHA is the last one checked.
 
 - When the author is a different account, post an Approve pinned to the checked SHA once every merge condition except branch protection is met, **whether or not `--merge` was given**. Post a fresh Approve when a re-check clears a new head, because `author-pr` counts approval only for the current head.
 - Report all unmet conditions and end if any remain.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Fake gh for the pr_status.sh, wait_pr_head.sh, wait_ci.sh and scan.sh tests. Output and exit status are set through environment variables.
-#   FAKE_GRAPHQL       file printed to stdout by gh api graphql
+# Fake gh for the pr_status.sh, review_threads.sh, wait_pr_head.sh, wait_ci.sh and scan.sh tests. Output and exit status are set through environment variables.
+#   FAKE_GRAPHQL       file printed to stdout by gh api graphql. A request with a cursor gets
+#                      <file>.<id>.<cursor> instead (id is empty if not sent), or, if <that file>.err exists,
+#                      its content on stderr and exit status 1
 #   FAKE_GRAPHQL_ERR   stderr of gh api graphql (when FAKE_GRAPHQL_RC is non-zero)
 #   FAKE_GRAPHQL_RC    exit status of gh api graphql (when non-zero, FAKE_GRAPHQL is not printed)
 #   FAKE_CHECKS_OUT    stdout of gh pr checks
@@ -30,6 +32,10 @@ case "$1 ${2:-}" in
       esac
     done
     if [ -n "${cursor:-}" ]; then
+      if [ -f "$FAKE_GRAPHQL.$id.$cursor.err" ]; then
+        cat "$FAKE_GRAPHQL.$id.$cursor.err" >&2
+        exit 1
+      fi
       cat "$FAKE_GRAPHQL.$id.$cursor"
     else
       cat "$FAKE_GRAPHQL"
