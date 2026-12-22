@@ -49,6 +49,11 @@ SHARED_FILES = [
         "review-issue/scripts/signature.sh",
         "discuss-issue/scripts/signature.sh",
     ),
+    (
+        "author-pr/scripts/ci_checks.sh",
+        "review-pr/scripts/ci_checks.sh",
+        "orchestrate-issue/scripts/ci_checks.sh",
+    ),
 ]
 
 # Pick up references/... scripts/... assets/... in the body.

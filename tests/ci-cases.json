@@ -60,6 +60,25 @@
     ]}
   },
   {
+    "name": "check runs: a queued rerun without a start time is the latest",
+    "rule": "A queued check without a start time has yet to start, so it is newer than any check that has one.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old", "check_suite": {"id": 1}},
+      {"name": "test", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/test-new", "check_suite": {"id": 2}},
+      {"name": "lint", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/lint-new", "check_suite": {"id": 2}},
+      {"name": "lint", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/lint-old", "check_suite": {"id": 1}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"},
+      {"id": 12, "check_suite_id": 2, "name": "CI", "event": "pull_request"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pending"},
+      {"name": "lint", "workflow": "CI", "url": "https://ci/lint-new", "result": "pending"}
+    ]}
+  },
+  {
     "name": "Actions: a queued job without a start time uses its run's start or creation time",
     "rule": "For queued jobs use the run start or creation time. The latest start wins whether its run is listed first or last.",
     "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
@@ -366,12 +385,295 @@
     "expect": {"error": true}
   },
   {
+    "name": "check runs: a response for workflow runs without the list is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "{}",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: truncated JSON for workflow runs is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "{\"workflow_runs\": [",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: an empty body for workflow runs is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: workflow runs without a name and event are an error",
+    "rule": "A workflow run without the fields that match it to a check could merge unrelated checks and hide a failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[{"check_suite_id": 1}, {"check_suite_id": 2}]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: workflow runs without an event are an error",
+    "rule": "A workflow run without the fields that match it to a check could merge unrelated checks and hide a failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[{"check_suite_id": 1, "name": "CI"}, {"check_suite_id": 2, "name": "CI"}]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a workflow run without a check suite leaves its suite unknown",
+    "rule": "The name and the check suite are optional in GitHub's schema. A run without them cannot name a suite, so the suite is unknown.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a workflow run without a name leaves its suite unknown",
+    "rule": "The name and the check suite are optional in GitHub's schema. A run without them cannot name a suite, so the suite is unknown.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 2, "check_suite_id": 2, "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a check suite that is not a number is an error",
+    "rule": "An optional field may be missing or null, but not of another type.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": "2", "name": "CI", "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a workflow name that is not a string is an error",
+    "rule": "An optional field may be missing or null, but not of another type.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": 5, "event": "push"}
+    ]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a null workflow run is an error",
+    "rule": "A workflow run without the fields that match it to a check could merge unrelated checks and hide a failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[null]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: suites whose workflow has a null name stay separate",
+    "rule": "GitHub allows a null workflow name. It does not identify a workflow, so the suites are unknown.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[{"check_suite_id": 1, "name": null, "event": "push"}, {"check_suite_id": 2, "name": null, "event": "push"}]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: unnamed workflows stay separate",
+    "rule": "A workflow without a name is identified by its ID, so it cannot hide a failure in another unnamed workflow.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 2, "check_suite_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T02:00:00Z"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a rerun of an unnamed workflow replaces its old result",
+    "rule": "A rerun replaces the old result of the same workflow, which its ID identifies when the name is missing.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T02:00:00Z"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: unnamed workflows stay separate",
+    "rule": "A workflow without a name is identified by its ID, so it cannot hide a failure in another unnamed workflow.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 2, "check_suite_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T02:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: a rerun of an unnamed workflow replaces its old result",
+    "rule": "A rerun replaces the old result of the same workflow, which its ID identifies when the name is missing.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "check_suite_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 1, "check_suite_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T02:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: unnamed workflow runs without a workflow ID stay separate",
+    "rule": "Nothing shows that the runs belong to the same workflow.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "name": null, "event": "push", "status": "completed", "conclusion": "success"},
+      {"id": 12, "name": null, "event": "push", "status": "completed", "conclusion": "success"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: a missing workflow name is an empty string",
+    "rule": "The workflow is always a string, also for a job and for a run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "startup_failure", "created_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-12"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": null, "workflow": "", "url": "https://ci/run-12", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "check runs: a check without a suite matches a workflow run without one",
+    "rule": "The check suite is optional on both sides. A workflow run without one must not affect checks that have a suite.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": null},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[{"id": 11, "workflow_id": 1, "check_suite_id": null, "name": "CI", "event": "push"}]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/second", "result": "pass"}
+    ]}
+  },
+  {
     "name": "check runs: a failure other than a permission error does not fall back to Actions",
     "rule": "Only a permission error selects the Actions fallback.",
     "check_runs": {"error": "gh: Server Error (HTTP 502)"},
     "workflow_runs": [[]],
     "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
     "expect": {"error": true}
+  },
+  {
+    "name": "check runs: another failure that mentions HTTP 403 does not fall back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: upstream returned HTTP 403 (HTTP 502)"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a multi-line failure that mentions HTTP 403 does not fall back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: upstream returned HTTP 403\nBad gateway (HTTP 502)"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: HTTP 403 without a message falls back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: HTTP 403"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"source": "actions", "checks": [{"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pass"}]}
+  },
+  {
+    "name": "check runs: HTTP 403 followed by advice falls back to Actions",
+    "rule": "Only the status of the request itself selects the Actions fallback, not one named in its message.",
+    "check_runs": {"error": "gh: Resource protected by organization SAML enforcement. (HTTP 403)\nAuthorize in your web browser: https://github.com/orgs/o/sso"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"source": "actions", "checks": [{"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pass"}]}
   },
   {
     "name": "commit statuses: an empty body is an error",

@@ -22,7 +22,7 @@ mkdir -p "$FAKE_REST_DIR"
 # gh api graphql error where GraphQL is not available (Claude Code on the web)
 GRAPHQL_403='gh: GitHub GraphQL is not available from Claude Code sessions; use the REST API (gh api repos/{owner}/{repo}/...). (HTTP 403)'
 # Current PR head and an earlier commit
-SHA=abc123
+SHA=abc1230000000000000000000000000000000000
 OLDER_SHA=abc012
 
 # Path of the file the fake gh api <path> returns
@@ -821,5 +821,54 @@ echo '{}' >"$(rest_file repos/o/r/actions/runs/42/jobs)"
 run_once
 assert_eq 1 "$((RC != 0))" "invalid jobs fail"
 assert_eq "" "$OUT" "no verdict"
+
+# How the script uses the result of ci_checks.sh, with a stub in its place
+
+mkdir "$WORK/stub"
+cp "$SCRIPT" "$WORK/stub/"
+cat >"$WORK/stub/ci_checks.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >"$STUB_ARGS"
+printf '%s' "$STUB_OUT"
+exit "$STUB_RC"
+STUB
+chmod +x "$WORK/stub/ci_checks.sh"
+export STUB_ARGS="$WORK/stub/args"
+real_script="$SCRIPT"
+SCRIPT="$WORK/stub/pr_status.sh"
+write_pr OPEN MERGEABLE "[$(review me COMMENTED "$COMPLETE")]" '[]' '[]'
+
+t "ci_checks.sh result: buckets, links and source are passed on"
+export STUB_RC=0 STUB_OUT='{"source":"actions","limits":["x"],"checks":[
+  {"name":"a","workflow":"CI","state":"SUCCESS","bucket":"pass","url":"u1","details_url":null},
+  {"name":"b","workflow":"CI","state":"TIMED_OUT","bucket":"fail","url":"u2","details_url":"d2"},
+  {"name":"c","workflow":"CI","state":"CANCELLED","bucket":"cancel","url":"u3","details_url":null},
+  {"name":"d","workflow":"","state":"PENDING","bucket":"pending","url":null,"details_url":null},
+  {"name":"e","workflow":"","state":"ERROR","bucket":"fail","url":null,"details_url":null}]}'
+for route in run_once run_rest; do
+  "$route"
+  assert_verdict ci_failing false "$route"
+  assert_eq "o/r $SHA" "$(cat "$STUB_ARGS")" "asks for the PR head"
+  assert_eq actions "$(field .checks_source)" "source"
+  assert_eq '[{"name":"b","state":"TIMED_OUT","bucket":"fail","link":"d2","workflow":"CI"},{"name":"c","state":"CANCELLED","bucket":"cancel","link":"u3","workflow":"CI"},{"name":"e","state":"ERROR","bucket":"fail","link":"","workflow":""}]' \
+    "$(jq -c .ci.failing <<<"$OUT")" "failing checks"
+  assert_eq '["d"]' "$(jq -c .ci.pending <<<"$OUT")" "pending checks"
+done
+
+t "ci_checks.sh result: an empty list is reported as none"
+STUB_OUT='{"source":"check-runs","limits":[],"checks":[]}'
+run_rest
+assert_eq 0 "$RC" "exit status"
+assert_eq none "$(field .ci.summary)" "not passing"
+
+t "ci_checks.sh result: unverified CI gives no verdict"
+STUB_RC=3 STUB_OUT=""
+for route in run_once run_rest; do
+  "$route"
+  assert_eq 1 "$RC" "$route exit status"
+  assert_eq "" "$OUT" "$route prints no result"
+  assert_contains "$ERR" "Failed to read CI through REST" "$route stderr"
+done
+SCRIPT="$real_script"
 
 done_testing

@@ -31,6 +31,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
 - Files shared between skills are byte-identical. Each skill is installed on its own, so a shared file is copied into each skill that uses it. `SHARED_FILES` lists the groups below. A missing copy is an error. A group is skipped only when none of its skills exists.
   - `author-pr` and `review-pr` share `references/review-protocol.md`.
   - `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue` share `scripts/signature.sh`.
+  - `author-pr`, `review-pr` and `orchestrate-issue` share `scripts/ci_checks.sh`.
 
 ## `scripts/check-plugin-policy.py`
 
@@ -54,7 +55,8 @@ Runs [lint.sh](lint.sh) (`bash -n` and `shellcheck` on `scripts/*.sh`, `skills/*
 - **`test_signature.sh`** (`scripts/signature.sh` of `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue`): runs the script under `env -i` with only the variables each case sets (Claude Code cloud and local, Codex, an explicit `--agent`, inherited or mixed hints, no environment), and feeds `pr_status.sh` (with the fake `gh`, on both paths) comments that carry a signature before the original markers.
 - **`test_detect_env.sh`** (`skills/setup-dev-env/scripts/detect.sh`): builds repositories in a temporary directory (Node, Python, Yarn classic and berry, other ecosystems, empty) and runs the script under `env -i` with fake tools on `PATH`, so the report does not depend on what this machine has installed.
 - **`test_wait_ci.sh`** (`skills/orchestrate-issue/scripts/wait_ci.sh`): uses the fake `gh` to drive check runs, commit statuses, and PR mergeability. It checks success, failure, timeout, no CI, re-runs, conflicts, head changes, and usage and API errors. It also exercises the HTTP 403 fallback to Actions, including queued workflows and jobs, failed jobs and commit statuses, latest attempts, deduplication across paginated runs and jobs, large and empty responses, and forbidden Actions endpoints.
-- **`test_ci_cases.sh`** (`pr_status.sh` and `wait_ci.sh`): serves the REST responses in [ci-cases.json](ci-cases.json) to both scripts and checks the result and which checks are left after deduplication. The expected results follow the rules in `skills/review-pr/references/github-commands.md` ("CI with limited permissions"). When a rule changes, change the case first. The header of the test describes the case format.
+- **`test_ci_checks.sh`** (`scripts/ci_checks.sh` of `author-pr`, `review-pr` and `orchestrate-issue`): uses the fake `gh` to check the output format, the reported limits, the number of requests, and usage errors.
+- **`test_ci_cases.sh`** (`ci_checks.sh`, `pr_status.sh` and `wait_ci.sh`): serves the REST responses in [ci-cases.json](ci-cases.json) to all three scripts and checks the result and which checks are left after deduplication. Each case states the rule its expected result follows. When a rule changes, change the case first. The header of the test describes the case format. `test_pr_status.sh` and `test_wait_ci.sh` also replace `ci_checks.sh` with a stub to check how each caller handles its results, empty lists and errors.
 - **`test_safety_check.sh`** (`skills/cleanup-local/scripts/safety_check.sh`): builds temporary repositories in a path with spaces and covers passed, blocked and inconclusive results of the guard, worktree, private ref and ignored path checks. Every call also verifies that no worktree or ref was changed.
 - **`test_discuss_markers.sh`** (`skills/discuss-issue/scripts/markers.jq`): feeds comment bodies to the filter and checks that only a post's own footer block (marker line, blank line, signature) sets its kind, round and session. Inline marker examples such as the one in issue #79, blockquoted copies, fenced copies (closed, nested or unclosed) and markers without a signature count as plain comments, while a footer after the signature, CRLF line endings and paginated input still parse.
 - **`test_validate_skills.sh`** (`scripts/validate-skills.py`): breaks a skill created in a temporary directory one thing at a time and checks that validation fails and reports where.
@@ -69,6 +71,15 @@ Dependabot updates the pinned action SHAs together with their `# vX.Y.Z` comment
 ## CI jobs
 
 The results of all jobs are combined in the `ci-ok` job. Branch protection only needs `ci-ok` as the required check; when adding a job, add it to `ci-ok`'s `needs`.
+
+## Manual review-pr CI scenarios
+
+Use a disposable repository and a token for which `gh pr checks` reports `Resource not accessible` or HTTP 403, so the reviewer runs `scripts/ci_checks.sh`. Request a review with `--merge` on a PR with no findings.
+
+- With a failed or pending check, expect its name in the report and no merge.
+- With no CI in the repository, expect the report to say that no CI was found, not that CI passed.
+- With a token that cannot read commit statuses, expect exit status 3, a report that CI is unverified, and no merge.
+- With a token that cannot read check runs, expect the report to repeat the entry in `limits`.
 
 ## Manual review-issue scenarios
 

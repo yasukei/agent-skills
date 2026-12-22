@@ -43,6 +43,9 @@ add_shared_skills() {
     printf '#!/bin/sh\n' >"$WORK/skills/$skill/scripts/signature.sh"
     chmod +x "$WORK/skills/$skill/scripts/signature.sh"
   done
+  for skill in author-pr review-pr orchestrate-issue; do
+    cp "$WORK/skills/$skill/scripts/signature.sh" "$WORK/skills/$skill/scripts/ci_checks.sh"
+  done
   for skill in author-pr review-pr; do
     echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
   done
@@ -320,6 +323,21 @@ for skill in create-issue investigate-issue review-issue discuss-issue; do
   echo 'echo changed' >>"$WORK/skills/$skill/scripts/signature.sh"
   run_validate
   assert_fails_with "skills/author-pr/scripts/signature.sh and skills/$skill/scripts/signature.sh: shared files differ"
+done
+
+# ---------------------------------------------------------------------------
+for skill in review-pr orchestrate-issue; do
+  t "$skill CI script differs"
+  make_skill
+  add_shared_skills
+  echo 'echo changed' >>"$WORK/skills/$skill/scripts/ci_checks.sh"
+  run_validate
+  assert_fails_with "skills/author-pr/scripts/ci_checks.sh and skills/$skill/scripts/ci_checks.sh: shared files differ"
+
+  t "$skill CI script is missing"
+  rm "$WORK/skills/$skill/scripts/ci_checks.sh"
+  run_validate
+  assert_fails_with "skills/$skill/scripts/ci_checks.sh: shared file not found"
 done
 
 # ---------------------------------------------------------------------------
