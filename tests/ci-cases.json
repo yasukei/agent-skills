@@ -406,6 +406,14 @@
     "expect": {"error": true}
   },
   {
+    "name": "Actions: an empty body for workflow runs is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified. An empty body is not an empty list.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": "",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
     "name": "Actions: a failed request for workflow runs is an error",
     "rule": "The fallback needs the workflow runs, so they are a required request here.",
     "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
@@ -424,6 +432,21 @@
     "jobs": {
       "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test"}]],
       "21": "{}"
+    },
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: an empty body for jobs is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified. An empty body is not a run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 21, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test"}]],
+      "21": ""
     },
     "statuses": [[]],
     "expect": {"error": true}
