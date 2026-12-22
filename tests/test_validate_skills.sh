@@ -37,7 +37,7 @@ EOF
 # Build a matching set of shared files for all signing skills.
 add_shared_skills() {
   local skill
-  for skill in author-pr review-pr orchestrate-issue create-issue investigate-issue review-issue discuss-issue; do
+  for skill in author-pr review-pr orchestrate-issue create-issue investigate-issue review-issue discuss-issue cleanup-local; do
     cp -r "$WORK/skills/my-skill" "$WORK/skills/$skill"
     sed -i "s/^name: my-skill\$/name: $skill/" "$WORK/skills/$skill/SKILL.md"
     printf '#!/bin/sh\n' >"$WORK/skills/$skill/scripts/signature.sh"
@@ -46,6 +46,10 @@ add_shared_skills() {
   for skill in author-pr review-pr orchestrate-issue; do
     cp "$WORK/skills/$skill/scripts/signature.sh" "$WORK/skills/$skill/scripts/ci_checks.sh"
   done
+  for skill in author-pr review-pr cleanup-local; do
+    cp "$WORK/skills/$skill/scripts/signature.sh" "$WORK/skills/$skill/scripts/worktree_guard.sh"
+  done
+  rm "$WORK/skills/cleanup-local/scripts/signature.sh"
   for skill in author-pr review-pr; do
     echo protocol >"$WORK/skills/$skill/references/review-protocol.md"
   done
@@ -265,7 +269,7 @@ make_skill
 add_shared_skills
 run_validate
 assert_eq 0 "$RC" "exit status ($ERR)"
-assert_contains "$OUT" "8 skills ok: author-pr, create-issue, discuss-issue, investigate-issue, my-skill, orchestrate-issue, review-issue, review-pr" "stdout"
+assert_contains "$OUT" "9 skills ok: author-pr, cleanup-local, create-issue, discuss-issue, investigate-issue, my-skill, orchestrate-issue, review-issue, review-pr" "stdout"
 
 # ---------------------------------------------------------------------------
 t "shared files differ"
@@ -338,6 +342,21 @@ for skill in review-pr orchestrate-issue; do
   rm "$WORK/skills/$skill/scripts/ci_checks.sh"
   run_validate
   assert_fails_with "skills/$skill/scripts/ci_checks.sh: shared file not found"
+done
+
+# ---------------------------------------------------------------------------
+for skill in review-pr cleanup-local; do
+  t "$skill worktree guard script differs"
+  make_skill
+  add_shared_skills
+  echo 'echo changed' >>"$WORK/skills/$skill/scripts/worktree_guard.sh"
+  run_validate
+  assert_fails_with "skills/author-pr/scripts/worktree_guard.sh and skills/$skill/scripts/worktree_guard.sh: shared files differ"
+
+  t "$skill worktree guard script is missing"
+  rm "$WORK/skills/$skill/scripts/worktree_guard.sh"
+  run_validate
+  assert_fails_with "skills/$skill/scripts/worktree_guard.sh: shared file not found"
 done
 
 # ---------------------------------------------------------------------------

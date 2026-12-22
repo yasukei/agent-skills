@@ -30,7 +30,7 @@ Agent skills shared by Claude Code and Codex. Most work here is editing a skill 
 - Skills that call `gh` must also work when GitHub GraphQL returns HTTP 403 (cloud sessions). Use REST (`gh api repos/...`) alone where it does the job, and document GraphQL only where REST cannot. Apply this when commands are next edited, not to all skills at once.
 - CI fallback, deduplication and completion rules live only in `scripts/ci_checks.sh`, copied byte-identical into `author-pr`, `review-pr` and `orchestrate-issue` because skills install independently. Change every copy and `tests/ci-cases.json` in the same PR, and do not copy the rules into a caller or reference, so they cannot drift apart.
 - `author-pr` and `review-pr` interoperate through comment markers, priority labels and completion signals. Change both in the same PR.
-- `cleanup-local`, `author-pr` and `review-pr` share the worktree guard path, worktree ID rule, guard lifetime and Git lock reason format. Update all three in the same PR when changing this contract, so cleanup and agent startup stay coordinated.
+- The worktree guard's path, worktree ID rule and token-checked release live only in `scripts/worktree_guard.sh`, copied byte-identical into `author-pr`, `review-pr` and `cleanup-local`. The script reports a Git lock as facts. What a lock means, how long the guard is held and the Git lock reason format stay in each skill's text. Update all three skills in the same PR when changing this contract, so cleanup and agent startup stay coordinated, and keep it compatible with older copies, because skills install independently.
 
 ## Before pushing
 

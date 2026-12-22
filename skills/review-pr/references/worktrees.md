@@ -64,15 +64,22 @@ Keep hooks disabled per command on creation and refresh: Git otherwise runs `pos
 
 ## Guard startup of a linked worktree
 
-Acquire the shared guard before using the linked checkout. Under the guard, verify its identity and read its lock state and reason from `git worktree list --porcelain -z`. Recheck clean status when reusing a dedicated `--worktree` checkout.
+Acquire the shared guard before using the linked checkout, so `cleanup-local` cannot remove it during startup. Set `guard_script` to the absolute path of `scripts/worktree_guard.sh` in this skill's own directory. Never run a copy from the target or PR checkout, because it may hold unreviewed changes. `repo_dir` is a checkout already verified to belong to the target repository.
+
+```bash
+"${guard_script:?}" acquire "${repo_dir:?}" "${worktree:?}"      # prints guard=<path> and token=<token>
+"${guard_script:?}" lock-state "${repo_dir:?}" "${worktree:?}"   # prints lock=<locked | unlocked> and reason=<reason>
+"${guard_script:?}" release "${guard:?}" "${token:?}"
+```
+
+- **Exit status.** Continue only on 0. For `acquire` and `lock-state`, 1 (the guard is held, or this is not a linked worktree of the repository), 2 (inconclusive) and any other status mean stop. For `release`, a nonzero status means the guard was not released: leave it in place and report it. Status 0 from `lock-state` means only that the lock was read, not that the checkout may be used.
+- **Token.** Record the printed `guard` and `token` for the whole run, because shell variables may not survive a tool call and the guard may be held until the run stops. Release a guard only with `release` and the token this run received, never by deleting it, because another run may own it. Report a guard left behind by a crash.
+
+With the guard held, run `lock-state`, then decide as below. Recheck clean status when reusing a dedicated `--worktree` checkout.
 
 - If unlocked, run `git worktree lock --reason "pr-review ${repo:?}#${pr:?}" "${worktree:?}"`. Release the guard after locking succeeds and keep the Git lock for the run.
 - If already locked, an in-place run may continue under a pre-existing lock from outside these skills. For dedicated `--worktree` reuse, accept a pre-existing lock only if you can verify it belongs to this session's harness. A matching reason alone is insufficient. If continuing, report the existing lock and its reason and keep the guard until the run stops. This protects the checkout even if the owner releases its Git lock. Leave that Git lock to its owner.
 - Keep the original lock prefixes so older and newer runs recognize each other. Treat an existing `issue-to-pr` or `pr-review` lock as possible agent use and stop. This includes `issue-to-pr OWNER/REPO branch <branch-or-SHA>` before a PR or issue exists. Also stop if the guard is unavailable, verification fails, or a needed Git lock cannot be acquired. Release any guard this run acquired and report the reason.
-
-The startup and cleanup guard is the directory `<common-dir>/agent-skills-worktree-guards/<worktree-id>`. Use Git's absolute common directory and the linked worktree's absolute Git directory (`git -C "$worktree" rev-parse --path-format=absolute --git-common-dir` and `git -C "$worktree" rev-parse --absolute-git-dir`). Verify the common directory is the target repository's and that the Git directory is directly under its `worktrees/` directory. Use that Git directory's final component as the ID, because Git can give the worktree a different ID than its checkout basename.
-
-Create the parent with `mkdir -p` and acquire the guard with plain `mkdir "$guard"`, which succeeds for only one caller. Release it with `rmdir "$guard"` only if this run acquired it. The guard lives outside the linked worktree's Git directory so removal cannot clear it while cleanup still holds it. Report failures and any guard left behind by a crash. Leave an existing guard in place, because another run may own it.
 
 ## Review and follow-up checks
 
@@ -102,6 +109,6 @@ With `--merge`, retain the existing merge conditions and pin the merge to the la
 
 ## Report and resume
 
-When the run stops for any reason, finish worktree commands. Unlock with `git worktree unlock "${worktree:?}"` only if the current Git lock is the one this run acquired. Release any guard still held by this run. Report release failures. A crashed run can leave a lock or guard, which `cleanup-local` skips and reports.
+When the run stops for any reason, finish worktree commands. Unlock with `git worktree unlock "${worktree:?}"` only if the current Git lock is the one this run acquired. Release any guard still held by this run with its recorded token. Report release failures. A crashed run can leave a lock or guard, which `cleanup-local` skips and reports.
 
 Keep the review worktree for resuming and report the PR URL, absolute path and checked SHA. If it is inside the main worktree, report that test runners in the main worktree can reach PR code there. Point to `cleanup-local` for removal after the merge. On resumption, verify its identity, status and the current PR head again, because an existing directory may hold an old head.
