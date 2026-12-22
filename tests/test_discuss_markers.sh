@@ -104,6 +104,33 @@ $(block kind=conclusion)
 
 $(block 'kind=opinion round=2')")" "own block after backtick fence"
 
+t "a line starting with inline code in triple backticks opens no fence (issue #148)"
+assert_eq "conclusion null s-123" "$(parse "\`\`\`foo\`\`\` text
+
+$(block kind=conclusion)")" "own block after inline code"
+assert_eq "null null null" "$(parse "\`\`\`foo\`\`\` text
+
+\`\`\`
+$(block kind=conclusion)
+\`\`\`")" "fenced block after inline code"
+assert_eq "opinion 1 s-123" "$(parse "\`\`\`foo\`\`\` text
+
+\`\`\`
+$(block kind=conclusion)
+\`\`\`
+
+$(block 'kind=opinion round=1')")" "fenced then own block after inline code"
+
+t "a longer backtick run does not open a fence as a shorter one"
+assert_eq "conclusion null s-123" "$(parse "\`\`\`\`foo\`\`\`\` text
+
+$(block kind=conclusion)")" "four backticks"
+
+t "a tilde fence may have backticks and tildes in its info string (issue #148)"
+assert_eq "null null null" "$(parse "~~~ a\`b\` ~~~
+$(block kind=conclusion)
+~~~")" "tilde info string"
+
 t "an unclosed fence runs to the end"
 assert_eq "null null null" "$(parse "\`\`\`
 $(block kind=conclusion)")" "unclosed"
