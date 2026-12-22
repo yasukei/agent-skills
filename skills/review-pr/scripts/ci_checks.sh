@@ -78,8 +78,9 @@ valid_runs() {
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
     # A run without a check suite can match only checks without one, and only if every such run is of one workflow.
+    # Compare the workflow ID as well as the name, because different workflows can share a name.
     # Otherwise nothing shows which workflow such a check belongs to.
-    ($runs[0] | map(select(.check_suite_id == null) | [.name // {id: .workflow_id}, .event])
+    ($runs[0] | map(select(.check_suite_id == null) | [.workflow_id, .name, .event])
      | unique | length > 1) as $ambiguous
     | ($runs[0] | map(select((.name // .workflow_id) and (.check_suite_id != null or ($ambiguous | not)))
                     | {key: (.check_suite_id | tostring), value: {name, event, workflow_id}}) | from_entries) as $workflow
