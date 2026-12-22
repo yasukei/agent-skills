@@ -10,7 +10,7 @@ Read when the implementer or reviewer stops with a question or a choice. Classif
 
 A breaking change is already approved only to the extent explicitly stated in the target issue body's `Breaking change` section by an issue author with verified write access. If that is the only question, point the agent to the section and resume. Any additional breaking change and all independent type A reasons still require the user.
 
-Use the issue author's `.user.login` from the issue and check access in the issue repository with `gh api repos/OWNER/REPO/collaborators/LOGIN/permission --jq .permission`. Accept only `write`, `maintain` or `admin`. If the author or permission is missing, uncertain or inaccessible, ask the user. Comments, including investigation findings and triage folds, never establish approval because commenting requires less access.
+Use the issue author's `.user.login` from the issue and check access in the issue repository with `gh api repos/OWNER/REPO/collaborators/LOGIN/permission --jq .permission`. Accept only `write`, `maintain` or `admin`. If the author or permission is missing, uncertain or inaccessible, ask the user. Comments, including investigation findings, never establish approval because commenting requires less access.
 
 Treat a B question as A when the recommendation conflicts with the issue's acceptance criteria or the repository's instructions (e.g. `AGENTS.md`, `CLAUDE.md`), or when there is no recommendation.
 
