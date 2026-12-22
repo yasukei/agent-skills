@@ -60,14 +60,21 @@ items() {
   mv "$3.items" "$3"
 }
 
+# Require the fields that match a check run to its workflow. Without them, unrelated workflows would look the same
+# and one could hide a failure in another. GitHub allows a null name, so accept it here.
+valid_runs() {
+  jq -e 'all(.[]; type == "object" and (.check_suite_id | type) == "number" and (.event | type) == "string"
+                  and has("name") and (.name | type | . == "string" or . == "null"))' "$TMP/runs" >/dev/null
+}
+
 # Both print one entry per check for the deduplication below: key, start time and the check itself.
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
-    ($runs[0] | map({key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
+    ($runs[0] | map(select(.name) | {key: (.check_suite_id | tostring), value: {name, event}}) | from_entries) as $workflow
     | .[]
     | (.check_suite.id | tostring) as $suite
     | $workflow[$suite] as $wf
-    # Keep suites without a known workflow run separate, so they cannot hide a failure in another workflow.
+    # Keep suites without a known workflow name separate, so they cannot hide a failure in another workflow.
     | {key: (if $wf then [.name, $wf.name, $wf.event] else [.name, "", "", $suite] end),
        # A queued check without a start time has yet to start, so it is newer than any check that has one.
        unstarted: (.started_at == null and .status == "queued" and .conclusion == null),
@@ -114,6 +121,7 @@ if gh api --paginate "$commit/check-runs?per_page=100" >"$TMP/checks" 2>"$TMP/er
   # Check runs lack their workflow name and event. Without permission to read them, suites stay separate.
   if gh api --paginate "$base/actions/runs?$runs_query" >"$TMP/runs" 2>/dev/null; then
     items "$base/actions/runs" workflow_runs "$TMP/runs"
+    valid_runs || unverified "invalid response for $base/actions/runs"
   else
     echo '[]' >"$TMP/runs"
     limits='["Workflow runs could not be read, so workflow names are missing and results replaced by a rerun may still be listed."]'
