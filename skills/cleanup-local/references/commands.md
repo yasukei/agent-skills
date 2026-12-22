@@ -2,8 +2,6 @@
 
 Identify the canonical GitHub repository and verify the remote's **fetch** URL with `git remote -v`. Resolve an omitted target from the checkout's GitHub remote. Use the main entry from `git worktree list --porcelain -z` for the main checkout path. A bare main entry has no working directory to pull.
 
-Capture the invoking session's directory before changing directories. Record the main checkout's branch and HEAD before cleanup.
-
 ## Safety check script
 
 Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, because cleanup runs from other directories. Never run a copy from the candidate or a PR checkout, because it may hold unreviewed changes. The guard commands come from `scripts/worktree_guard.sh` beside it, which is shared with `author-pr` and `review-pr`. `repo_dir` is the main checkout's path (the repository itself if the main entry is bare).
@@ -16,7 +14,7 @@ Set `check` to the absolute path of this skill's `scripts/safety_check.sh`, beca
 "$check" ignored-paths "$main" "$default_sha"
 ```
 
-The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. If `release-guard` returns a nonzero status, the guard was not released: leave it in place and report it. The script never deletes a worktree or ref. The `worktree` and `private-ref` checks are inconclusive if Git's listing misses a registered worktree, because Git silently omits one whose administrative entry it cannot read. A pass describes only the moment of the check, so run it right before the step it protects.
+The first output line is `passed`, `blocked` or `inconclusive` with a reason, and the exit status is 0, 1 or 2. Treat every nonzero status as keep, including a script that cannot run. If `release-guard` returns a nonzero status, the guard was not released: leave it in place and report it. A pass describes only the moment of the check, so run it right before the step it protects.
 
 ## Prune branch tracking refs
 
@@ -37,42 +35,23 @@ After pruning, obtain `default_sha` from the exact `refs/heads/$default` entry i
 
 ## Check and remove a worktree
 
-### Exclude protected or active worktrees
+The `worktree` check needs no guard, so also use it to skip candidates early.
 
-The `worktree` check covers this section. It needs no guard, so also use it to skip candidates early.
-
-It compares physical paths so a symlink or a session in a subdirectory cannot hide the current worktree. It keeps the main entry, the worktree containing the session, and a candidate with another registered worktree nested inside it, because Git can recursively delete an ignored nested worktree even if that nested worktree is locked or dirty.
-
-It keeps every Git lock regardless of its reason, including `issue-to-pr OWNER/REPO branch <branch-or-SHA>` for work without an issue or PR number.
-
-It keeps dirty worktrees, and those with a rebase or bisect in progress even if status is clean, because the operation may still hold unfinished work. A missing checkout is inconclusive.
-
-### Match a merged PR
-
-- **Attached.** For an attached checkout, use the upstream and merged PR checks under "Check a local branch" and verify the worktree HEAD matches the checked branch SHA.
-- **Detached.** For a detached checkout, compare the full HEAD SHA with the `head_sha` values of merged PRs from the paginated target-repository lookup below. A closed but unmerged PR or an ancestor of a merged PR head does not qualify.
+For a detached checkout, compare the full HEAD SHA with the `head_sha` values of merged PRs from the paginated target-repository lookup below.
 
 ### Identify the applicable teardown
 
-Read both `AGENTS.md` and `CLAUDE.md` and any worktree instructions they reference. Use trusted target-repository instructions that apply to the candidate. Check the matched PR's historical merge tree (`merge_commit_sha` below) as well as the default branch, because teardown may have changed since an older checkout was set up. Keep the checkout and report why if the applicable teardown cannot be established.
+Read both `AGENTS.md` and `CLAUDE.md` and any worktree instructions they reference. Use trusted target-repository instructions that apply to the candidate. Check the matched PR's historical merge tree (`merge_commit_sha` below) as well as the default branch, because teardown may have changed since an older checkout was set up.
 
-### Coordinate with agent startup
+### Hold the guard through teardown and removal
 
-Set `worktree` to the verified candidate path. Acquire the guard with `acquire-guard` before the final worktree checks and hold it through teardown and removal. Release it with `release-guard` when done with the candidate, including when skipping it or when teardown or removal fails. Keep and report a candidate if the guard cannot be acquired. Git can check its worktree lock just before another process acquires that lock, then remove the worktree anyway. The guard serializes cleanup and startup in these skills. Git commands run outside these skills can bypass the guard.
+Record the printed `guard` and `token` for this candidate, because shell variables may not survive between tool calls and the worktree is gone after removal. Never remove a guard another way, because another run may own it. Report any guard left behind by a crash.
 
-Record the printed `guard` and `token` for this candidate, because shell variables may not survive between tool calls and the worktree is gone after removal. The token identifies the guard this run acquired. Never remove a guard another way, because another run may own it. Report failures and any guard left behind by a crash.
+Before running teardown in a fork PR checkout, verify its checkout-local scripts and configuration against trusted target-repository content, because the fork head can differ from the merged tree.
 
-### Recheck under the guard and run teardown
+Remove the checkout with `git worktree remove -- "$path"`.
 
-Run the `worktree` check with the HEAD and the branch or detached state that qualified under "Match a merged PR".
-
-Before running teardown in a fork PR checkout, verify its checkout-local scripts and configuration against trusted target-repository content, because the fork head can differ from the merged tree. Keep the checkout and report why if those inputs cannot be verified. Run any documented teardown from the candidate worktree. If teardown fails, keep the checkout and report the command and result.
-
-### Recheck after teardown and remove under the guard
-
-With the guard still held, repeat the `worktree` check and, for an attached branch, verify it still qualifies. Then run `git worktree remove -- "$path"` from outside the candidate. Never add `--force`, unlock a candidate, or detach its branch to get past a refusal. If removal fails, report the error and what remains of the checkout and keep its branch.
-
-Before deleting a branch that a worktree held, confirm the removal succeeded and repeat the branch checks.
+If teardown fails, report the command and its result. If removal fails, report Git's error.
 
 ### Ignored files in a removed worktree
 
@@ -102,19 +81,13 @@ List direct refs and their IDs under `refs/agent-skills/`. Match exactly three n
 
 Look up the number for an attributable ref in the target repository's issues endpoint, which covers issues, merged PRs and PRs closed without merging. Require `closed`, even when the number identifies an unmerged PR.
 
-### Recompute reachability before each deletion
+### Check reachability
 
-After checking GitHub, run the `private-ref` check for each candidate right before deleting it. Do not check several candidates first and delete them together: two may protect the same worktree HEAD, and each would pass while the other exists.
-
-The check blocks if the candidate is the only independent ref containing the HEAD of any worktree, attached or detached, including locked worktrees. A symbolic ref does not count as independent. The check is inconclusive if a worktree HEAD can't be inspected, apart from a bare checkout or an unborn branch with no commit.
-
-## Delete a checked branch or private ref
-
-Use `git update-ref --no-deref -d <ref> <checked SHA>` with the full direct ref name after its final checks. Report the name and SHA on success. If the SHA changed or a check was inconclusive, keep the ref and report why.
+The `private-ref` check blocks if the candidate is the only independent ref containing the HEAD of any worktree, attached or detached, including locked worktrees. A symbolic ref does not count as independent. The check is inconclusive if a worktree HEAD can't be inspected, apart from a bare checkout or an unborn branch with no commit.
 
 ## Main checkout
 
-Without `--pull`, leave the checkout untouched. With `--pull`, use the default SHA recorded after pruning.
+With `--pull`, use the default SHA recorded after pruning.
 
 Only with `--pull`, run the `ignored-paths` check, because a pull can overwrite ignored files even with clean status. It blocks on equal paths and file/directory prefix collisions between ignored local files and the incoming tree. If the checkout ignores case, names that differ only in case count as equal, and names that might be equal through Unicode folding or normalization are inconclusive.
 
@@ -130,7 +103,7 @@ if "$check" ignored-paths "$main" "$default_sha" &&
 fi
 ```
 
-Record the final branch or detached state and HEAD. Repeat the behind count against the same default SHA. Report both snapshots and the pull outcome or skip reason, including failed checks and unknown values.
+Record the final branch or detached state and HEAD. Repeat the behind count against the same default SHA.
 
 ## GitHub REST forms
 
