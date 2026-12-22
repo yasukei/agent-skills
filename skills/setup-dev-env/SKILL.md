@@ -64,7 +64,7 @@ If CI's latest run on the same commit is available (`gh run list --commit <sha>`
 
 - `git status --porcelain` shows no changes to tracked files (only ignored or untracked setup output). Revert anything setup changed by accident, and mention it.
 - Rerun the version check and one test command from a fresh shell (`bash -l -c '...'` in sbx) to confirm the setup survives a new shell.
-- Write the summary with `assets/summary-template.md`: environment, runtimes (required / source / active / matches), tools and install commands, test results, changes outside and inside the repository, what is not done and needs the user, and the commands to rerun.
+- Write the summary by completing every applicable section of `assets/summary-template.md`.
 
 ## Exit conditions
 

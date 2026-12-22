@@ -56,12 +56,12 @@ Include known ways to verify the outcome. Always preserve explicit owner confirm
 ## 5. Title, labels and metadata
 
 - Title: `<area>: <summary>` (e.g. `core: data types, tree IR, and UI–runtime protocol`). Match the area to the repository's existing divisions, such as the corresponding `area:*` label. For a bug, describe the symptom, not the fix (e.g. `runtime: TON timer does not fire after coldReset`).
-- Labels: choose from existing ones (`gh label list`). Besides area labels, add `bug` to a bug if it exists. Do not create labels that do not exist.
+- Labels: choose from existing ones. Besides area labels, add `bug` to a bug if it exists. Do not create labels that do not exist.
 - Set the milestone and parent issue if known.
-- Language: the title and body follow the language of the repository's existing issues and PRs (check with `gh issue list --state all --limit 10` and `gh pr list --state all --limit 10`). If there are none, use the user's language.
+- Language: the title and body follow the language of the repository's existing issues and PRs. If there are none, use the user's language.
 - Section headings (Goal, Scope, Summary, Reproduction, etc.) stay in English even when the body is in another language. When using the repository's template, keep that template's headings as they are.
 
-Use the target repository for language lookups. See `references/github-commands.md` for scoped commands and REST alternatives.
+Look up labels, recent issues and recent PRs in the target repository with the commands in `references/github-commands.md`.
 
 ## Link parent issues and file dependencies
 

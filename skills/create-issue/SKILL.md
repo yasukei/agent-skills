@@ -7,13 +7,13 @@ description: Write and create GitHub issues in a fixed format (task and bug temp
 
 Write self-contained issues in a consistent format. Implementers and reviewers use the acceptance criteria as written to decide when the work is complete, so make them verifiable.
 
-For GitHub commands, see `references/github-commands.md`. If HTTP 403 says GraphQL is unavailable, use the REST alternatives there.
+For GitHub commands, see `references/github-commands.md`.
 
 ## 1. Prepare the draft
 
 Before writing the body, read `references/issue-format.md` for template precedence, format, metadata and filing order.
 
-For several issues, repeat steps 1–3 in dependency order. Keep a dependent draft unsigned until all its prerequisites have real issue numbers. For example, if B depends on A, file A through steps 2–3 first. If GitHub assigns A #123, put `- #123` under B's `Depends on` before signing B. While awaiting approval for A, you can show B as an unsigned preview.
+For several issues, repeat steps 1–3 in dependency order. Show dependent previews unsigned, and insert the real prerequisite numbers under `Depends on` before signing.
 
 Sign each body once with `scripts/signature.sh` after any parent line so readers can identify the author. Follow "Signature" in the issue format. Save the signed draft in a separate temporary file for each issue to avoid shell quoting errors.
 
@@ -25,4 +25,4 @@ Sign each body once with `scripts/signature.sh` after any parent line so readers
 
 ## 3. File the issue
 
-Pass the signed file with `--body-file` or the REST equivalent. Reuse it unchanged for retries. Follow the filing order and parent linking rules in the issue format. After creation, post the issue URL.
+Pass the signed file as the body. Reuse it unchanged for retries. Follow the filing order and parent linking rules in the issue format. After creation, post the issue URL.
