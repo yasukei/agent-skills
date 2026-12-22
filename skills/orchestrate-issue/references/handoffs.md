@@ -21,6 +21,14 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
 
+## Results and failures
+
+Start and resume agents and read their results as in `agent-cli.md`.
+
+- If a required action was denied or its success cannot be confirmed, report the denial to the user and stop before using the result.
+- If a call fails, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly. Never treat a failed call as a review verdict.
+- Treat a report as the agent's account. Check a claim that decides your next step, such as the PR number or CI state, with `gh` (`github-commands.md`) before acting on it.
+
 ## Two reviewers
 
 For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never the other's, because each works in a separate checkout.
@@ -76,8 +84,8 @@ Final report: how each finding was handled (fix commit, or reason for declining)
 If an issue already has an open PR (e.g. from an earlier session), continue from it instead of starting over:
 
 - Start a new reviewer. It will ask before resolving threads of the earlier reviewer's session; that is a type A question for the user.
-- For fixes, read `agent` and `session` from the PR body's `agent-signature`. If `agent` matches the selected implementer (`codex` for `--implementer codex`, `claude-code` for `--implementer claude`), resume that session with `codex exec resume` (`references/codex.md`) or `claude -p --resume` (`references/claude.md`).
-- If the signature is missing, names a different agent, or gives an unusable session ID (for example a Claude Code cloud `cse_…` ID), start a new session with the selected implementer and the PR as the target, using "Implementer: existing PR" below. Use the same fallback when the CLI reports that it could not reopen the saved session and the implementer never started. That case takes precedence over the general stop-on-failure rule in `references/claude.md`.
+- For fixes, read `agent` and `session` from the PR body's `agent-signature`. If `agent` matches the selected implementer (`codex` for `--implementer codex`, `claude-code` for `--implementer claude`), resume that session (`agent-cli.md`).
+- If the signature is missing, names a different agent, or gives an unusable session ID (for example a Claude Code cloud `cse_…` ID), start a new session with the selected implementer and the PR as the target, using "Implementer: existing PR" below. Use the same fallback when the CLI reports that it could not reopen the saved session and the implementer never started. That case takes precedence over the general stop-on-failure rule in "Results and failures" above.
 - Report missing permissions, unavailable skills, and all other resume failures to the user and stop, including failures after the implementer starts work.
 
 ## Implementer: existing PR

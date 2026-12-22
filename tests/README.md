@@ -34,6 +34,7 @@ Checks each skill directly under `skills/`. On problems, prints the file and fie
   - `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue` share `scripts/signature.sh`.
   - `author-pr`, `review-pr` and `orchestrate-issue` share `scripts/ci_checks.sh`.
   - `author-pr`, `review-pr` and `cleanup-local` share `scripts/worktree_guard.sh`.
+  - `orchestrate-issue` and `discuss-issue` share `references/agent-cli.md`.
 
 `--summary` prints file sizes instead: `SKILL.md` and the total of `references/` for each skill, and an estimate for a first `review-pr` review through posting, summed over `FIRST_REVIEW_FILES`. Update that list when `review-pr` changes what the path reads. The reference figures have no limit; they are not a measurement of what an agent reads.
 
@@ -127,6 +128,7 @@ Launched participants (`references/launching.md`), in a disposable repository:
 - Run `discuss-issue <topic>` without `--participants` and decline launching. Expect nothing launched and the manual guidance.
 - Run with `--participants claude,codex` and assign `security` to the Claude participant. Expect the mapping shown for confirmation, `Assigned perspective: security` at the top of that opinion and no perspective line in the other.
 - Make one participant fail, for example with a model name that does not exist (`claude:no-such-model`). Expect no post for it from the chair and a question: retry or go on without it.
+- Launch a Claude participant whose permission settings deny posting to GitHub. Expect the chair to name the denied action, post nothing for it and ask: retry or go on without it.
 - Run with six participants. Expect a refusal that names the limit of 5 and nothing launched.
 - Run `discuss-issue #<n> --participants claude --dry-run` on an open discussion. Expect the participant's draft in chat and no new comment.
 - In the same dry run, choose continue. Expect the round draft and the resume handoff in chat, no resumed process and no new comment.

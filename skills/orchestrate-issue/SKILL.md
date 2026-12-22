@@ -14,8 +14,9 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 - Use `--implementer` to select the agent for `author-pr` and `--reviewers` to select the agents for `review-pr`. Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
 - Keep each role in its own session. If the same agent is selected for implementation and review, tell the user once at the start that the review uses the same agent in a separate session. Proceed without asking for confirmation.
-- Always start Codex via `codex exec` (`references/codex.md`). The plugin companion overrides sandbox settings for writes.
-- Always start Claude Code agents via `claude -p` and resume with `--resume` (`references/claude.md`).
+- Read `references/agent-cli.md` before starting or resuming any agent, and when reading its result.
+- Always start Codex via `codex exec`. The plugin companion overrides sandbox settings for writes.
+- Always start Claude Code agents via `claude -p`.
 - In Claude Code too, never use Agent tool subagents: a subagent signs with this session's ID.
 - Record each role's thread or session ID and resume that same agent for follow-ups to preserve context.
 - Respect the user's setup. Never change permissions, model or effort.
