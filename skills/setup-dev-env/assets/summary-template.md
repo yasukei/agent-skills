@@ -24,7 +24,7 @@
 | Command | Result | Notes |
 |---|---|---|
 | `CI=true pnpm test` | ✅ 214 passed | |
-| `uv run pytest` | ❌ 2 failed / 98 passed | `test_x` looks like a code bug: <one line> |
+| `uv run --no-sync pytest` | ❌ 2 failed / 98 passed | `test_x` looks like a code bug: <one line> |
 
 ### Changes made
 - Outside the repository: <installed Node 20.11.1 with nvm; appended 2 lines to `/etc/sandbox-persistent.sh`; none>

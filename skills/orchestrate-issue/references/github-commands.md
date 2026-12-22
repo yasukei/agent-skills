@@ -37,7 +37,7 @@ Continue the sole open match, including a `Refs` PR, to avoid starting a second 
 
 ## Waiting for CI
 
-Run `scripts/wait_ci.sh` once in the background. It loops by itself, so wait for the command to exit. It reads check runs and commit statuses through REST, so it works where GraphQL returns HTTP 403, and it covers CI that reports only commit statuses. If the check-runs request returns HTTP 403, it reads jobs from the latest attempt of each GitHub Actions workflow run for that head SHA and still reads commit statuses. It checks mergeability during the wait and again when CI finishes. It returns as soon as GitHub reports a conflict because a conflicting PR may register no CI.
+Run `scripts/wait_ci.sh` once in the background. It loops by itself, so wait for the command to exit. It reads check runs and commit statuses through REST, so it works where GraphQL returns HTTP 403, and it covers CI that reports only commit statuses. It checks mergeability during the wait and again when CI finishes. It returns as soon as GitHub reports a conflict because a conflicting PR may register no CI.
 
 ```bash
 "${skill_dir:?}/scripts/wait_ci.sh" "${pr:?}" "${repo:?}"

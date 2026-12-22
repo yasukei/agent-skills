@@ -26,11 +26,11 @@ The same calls work for the other locations in `references/issue-format.md` (`.g
 
 ## Creating the issue
 
-`/tmp/issue-body.md` is the signed draft. Omit the label or milestone line if there is none.
+`BODY_FILE` is this issue's own signed draft, a separate temporary file for each issue. Omit the label or milestone line if there is none.
 
 ```bash
 gh api repos/<owner>/<repo>/issues -X POST \
-  -f title="<title>" -F body=@/tmp/issue-body.md \
+  -f title="<title>" -F body=@BODY_FILE \
   -f 'labels[]=<label>' \
   -F milestone=<milestone number> \
   --jq '{number, id, url: .html_url}'

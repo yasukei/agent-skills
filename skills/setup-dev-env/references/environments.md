@@ -7,7 +7,7 @@
 Every Bash call of an agent runs a new non-interactive shell. `~/.bashrc` is usually not read, and a shell function (nvm, sdkman) or `eval "$(... activate)"` from one call is gone in the next. Choose one:
 
 - Prefix each command with the activation (`. "$NVM_DIR/nvm.sh" && nvm use && npm test`). Always works; use it while experimenting.
-- Prefer managers whose shims are files on PATH (mise shims, volta, pyenv shims, asdf), or tool-run commands (`uv run`, `poetry run`, `mise exec --`), which need no activation.
+- Prefer managers whose shims are files on PATH (mise shims, volta, pyenv shims, asdf), or tool-run commands (`uv run --no-sync`, `poetry run`, `mise exec --`), which need no activation.
 - Persist it for later sessions, as below. Then verify from a fresh shell (`bash -l -c 'node --version'`).
 
 ## sbx sandbox

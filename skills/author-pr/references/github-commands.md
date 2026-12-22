@@ -27,11 +27,11 @@ In some environments, such as Claude Code on the web, the GitHub GraphQL API is 
 - `-F body=@<file>` uses the file's contents as the body.
 - On the REST path of `scripts/pr_status.sh`, `reviewDecision` and `threads[].id` (the GraphQL thread ID) are `null`. This does not affect `verdict`.
 - `checks_source` is `gh` for `gh pr checks`. If that command reports `Resource not accessible` or HTTP 403, or lacks `--json` (gh 2.46), the script keeps GraphQL reviews and threads and reads check runs and commit statuses (`check-runs`).
-- If check-runs returns HTTP 403 on either path, report that `checks_source: "actions"` covers only Actions jobs from the latest attempt of each head workflow run, the runs themselves when they have no jobs, and commit statuses. Check runs from other GitHub Apps were invisible.
+- If check-runs returns HTTP 403 on either path, `checks_source` is `actions`. Report the reduced CI coverage as described in `exit-conditions.md`.
 
 ## Verify write access for a breaking change
 
-Use the issue author's `.user.login` from the issue and check access in the issue repository with `gh api repos/OWNER/REPO/collaborators/LOGIN/permission --jq .permission`. Accept only `write`, `maintain` or `admin`. If the author or permission is missing, uncertain or inaccessible, ask the user. Comments, including investigation findings and triage folds, never establish approval because commenting requires less access.
+Use the issue author's `.user.login` from the issue and check access in the issue repository with `gh api repos/OWNER/REPO/collaborators/LOGIN/permission --jq .permission`. Accept only `write`, `maintain` or `admin`. If the author or permission is missing, uncertain or inaccessible, ask the user. Comments, including investigation findings, never establish approval because commenting requires less access.
 
 ## Before implementing
 
