@@ -20,7 +20,7 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 - For `claude -p`, check `.claude/skills/<name>/SKILL.md` in the target checkout and then `~/.claude/skills/<name>/SKILL.md`. Use the plugin name if neither exists. The Codex skill list cannot tell you what Claude Code has installed.
 - For Codex, check `.agents/skills/<name>/SKILL.md` in the target checkout and then `~/.agents/skills/<name>/SKILL.md`. Use the plugin name if neither exists.
 
-Use the templates as written for the default roles. For a Claude Code implementer, replace `$<author-pr>` with `Run the skill <author-pr>`. For a Codex reviewer, start the handoff with `$<review-pr>` and the relevant arguments.
+Use the templates as written for Claude Code in either role. For Codex in either role, start the handoff with `$<skill>` (`$<author-pr>` or `$<review-pr>`) and the relevant arguments instead of `Run the skill <skill>`.
 
 ## Results and failures
 
@@ -53,7 +53,7 @@ The first closing line above tells the agent which language to use where:
 ## Implementer: first run
 
 ```text
-$<author-pr> <OWNER/REPO>#<issue> --worktree
+Run the skill <author-pr> <OWNER/REPO>#<issue> --worktree
 
 A separate reviewer will review the PR. Review fixes will follow later in this same session.
 Final report: PR number and URL, worktree path, branch, checks run and their results, CI state.
@@ -63,7 +63,7 @@ Also report each thing you noticed but left out of the PR: your head SHA, file:l
 ## Implementer: review fixes
 
 ```text
-$<author-pr> Handle the review comments on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+Run the skill <author-pr>. Handle the review comments on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 Review: <review URL>
 - <priority>: <file>:<line>, <one-line summary>: <comment URL>
@@ -86,7 +86,7 @@ If an issue already has an open PR (e.g. from an earlier session), continue from
 Use this when starting a new implementer session without the earlier session's context. Omit the worktree path so `author-pr` can find or create the checkout for the PR.
 
 ```text
-$<author-pr> <OWNER/REPO>#<PR> --worktree
+Run the skill <author-pr> <OWNER/REPO>#<PR> --worktree
 
 The reviewer resolves threads after re-checking.
 Final report: how each finding was handled (fix commit, or reason for declining), worktree path, branch, checks run and their results, CI state, the URLs of the replies you posted.
@@ -96,7 +96,7 @@ Also report each thing you noticed but left out of the PR: your head SHA, file:l
 ## Implementer: CI failure
 
 ```text
-$<author-pr> Fix the failing CI on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+Run the skill <author-pr>. Fix the failing CI on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 Failing checks:
 - <check name>: <URL>
@@ -109,7 +109,7 @@ Final report: the cause, the fix commit (or why it is unrelated to this PR), che
 Resume the implementer in its existing worktree. If you have not recorded a worktree for an existing PR, follow "Existing PR" above, omit the sentence specifying the path, and ask for the path and branch in the final report. If review findings also need work, add the review URL, findings and reporting requirements from "Implementer: review fixes" before the closing lines. Include any failing check links reported for the same head.
 
 ```text
-$<author-pr> Resolve the conflict with the base branch on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
+Run the skill <author-pr>. Resolve the conflict with the base branch on PR <OWNER/REPO>#<PR> --worktree. Use the same worktree as before: <path>.
 
 The reviewer will re-check the resolution after CI.
 Final report: the resolution commit, the conflicting files, checks run and their results, and CI state.
