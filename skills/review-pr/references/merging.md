@@ -8,7 +8,7 @@ Only `--merge` or an explicit request to merge authorizes a merge. A readiness q
 
 ## Merge conditions
 
-Check readiness on every pass, even without merge authorization. The PR is ready when all of these hold:
+Check readiness on every pass, even without merge authorization. List the threads for conditions 1 and 2 with `scripts/review_threads.sh` ("Listing, replying to and resolving threads" in `github-commands.md`). If it exits with status 3 or prints `complete: false`, both are unmet, because an unresolved thread may be missing from the list. The PR is ready when all of these hold:
 
 1. Every finding thread this skill opened is resolved (deferred ones too, after checking the issue). That includes threads from another or unknown session ("Thread ownership" in `review-protocol.md`): while the user has not answered whether to resolve one, it stays open and the PR cannot be merged.
 2. No other reviewer's thread is unresolved and no Request changes remains. Another agent's `review-pr` thread (a different `agent` in the root comment's signature) is another reviewer's thread, even with the `<!-- pr-review -->` marker. If one remains, do not merge; ask the user.

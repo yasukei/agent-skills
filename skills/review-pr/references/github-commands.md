@@ -21,7 +21,7 @@ In some environments `gh api graphql` and every `gh` command that uses GraphQL i
 | PR information | `gh pr view` | `gh api repos/OWNER/REPO/pulls/NUMBER` |
 | CI state | `gh pr checks` | `scripts/ci_checks.sh OWNER/REPO HEAD_SHA` (“CI with limited permissions” below) |
 | Recent PRs | `gh pr list` | `gh api "repos/OWNER/REPO/pulls?state=all&per_page=5"` |
-| List threads | GraphQL `reviewThreads` | `gh api repos/OWNER/REPO/pulls/NUMBER/ccr/review_threads` (CCR route) |
+| List threads | `scripts/review_threads.sh OWNER/REPO NUMBER` | Same script. It switches to the CCR route itself on HTTP 403 |
 | Reply to a thread | GraphQL `addPullRequestReviewThreadReply` | `gh api repos/OWNER/REPO/pulls/NUMBER/comments/ROOT_COMMENT_ID/replies -X POST -f body=...` |
 | Resolve | GraphQL `resolveReviewThread` | `gh api repos/OWNER/REPO/pulls/NUMBER/ccr/comments/ROOT_COMMENT_ID/resolve -X POST` (CCR route) |
 | Comment on the PR | `gh pr comment` | `gh api repos/OWNER/REPO/issues/NUMBER/comments -X POST -f body=...` |
@@ -30,7 +30,7 @@ In some environments `gh api graphql` and every `gh` command that uses GraphQL i
 | PRs for an issue | GraphQL `closedByPullRequestsReferences` | `cross-referenced` events in `gh api repos/OWNER/REPO/issues/ISSUE_NUMBER/timeline` |
 | Merge | `gh pr merge` | `gh api repos/OWNER/REPO/pulls/NUMBER/merge -X PUT -f merge_method=... -f sha=HEAD_SHA` |
 
-- Review threads cannot be listed or resolved through REST, so use the CCR route (`repos/OWNER/REPO/pulls/NUMBER/ccr/...`) provided by the cloud proxy. It works only in cloud environments; where GraphQL works, keep using GraphQL.
+- Review threads cannot be resolved through REST, so use the CCR route (`repos/OWNER/REPO/pulls/NUMBER/ccr/...`) provided by the cloud proxy. It works only in cloud environments; where GraphQL works, keep using GraphQL.
 - Paths outside the repository, such as `search/issues`, may be unavailable. Use endpoints under `repos/OWNER/REPO/...` instead.
 
 ## Contents
@@ -161,32 +161,23 @@ The author's login: `gh api repos/OWNER/REPO/pulls/NUMBER --jq .user.login`. You
 
 ## 3. Listing, replying to and resolving threads
 
-List the threads (resolved or not, and their comments):
+List the threads (resolved or not, and their comments) with this skill's script. Do not query them by hand: a query that stops after one page, or a route that this environment lacks, can hide an unresolved thread.
 
 ```bash
-gh api graphql -f query='
-query($owner:String!, $repo:String!, $number:Int!) {
-  repository(owner:$owner, name:$repo) {
-    pullRequest(number:$number) {
-      reviewThreads(first:100) {
-        nodes {
-          id
-          isResolved
-          isOutdated
-          path
-          line
-          comments(first:50) {
-            nodes { databaseId body author { login } createdAt url }
-          }
-        }
-      }
-    }
-  }
-}' -F owner=OWNER -F repo=REPO -F number=NUMBER
+scripts/review_threads.sh OWNER/REPO NUMBER > THREADS_JSON
 ```
 
-- A `review-pr` thread is one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `agent-signature` ("Thread ownership" in `review-protocol.md`); read `agent` and `session` as in "Reading the signature" below.
-- Whether the author replied is decided by whether the last comment lacks the marker.
+It tries GraphQL first, uses the CCR route only on HTTP 403, and prints `source`, `complete`, `problems` and `threads`. Each thread has `id`, `resolved`, `outdated`, `path`, `line`, `rootCommentId`, `prReview`, `signature`, `authorRepliedLast` and `comments`.
+
+- **Exit status 3 or `complete: false`** means that threads or comments are missing from the list or could not be read in full. The PR is not ready to merge: report every entry in `problems`, and do not read the list as "no unresolved threads".
+- `prReview` is `true` for a `review-pr` thread, one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `signature` ("Thread ownership" in `review-protocol.md`). Compare its `agent` and `session` with your own in `SIG_FILE`; `null` means no signature (posted before signatures existed), or an unread root if `prReview` is `null` too.
+- `authorRepliedLast` is `true` when the last comment is a reply without the marker. Check that comment's `author` when people other than the PR author comment.
+
+An overview without the comment bodies:
+
+```bash
+jq '{complete, problems, threads: [.threads[] | del(.comments)]}' THREADS_JSON
+```
 
 Reply to a thread:
 
@@ -220,17 +211,7 @@ gh pr comment PR_URL --body-file BODY_FILE
 
 ### Without GraphQL
 
-List the threads through the CCR route. It returns only each thread's state and comment IDs, so look up bodies and authors by ID in the review comment list:
-
-```bash
-gh api repos/OWNER/REPO/pulls/NUMBER/ccr/review_threads
-# [{"resolved":false,"outdated":false,"path":"src/foo.py","line":42,"comment_ids":[123,456]}, ...]
-gh api --paginate "repos/OWNER/REPO/pulls/NUMBER/comments?per_page=100" \
-  --jq '.[] | {id, user: .user.login, body, created_at, in_reply_to_id, html_url}'
-```
-
-- `comment_ids` are in posting order, and the first is the thread's first comment (the root comment). The thread ID (`THREAD_ID`) is not available, so reply and resolve by the root comment's ID.
-- Whether a thread is a `review-pr` thread, and whether it has a reply, is decided by the marker, as with GraphQL; whether this run may resolve it, by the root comment's signature ("Reading the signature" below).
+`scripts/review_threads.sh` prints `null` as the `id` of every thread here, so reply and resolve by the root comment's ID (`ROOT_COMMENT_ID`, the thread's `rootCommentId`).
 
 Reply to a thread (REST; also works where GraphQL works):
 
@@ -261,32 +242,15 @@ gh api repos/OWNER/REPO/issues/NUMBER/comments -X POST -F body=@BODY_FILE
 
 ### Reading the signature
 
-A comment's `agent` and `session` come from the last `agent-signature` line in its body; `null` means no signature (posted before signatures existed). Compare a thread root's values with your own, read from `SIG_FILE` the same way, as in "Thread ownership" in `review-protocol.md`.
+`scripts/review_threads.sh` already prints the signature of each thread's root. For reviews, `agent` and `session` come from the last `agent-signature` line in the body; `null` means no signature. They tell which marked reviews are your own when recovering the last checked SHA ("On new commits" in `monitoring.md`):
 
 ```bash
-# Once per run: the jq definition used below, in a file outside the repository
+# The jq definition, in a file outside the repository
 cat > SIG_JQ_FILE <<'JQ'
 def sig: [(.body // "") | match("<!-- agent-signature v=1 agent=(\\S+) model=\\S+ effort=\\S+ session=(\\S+) -->"; "g")]
   | last | if . == null then null else {agent: .captures[0].string, session: .captures[1].string} end;
 JQ
 
-# Your own agent and session
-jq -n --rawfile body SIG_FILE "$(cat SIG_JQ_FILE)"' {body: $body} | sig'
-
-# With GraphQL: each thread's root marker and signature (THREADS_JSON is the output of the reviewThreads query above)
-jq "$(cat SIG_JQ_FILE)"' .data.repository.pullRequest.reviewThreads.nodes[]
-  | {id, isResolved, root: .comments.nodes[0].databaseId,
-     prReview: (.comments.nodes[0].body | contains("<!-- pr-review -->")), signature: (.comments.nodes[0] | sig)}' THREADS_JSON
-
-# Without GraphQL: the same for every root comment (match the IDs with comment_ids[0] from ccr/review_threads)
-gh api --paginate "repos/OWNER/REPO/pulls/NUMBER/comments?per_page=100" \
-  --jq "$(cat SIG_JQ_FILE)"' .[] | select(.in_reply_to_id == null)
-    | {id, prReview: (.body | contains("<!-- pr-review -->")), signature: sig}'
-```
-
-The same signature tells which marked reviews are your own when recovering the last checked SHA ("On new commits" in `monitoring.md`):
-
-```bash
 gh api --paginate "repos/OWNER/REPO/pulls/NUMBER/reviews?per_page=100" \
   --jq "$(cat SIG_JQ_FILE)"' .[] | select(.body | contains("<!-- pr-review -->"))
     | {id, commit_id, submitted_at, signature: sig}'
