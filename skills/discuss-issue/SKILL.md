@@ -37,8 +37,8 @@ Generate this run's signature first. Its `session=` value is your session.
 
 - `--participant`: act as a participant. Use it for a launched participant, or for a subagent, which signs with its parent's session ID (so at most one subagent per chair session).
 - `--chair`: take over as chair. If your session is not already the chair session, post a `kind=chair-handover` comment that names the previous chair session, because `/clear` or a restart changes the session ID. Then act as chair. If your session is `unknown`, confirm with the user first: the handover would make every later run ask which role to take.
-- Otherwise, if either your session or the chair session is `unknown` or missing, ask the user which role to take, because such a session cannot establish identity.
-- Otherwise act as chair when your session equals the chair session, else as a participant. A participant only posts an opinion, while the chair closes the issue, so an undetermined role stays a participant.
+- Otherwise, if either your session or the chair session is `unknown` or missing, ask the user which role to take and wait for the answer before acting, because such a session cannot establish identity.
+- Otherwise act as chair when your session equals the chair session, else as a participant.
 
 Report the role and why in chat before continuing.
 
