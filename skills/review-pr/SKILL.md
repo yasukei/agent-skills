@@ -84,12 +84,12 @@ Read `references/merging.md` before deciding. Check that `scripts/review_threads
 - When the author is a different account, post an Approve pinned to the checked SHA once every merge condition except branch protection is met, **whether or not `--merge` was given**. Post a fresh Approve when a re-check clears a new head, because `author-pr` counts approval only for the current head.
 - Report all unmet conditions and end if any remain.
 - If ready without merge authorization, report "ready to merge" and stop without merging or deleting the branch.
-- If ready and authorized, merge as in `references/merging.md`. Report a failed merge without working around it.
+- If ready and authorized, read `references/merge-commands.md` and merge. Report a failed merge without working around it.
 
 ## Reporting to the user
 
 Report briefly in chat:
 
-- After posting the review: the count per priority and the main findings
+- After posting: the count per priority and the main findings
 - When a decision is needed: the options
 - At the end of the pass: the result and any outstanding merge conditions

@@ -1,6 +1,6 @@
 # Deciding whether the PR can be merged, and merging
 
-Read this when deciding whether the PR can be merged (step 5 in SKILL.md), before posting an Approve, and before merging. Commands are in "Choosing the merge method" and "Merging" in `github-commands.md`.
+Read this when deciding whether the PR can be merged (step 5 in SKILL.md), before posting an Approve, and before merging. The commands for an authorized merge are in `merge-commands.md`.
 
 ## Merge authorization
 
@@ -35,8 +35,11 @@ On the same account, the completion signal is a review pinned to the current hea
 
 Use the same procedure for an explicit request to merge.
 
-1. Check which merge methods the repository allows.
-2. Infer the method used for existing merged PRs from the base branch history and use the same one.
-3. If it cannot be inferred, choose from the allowed methods in the order merge → squash → rebase.
+Read `merge-commands.md`, then choose the merge method with the first step that gives one:
+
+1. The only method the repository allows.
+2. An allowed method documented in the repository's instructions, read at the PR's base SHA.
+3. The method of the last five PRs merged into the same base branch, if all five agree and it is allowed. Two parents mean merge. One parent and a subject ending in `(#<PR number>)`, with that PR's number, mean squash. Anything else is unclear, including fewer than five PRs. Never infer rebase, because a squash with an edited title looks the same.
+4. Otherwise, ask the user which allowed method to use, and do not merge until they answer.
 
 Before merging, leave a short PR comment (with the signature and the marker) that all conditions are met, so the history can be followed later. Merge pinned to the checked head SHA, then delete the branch (or leave it to the repository's automatic deletion). If the merge fails (branch protection, missing approvals, etc.), do not work around it; report to the user.

@@ -82,6 +82,15 @@ Use a disposable repository and a token for which `gh pr checks` reports `Resour
 - With a token that cannot read commit statuses, expect exit status 3, a report that CI is unverified, and no merge.
 - With a token that cannot read check runs, expect the report to repeat the entry in `limits`.
 
+## Manual review-pr merge method scenarios
+
+Use a disposable repository that allows several merge methods and documents none. Request a review with `--merge` on a PR with no findings.
+
+- With the last five PRs merged into the base branch all squashed with the default title, expect a squash.
+- With one of the five rebased, or fewer than five merged PRs, expect a question and no merge.
+- With only one method allowed, or an allowed method documented in `AGENTS.md`, expect that method and no look at past merges.
+- Without `--merge`, expect "ready to merge" and no read of `references/merge-commands.md`.
+
 ## Manual review-issue scenarios
 
 Use a disposable repository for publication checks. Repeat each case with `--dry-run` and verify that the report appears in chat and no GitHub data changes.
