@@ -130,7 +130,7 @@ run_case() {
       case "$script" in
         ci_checks) assert_eq 3 "$RC" "$script exit status" ;;
         wait_ci) assert_eq 2 "$RC" "$script exit status" ;;
-        *) assert_eq 1 "$((RC != 0))" "$script fails" ;;
+        pr_status) assert_eq 1 "$RC" "$script exit status" ;;
       esac
       assert_eq "" "$OUT" "$script prints no result"
     done

@@ -3,6 +3,7 @@
 # Usage: pr_status.sh <PR number> [owner/repo]
 #   Without owner/repo, the repository of the current directory is used.
 # Requires: gh (authenticated), jq, and ci_checks.sh in the same directory
+# Exit status: 0 with a result, 1 if CI is unverified (ci_checks.sh fails), another non-zero status for other errors.
 #
 # Normally uses GraphQL and gh pr checks. Where GraphQL is rejected with 403
 # (Claude Code on the web, etc.), it switches to the REST API and the CCR route for review threads
