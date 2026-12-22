@@ -13,17 +13,10 @@ gh api repos/OWNER/REPO \
   --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge}'
 ```
 
-Only if step 3 is reached, read the last five PRs merged into the base branch. Each line shows the PR number, the number of parents of its merge commit and the commit's subject:
+Only if step 3 is reached, read the last five PRs merged into the base branch. Each line of output shows the PR number, the number of parents of its merge commit and the commit's subject. Exit status 3 means that the list could not be read, so step 3 gives no method:
 
 ```bash
-gh api --method GET repos/OWNER/REPO/pulls -f state=closed -f base=BASE_BRANCH \
-  -f sort=updated -f direction=desc -F per_page=100 \
-  --jq '[.[] | select(.merged_at)] | sort_by(.merged_at) | .[-5:][] | "\(.number) \(.merge_commit_sha)"' |
-while read -r number sha; do
-  printf '#%s ' "$number"
-  gh api "repos/OWNER/REPO/commits/$sha" \
-    --jq '"parents=\(.parents | length) \(.commit.message | split("\n")[0])"'
-done
+scripts/recent_merges.sh OWNER/REPO BASE_BRANCH
 ```
 
 ## Merging
