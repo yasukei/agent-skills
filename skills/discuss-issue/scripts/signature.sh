@@ -14,7 +14,8 @@
 #   agent    --agent, else the environment when exactly one agent's hints are present
 #            (CLAUDECODE=1 for Claude Code, CODEX_THREAD_ID for Codex), else unknown
 #   model    --model, else ANTHROPIC_MODEL (claude-code only), else unknown
-#   effort   --effort, else CLAUDE_EFFORT (claude-code only), else unknown
+#   effort   CLAUDE_EFFORT (claude-code only), else --effort, else unknown. The variable wins because agents
+#            have passed guessed efforts
 #   session  claude-code: CLAUDE_CODE_REMOTE_SESSION_ID (cloud), else CLAUDE_CODE_SESSION_ID (local)
 #            codex: CODEX_THREAD_ID; otherwise unknown
 # Environment variables are read only for the resolved agent, because one CLI launched from another can
@@ -110,7 +111,8 @@ session=""
 case "$agent" in
   claude-code)
     [ -n "$model" ] || model="$(from_env "${ANTHROPIC_MODEL:-}")"
-    [ -n "$effort" ] || effort="$(from_env "${CLAUDE_EFFORT:-}")"
+    env_effort="$(from_env "${CLAUDE_EFFORT:-}")"
+    effort="${env_effort:-$effort}"
     # In a cloud session, CLAUDE_CODE_SESSION_ID is the container's own ID and cannot be traced from the web
     session="$(from_env "${CLAUDE_CODE_REMOTE_SESSION_ID:-}")"
     [ -n "$session" ] || session="$(from_env "${CLAUDE_CODE_SESSION_ID:-}")"

@@ -41,7 +41,7 @@ gh api --paginate "repos/${repo:?}/issues/${number:?}/timeline?per_page=100" \
 
 ## Signature and your session
 
-Use distinct files outside the checkout in a private temporary directory. Replace AGENT with `claude-code` or `codex`. Supply `--model MODEL_ID` and `--effort EFFORT` only for values your instructions state, so the signature never relies on a guess. Codex prefers recorded turn metadata.
+Use distinct files outside the checkout in a private temporary directory. Replace AGENT with `claude-code` or `codex`. Supply `--model MODEL_ID` only if your instructions state the model. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it, so the signature never relies on a guess. Codex prefers recorded turn metadata.
 
 ```bash
 "${skill_dir:?}/scripts/signature.sh" --agent AGENT > "${signature:?}"

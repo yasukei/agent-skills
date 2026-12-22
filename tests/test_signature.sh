@@ -61,9 +61,19 @@ t "Claude Code local: CLAUDE_CODE_SESSION_ID, model and effort from the environm
 sig CLAUDECODE=1 ANTHROPIC_MODEL=claude-sonnet-5-5 CLAUDE_EFFORT=medium CLAUDE_CODE_SESSION_ID=0f6e-uuid
 assert_signature "Claude Code" claude-code claude-sonnet-5-5 medium 0f6e-uuid "local"
 
-t "arguments win over the environment"
+t "Claude Code: --model wins over ANTHROPIC_MODEL, but CLAUDE_EFFORT wins over --effort"
 sig CLAUDECODE=1 ANTHROPIC_MODEL=from-env CLAUDE_EFFORT=low CLAUDE_CODE_SESSION_ID=s1 -- --model from-arg --effort max
-assert_signature "Claude Code" claude-code from-arg max s1 "arguments"
+assert_signature "Claude Code" claude-code from-arg low s1 "both set"
+
+t "Claude Code: --effort is used when CLAUDE_EFFORT is missing, empty or unusable, else unknown"
+sig CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=s1 -- --effort max
+assert_signature "Claude Code" claude-code unknown max s1 "missing variable"
+sig CLAUDECODE=1 CLAUDE_EFFORT= CLAUDE_CODE_SESSION_ID=s1 -- --effort max
+assert_signature "Claude Code" claude-code unknown max s1 "empty variable"
+sig CLAUDECODE=1 "CLAUDE_EFFORT=very high" CLAUDE_CODE_SESSION_ID=s1 -- --effort max
+assert_signature "Claude Code" claude-code unknown max s1 "unusable variable"
+sig CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=s1
+assert_signature "Claude Code" claude-code unknown unknown s1 "neither"
 
 t "Codex: CODEX_THREAD_ID is the session; use arguments when logs are unavailable"
 sig CODEX_THREAD_ID=019a-thread -- --model gpt-5.5-codex --effort xhigh

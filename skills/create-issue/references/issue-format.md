@@ -73,9 +73,9 @@ Use the target repository for language lookups. See `references/github-commands.
 Sign each new issue body and any new comment once, including when using a repository template. If showing an exact draft for approval, include the signature so the user sees what will be posted. Use this skill's absolute directory for `skill_dir` and a temporary file outside the repository for `SIG_FILE`.
 
 ```bash
-"${skill_dir:?}/scripts/signature.sh" --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
+"${skill_dir:?}/scripts/signature.sh" --agent AGENT --model MODEL_ID > SIG_FILE
 ```
 
-Use your own agent (`claude-code` or `codex`). Pass model and effort only when stated in your instructions so the signature never relies on a guess. For Codex the script prefers each value from the current thread's latest `turn_context`, then its argument, then `unknown`.
+Use your own agent (`claude-code` or `codex`). Pass `--model` only when your instructions state the model. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. This keeps guesses out of the signature. For Codex the script prefers each value from the current thread's latest `turn_context`, then its argument, then `unknown`.
 
 After the content, including any parent line, insert a blank line and the complete contents of `SIG_FILE`. Keep any retry marker on its own line immediately after the signature. Reuse the signed draft unchanged for publication and retries so the signature cannot be duplicated or change between attempts.

@@ -25,10 +25,10 @@ The author and the reviewer are often the same GitHub account, so login names ca
 
 ## Signature
 
-Every comment either side posts, and the PR description `author-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code` or `codex`), and `MODEL_ID` and `EFFORT` with the values your own instructions state; leave out an option whose value they do not state:
+Every comment either side posts, and the PR description `author-pr` writes, ends with a signature naming the agent, model, effort and conversation that produced it, so people can trace it and agents can tell reviewers apart. Generate it with `scripts/signature.sh` (in both skills) rather than by hand, so its format is identical across agents. Replace `AGENT` with the agent you are running in (`claude-code` or `codex`), and `MODEL_ID` with the model ID your own instructions state; leave out `--model` if they do not state it:
 
 ```bash
-scripts/signature.sh --agent AGENT --model MODEL_ID --effort EFFORT > SIG_FILE
+scripts/signature.sh --agent AGENT --model MODEL_ID > SIG_FILE
 ```
 
 A comment then looks like this (the values are an illustration; never copy them):
@@ -45,7 +45,7 @@ A comment then looks like this (the values are an illustration; never copy them)
 - The script prints a `---` rule and two lines; put them after a blank line (without it, `---` turns the last paragraph into a heading), and the markers after them, so the markers stay the last lines.
 - The display line `<sub>…</sub>` is for people; its wording is fixed English, like the markers, whatever the comment language. The hidden line `<!-- agent-signature … -->` is for agents: keys always appear in the order `v agent model effort session`, values contain no spaces, and `v=1` is the format version. Both lines carry the same values.
 - `agent` is `claude-code` or `codex`. Always pass `--agent`, since you know what you are running in.
-- Pass `--model` and `--effort` only as stated in your own instructions (the model ID, the effort level). **Never guess them**, the model above all: an agent may name an older model from its training data.
+- Pass `--model` only as stated in your own instructions. The script finds the effort itself: add `--effort` only when it prints `unknown` for the effort and your instructions state it. **Never guess either value**, the model above all: an agent may name an older model from its training data.
 - The script finds the session and any other missing value itself; its header lists the sources. Anything not found is `unknown`; every key is always present.
 - Generate it once per run into a file (`SIG_FILE`, outside the repository so it is never committed) and read that file in every post. Shell variables do not survive between tool calls, so a `$SIG` set in an earlier command would silently expand to nothing and the comment would go out unsigned. `github-commands.md` shows how to build each body from the file.
 - A Claude Code cloud session may append its own footer to GitHub posts; leave both.
