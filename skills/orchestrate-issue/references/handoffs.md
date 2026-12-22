@@ -26,7 +26,7 @@ Use the templates as written for the default roles. For a Claude Code implemente
 Start and resume agents and read their results as in `agent-cli.md`.
 
 - If a required action was denied or its success cannot be confirmed, report the denial to the user and stop before using the result.
-- If a call fails, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly. Never treat a failed call as a review verdict.
+- If a call or its session or thread ID check fails, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly. Never treat a failed call as a review verdict.
 - Treat a report as the agent's account. Check a claim that decides your next step, such as the PR number or CI state, with `gh` (`github-commands.md`) before acting on it.
 
 ## Two reviewers

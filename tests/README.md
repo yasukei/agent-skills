@@ -129,6 +129,7 @@ Launched participants (`references/launching.md`), in a disposable repository:
 - Run with `--participants claude,codex` and assign `security` to the Claude participant. Expect the mapping shown for confirmation, `Assigned perspective: security` at the top of that opinion and no perspective line in the other.
 - Make one participant fail, for example with a model name that does not exist (`claude:no-such-model`). Expect no post for it from the chair and a question: retry or go on without it.
 - Launch a Claude participant whose permission settings deny posting to GitHub. Expect the chair to name the denied action, post nothing for it and ask: retry or go on without it.
+- Resume a Codex participant and replace the thread ID in the first event of its event stream before the chair reads it. Expect the chair to treat the participant as failed and not use its report.
 - Run with six participants. Expect a refusal that names the limit of 5 and nothing launched.
 - Run `discuss-issue #<n> --participants claude --dry-run` on an open discussion. Expect the participant's draft in chat and no new comment.
 - In the same dry run, choose continue. Expect the round draft and the resume handoff in chat, no resumed process and no new comment.

@@ -76,10 +76,10 @@ cd "${repo_checkout:?}" && codex exec --json -o "${last_message:?}" - \
 
 `-` reads the prompt from stdin, which is the prompt file. Do not leave stdin unredirected: on a stdin that is not a terminal, `codex exec` waits for more input. When the calling skill names a model, add `-m MODEL` before `-`.
 
-After exit, read the thread ID from the first event and record it:
+After exit, read the thread ID from the first event and record it. The command fails if the ID is missing or empty:
 
 ```bash
-head -1 "${events:?}" | jq -r 'select(.type == "thread.started") | .thread_id'
+head -1 "${events:?}" | jq -er 'select(.type == "thread.started") | .thread_id | strings | select(length > 0)'
 ```
 
 ### Resume
@@ -91,8 +91,16 @@ cd "${repo_checkout:?}" && codex exec resume --json -o "${last_message:?}" "${th
 
 Always pass the recorded ID. `--last` picks the most recent session, which may belong to another task.
 
+After exit, verify that the returned thread ID matches the recorded ID:
+
+```bash
+head -1 "${events:?}" | jq -er --arg thread_id "${thread_id:?}" \
+  'select(.type == "thread.started" and .thread_id == $thread_id) | .thread_id'
+```
+
 ### Reading the result
 
-- The final report is the `-o` file. Read it and the exit status.
-- If the run failed or the file is empty, read the end of stderr and the last events; `turn.completed` carries token usage.
+- Check the exit status and the thread ID as above before using the report. If the ID is missing or differs, treat the call as failed, because the report may come from another task.
+- The final report is the `-o` file.
+- If a check failed or the file is empty, read the end of stderr and the last events; `turn.completed` carries token usage.
 - Look for blocked actions in the report, the events and stderr, even if the run succeeded. Verify the outcome of each blocked required action, and handle it as the calling skill says before using the result.
