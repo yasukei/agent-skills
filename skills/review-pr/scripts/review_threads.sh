@@ -15,8 +15,9 @@
 #   id                 the GraphQL thread ID. null with ccr: reply and resolve by rootCommentId there
 #   line               null for a file-level comment, and can be null on an outdated thread
 #   prReview           whether the root comment carries the review-pr marker. null if the root could not be read
-#   signature          {agent, model, effort, session} of the root comment, or null if it has none
-#   authorRepliedLast  whether the last comment is a reply without the review-pr marker. null if comments are missing.
+#   signature          {agent, model, effort, session} of the root comment. null if it has none or prReview is null
+#   authorRepliedLast  whether the last comment is a reply without the review-pr marker. null if comments are missing
+#                      or invalid.
 #                      The marker cannot tell the author from a third person, so check the comment's author too.
 # Exit status: 0 with the complete list, 2 for a usage error, 3 with an incomplete one (complete is false).
 set -euo pipefail
@@ -61,16 +62,30 @@ COMMENTS_QUERY='query($id: ID!, $cursor: String!) {
   node(id: $id) { ... on PullRequestReviewThread { comments(first: 100, after: $cursor) { '"$COMMENTS"' } } }
 }'
 
+# Every field the output uses must be present and valid. A default would turn an unread field into a wrong answer,
+# such as an unread reply into one without the marker. null is valid only where GitHub uses it: the line of a
+# file-level or outdated thread, and the author of a comment whose account was deleted. The CCR route may omit the
+# line, because how it reports a file-level thread is not known.
+VALID_JQ='
+  def validLine: .line | type | . == "number" or . == "null";
+  def validThread:
+    type == "object" and (.isResolved | type) == "boolean" and (.isOutdated | type) == "boolean"
+    and (.path | type) == "string" and validLine;
+  def validComment:
+    type == "object" and (.databaseId | type) == "number"
+    and all(.body, .createdAt, .url; type == "string")
+    and has("author") and (.author == null or (.author | type == "object" and (.login | type) == "string"));'
+
 # Reject anything but a full page, so a malformed response cannot silently end the paging
 # shellcheck disable=SC2016
-PAGE_JQ='
+PAGE_JQ="$VALID_JQ"'
   def page($cursor):
     if (.nodes | type) != "array" or (.pageInfo.hasNextPage | type) != "boolean" then error("invalid GraphQL page")
     elif .pageInfo.hasNextPage and (.pageInfo.endCursor | . == null or . == "" or . == $cursor)
     then error("GraphQL cursor did not advance")
     else . end;
   def comments($cursor):
-    page($cursor) | if all(.nodes[]; (.databaseId | type) == "number" and (.body | type) == "string") then .
+    page($cursor) | if all(.nodes[]; validComment) then .
                     else error("invalid comment") end;
   def response: if (.errors // [] | length) > 0 then error("GraphQL returned errors") else .data end;'
 
@@ -89,7 +104,7 @@ graphql_threads() {
     if ! jq -s --arg cursor "$cursor" "$PAGE_JQ"'
       if length != 1 then error("expected one GraphQL response") else .[0] end
       | response.repository.pullRequest.reviewThreads | page($cursor)
-      | if all(.nodes[]; (.id | type) == "string" and (.isResolved | type) == "boolean") then .
+      | if all(.nodes[]; validThread and has("line") and (.id | type) == "string") then .
         else error("invalid thread") end
       | .nodes[].comments |= comments("")' "$TMP/response" >"$TMP/page" 2>"$TMP/error"; then
       problem "Invalid page of threads"
@@ -136,9 +151,12 @@ ccr_threads() {
     problem "Could not read the threads through the CCR route"
     return 0
   fi
-  if ! jq -s 'if length == 1 and (.[0] | type) == "array" and all(.[0][]; (.resolved | type) == "boolean"
-                  and (.comment_ids | type) == "array" and (.comment_ids | length) > 0)
-              then .[0] else error("invalid thread list") end' "$TMP/response" >"$TMP/ccr" 2>"$TMP/error"; then
+  if ! jq -s "$VALID_JQ"'
+    if length == 1 and (.[0] | type) == "array" and all(.[0][]; type == "object") then .[0]
+    else error("expected a list of threads") end
+    | map({isResolved: .resolved, isOutdated: .outdated, path, line, comment_ids})
+    | if all(.[]; validThread and (.comment_ids | type == "array" and length > 0 and all(.[]; type == "number")))
+      then . else error("invalid thread") end' "$TMP/response" >"$TMP/ccr" 2>"$TMP/error"; then
     problem "Invalid response from the CCR route"
     return 0
   fi
@@ -147,11 +165,13 @@ ccr_threads() {
     problem "Could not read all review comments"
   fi
   # On a failure, keep the pages already read. The others leave gaps, which the output reports.
-  if ! jq -s --argjson failed "$failed" '
+  if ! jq -s --argjson failed "$failed" "$VALID_JQ"'
     if $failed or (length > 0 and all(.[]; type == "array")) then [.[] | arrays[]]
     else error("expected a list of comments") end
-    | map({databaseId: .id, replyTo: .in_reply_to_id, body: (.body // ""), createdAt: .created_at, url: .html_url,
-           author: {login: (.user.login // "ghost")}})' "$TMP/response" >"$TMP/comments" 2>"$TMP/error"; then
+    | if all(.[]; type == "object" and (.id | type) == "number") then . else error("comment without an ID") end
+    | map({databaseId: .id, replyTo: .in_reply_to_id, body, createdAt: .created_at, url: .html_url}
+          + if has("user") then {author: .user} else {} end
+          | if validComment then . else {databaseId, replyTo, missing: true} end)' "$TMP/response" >"$TMP/comments" 2>"$TMP/error"; then
     problem "Invalid list of review comments"
     echo '[]' >"$TMP/comments"
   fi
@@ -161,7 +181,7 @@ ccr_threads() {
     | [$comments[0][] | select($listed[.databaseId | tostring] | not)] as $unlisted
     | {unlisted: [$unlisted[].databaseId],
        threads: [.[] | .comment_ids[0] as $root | {
-         id: null, isResolved: .resolved, isOutdated: .outdated, path, line,
+         id: null, isResolved, isOutdated, path, line,
          unlistedReply: any($unlisted[]; .replyTo == $root),
          comments: {pageInfo: {hasNextPage: false},
                     nodes: [.comment_ids[] | $byId[tostring] // {databaseId: ., missing: true}]}}]}' \
@@ -208,7 +228,7 @@ jq --arg source "$SOURCE" --rawfile problems "$TMP/problems" '
                    | {id: .databaseId, author: (.author.login // "ghost"), createdAt, url, body}]}}] as $threads
   | (($problems | split("\n") | map(select(. != "")))
      + [$threads[] | select(.gap) | .thread
-        | "Comments are missing from the thread at \(.path):\(.line // "-") (root comment \(.rootCommentId))"]) as $problems
+        | "Comments are missing or invalid in the thread at \(.path):\(.line // "-") (root comment \(.rootCommentId))"]) as $problems
   | {source: $source, complete: ($problems == []), problems: $problems, threads: [$threads[].thread]}' \
   "$TMP/threads" >"$TMP/result"
 cat "$TMP/result"

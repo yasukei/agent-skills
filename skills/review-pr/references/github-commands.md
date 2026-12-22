@@ -169,8 +169,8 @@ scripts/review_threads.sh OWNER/REPO NUMBER > THREADS_JSON
 
 It tries GraphQL first, uses the CCR route only on HTTP 403, and prints `source`, `complete`, `problems` and `threads`. Each thread has `id`, `resolved`, `outdated`, `path`, `line`, `rootCommentId`, `prReview`, `signature`, `authorRepliedLast` and `comments`.
 
-- **Exit status 3 or `complete: false`** means that threads or comments are missing from the list. The PR is not ready to merge: report every entry in `problems`, and do not read the list as "no unresolved threads".
-- `prReview` is `true` for a `review-pr` thread, one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `signature` ("Thread ownership" in `review-protocol.md`). Compare its `agent` and `session` with your own in `SIG_FILE`; `null` means no signature (posted before signatures existed).
+- **Exit status 3 or `complete: false`** means that threads or comments are missing from the list or could not be read in full. The PR is not ready to merge: report every entry in `problems`, and do not read the list as "no unresolved threads".
+- `prReview` is `true` for a `review-pr` thread, one whose first comment (the root) contains `<!-- pr-review -->`. Whether this run may resolve it depends on the root's `signature` ("Thread ownership" in `review-protocol.md`). Compare its `agent` and `session` with your own in `SIG_FILE`; `null` means no signature (posted before signatures existed), or an unread root if `prReview` is `null` too.
 - `authorRepliedLast` is `true` when the last comment is a reply without the marker. Check that comment's `author` when people other than the PR author comment.
 
 An overview without the comment bodies:

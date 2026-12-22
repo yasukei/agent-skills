@@ -112,6 +112,34 @@ jq -n "$JQ_LIB"'replies("C2"; [comment(101001; "x")])' >"$FAKE_GRAPHQL.T101.C2"
 run o/r 1
 assert_incomplete "Invalid page of comments of thread T101"
 
+t "missing or invalid fields in a GraphQL thread or comment"
+# The first case changes nothing, to show that the others fail because of their change
+for change in . 'del(.isResolved)' 'del(.isOutdated)' '.isOutdated = null' 'del(.path)' 'del(.line)' '.line = "1"' \
+  'del(.comments)' 'del(.comments.nodes[0].databaseId)' 'del(.comments.nodes[0].body)' \
+  '.comments.nodes[0].createdAt = null' 'del(.comments.nodes[0].url)' 'del(.comments.nodes[0].author)' \
+  '.comments.nodes[0].author = {}'; do
+  two_pages
+  jq -n "$JQ_LIB"'threads(null; [thread(101; null) | '"$change"'])' >"$FAKE_GRAPHQL..P2"
+  run o/r 1
+  if [ "$change" = . ]; then
+    assert_eq 0 "$RC" "exit status without a change ($ERR)"
+  else
+    assert_incomplete "Invalid page of threads"
+    assert_eq 100 "$(query '.threads | length')" "valid threads for '$change'"
+  fi
+done
+two_pages
+jq -n "$JQ_LIB"'replies(null; [comment(101001; "x") | del(.body)])' >"$FAKE_GRAPHQL.T101.C2"
+run o/r 1
+assert_incomplete "Invalid page of comments of thread T101"
+assert_eq null "$(query '.threads[100].authorRepliedLast')" "last reply is unknown"
+
+t "null is valid for the author of a deleted account"
+jq -n "$JQ_LIB"'threads(null; [thread(1; null) | .comments.nodes[0].author = null])' >"$FAKE_GRAPHQL"
+run o/r 1
+assert_eq 0 "$RC" "exit status ($ERR)"
+assert_eq '"ghost"' "$(query '.threads[0].comments[0].author')" "author"
+
 t "no threads"
 jq -n "$JQ_LIB"'threads(null; [])' >"$FAKE_GRAPHQL"
 run o/r 1
@@ -164,7 +192,7 @@ assert_eq "$COMMENTS" "$(query '[.threads[].comments]')" "comments"
 t "fallback: the last page of comments is missing"
 jq -s '.[0]' "$REST_COMMENTS" >"$WORK/first" && mv "$WORK/first" "$REST_COMMENTS"
 run o/r 1
-assert_incomplete "Comments are missing from the thread at c.sh:6"
+assert_incomplete "Comments are missing or invalid in the thread at c.sh:6"
 assert_eq '[true,false,null]' "$(query '[.threads[].authorRepliedLast]')" "last replies"
 assert_eq '[null,20]' "$(query '.threads[2] | [.prReview, .rootCommentId]')" "unread root"
 
@@ -208,12 +236,42 @@ rm "$CCR"
 run o/r 1
 assert_incomplete "CCR route: gh: Not Found (HTTP 404)"
 assert_contains "$(query .problems)" "GraphQL is not available" "reason for the fallback"
-for bad in '' '{}' '[{"resolved":false}]' '[{"resolved":false,"comment_ids":[]}]'; do
+for bad in '' '{}' '[null]'; do
   write_ccr
   printf '%s' "$bad" >"$CCR"
   run o/r 1
   assert_incomplete "Invalid response from the CCR route"
 done
+
+t "fallback: missing or invalid fields in a thread"
+for change in 'del(.resolved)' 'del(.outdated)' 'del(.path)' '.line = "5"' 'del(.comment_ids)' '.comment_ids = []' \
+  '.comment_ids = [null]'; do
+  write_ccr
+  jq ".[1] |= ($change)" "$CCR" >"$WORK/changed" && mv "$WORK/changed" "$CCR"
+  run o/r 1
+  assert_incomplete "Invalid response from the CCR route"
+done
+
+t "fallback: missing or invalid fields in a comment"
+for change in 'del(.body)' '.body = null' 'del(.created_at)' 'del(.html_url)' 'del(.user)' '.user = {}'; do
+  # The reply in the first thread
+  rest_comments "map(if .id == 1 then $change else . end)"
+  run o/r 1
+  assert_incomplete "Comments are missing or invalid in the thread at a.sh:-"
+  assert_eq '[null,false,true]' "$(query '[.threads[].authorRepliedLast]')" "last reply is unknown for '$change'"
+  assert_eq '[true,"s1"]' "$(query '.threads[0] | [.prReview, .signature.session]')" "the root is still read"
+done
+rest_comments 'map(if .id == 0 then del(.body) else . end)'
+run o/r 1
+assert_incomplete "Comments are missing or invalid in the thread at a.sh:-"
+assert_eq '[null,null,null]' "$(query '.threads[0] | [.prReview, .signature, .authorRepliedLast]')" "unread root"
+rest_comments 'map(if .id == 1 then del(.id) else . end)'
+run o/r 1
+assert_incomplete "Invalid list of review comments"
+rest_comments 'map(.user = null)'
+run o/r 1
+assert_eq 0 "$RC" "exit status for a deleted account ($ERR)"
+assert_eq '"ghost"' "$(query '.threads[0].comments[0].author')" "author of a deleted account"
 
 t "other errors do not fall back"
 write_ccr
