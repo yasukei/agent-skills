@@ -13,7 +13,11 @@
 #                author-pr and review-pr. Hold the guard through teardown and removal.
 # worktree       passes if the worktree can be removed as far as local state shows: it is not the main or
 #                invoking worktree, is not locked, contains no other worktree, has the expected HEAD and branch or
-#                detached state, is clean, and has no rebase or bisect in progress.
+#                detached state, is clean, and has no rebase or bisect in progress. It compares physical paths, so a
+#                symlink or a session in a subdirectory cannot hide the invoking worktree. Any lock blocks, whatever
+#                its reason. A nested worktree blocks because Git can delete an ignored one with its parent, even if
+#                it is locked or dirty. A rebase or bisect can hold unfinished work even if the status is clean. A
+#                missing checkout is inconclusive.
 # private-ref    passes if deleting the ref leaves every worktree HEAD reachable from another ref.
 # ignored-paths  passes if no ignored local path collides with a path in the incoming tree. It ignores case if the
 #                checkout does, and is inconclusive there if Unicode names might be equal.

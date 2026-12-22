@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The worktree guard shared by author-pr, review-pr and cleanup-local. It serializes agent startup and cleanup.
+# The worktree guard shared by author-pr, review-pr and cleanup-local. It serializes agent startup and cleanup,
+# because Git can check a worktree's lock just before another process takes that lock, and then remove the worktree
+# anyway. Git commands run outside these skills bypass the guard.
 # Run the copy in the skill's own directory, never one in a target or PR checkout.
 #
 #   worktree_guard.sh acquire    <repo dir> <worktree>
