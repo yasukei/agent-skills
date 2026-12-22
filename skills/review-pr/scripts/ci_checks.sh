@@ -77,7 +77,8 @@ valid_runs() {
 # Both print one entry per check for the deduplication below: key, start time and the check itself.
 check_run_entries() {
   jq -c --slurpfile runs "$TMP/runs" '
-    ($runs[0] | map(select(.check_suite_id and (.name // .workflow_id))
+    # A run without a check suite can match only checks without one.
+    ($runs[0] | map(select(.name // .workflow_id)
                     | {key: (.check_suite_id | tostring), value: {name, event, workflow_id}}) | from_entries) as $workflow
     | .[]
     | (.check_suite.id | tostring) as $suite
