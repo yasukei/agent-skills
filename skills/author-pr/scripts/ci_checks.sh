@@ -109,13 +109,13 @@ action_entries() {
       if length == 0 and $run.superseded then empty
       elif length == 0 then
         # A run can fail before creating jobs. Keep its result separate from job names.
-        {key: [$run.id], started: "", workflow: $run.name, check: ($run | {name, status, conclusion, html_url})}
+        {key: [$run.id], started: "", workflow: ($run.name // ""), check: ($run | {name, status, conclusion, html_url})}
       else
         .[]
         | {key: [.name, $run.name, $run.event],
            # A queued job may have no start time yet.
            started: (.started_at // $run.run_started_at // $run.created_at // ""),
-           workflow: $run.name,
+           workflow: ($run.name // ""),
            check: {name, status, conclusion, html_url}}
       end' "$TMP/jobs" || return
   done <"$TMP/run-lines"

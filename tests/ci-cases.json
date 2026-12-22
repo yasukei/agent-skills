@@ -518,6 +518,24 @@
     ]}
   },
   {
+    "name": "Actions: a missing workflow name is an empty string",
+    "rule": "The workflow is always a string, also for a job and for a run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": null, "event": "push", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 2, "name": null, "event": "push", "status": "completed", "conclusion": "startup_failure", "created_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-12"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/first", "result": "fail"},
+      {"name": null, "workflow": "", "url": "https://ci/run-12", "result": "fail"}
+    ]}
+  },
+  {
     "name": "check runs: a failure other than a permission error does not fall back to Actions",
     "rule": "Only a permission error selects the Actions fallback.",
     "check_runs": {"error": "gh: Server Error (HTTP 502)"},
