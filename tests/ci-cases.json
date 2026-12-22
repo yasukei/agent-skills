@@ -1,0 +1,454 @@
+[
+  {
+    "name": "check runs: every page is read before evaluating",
+    "rule": "A failure, a rerun, a workflow run or a status on a later page counts like one on the first page.",
+    "check_runs": [
+      [{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old", "check_suite": {"id": 1}}],
+      [{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/test-new", "check_suite": {"id": 2}},
+       {"name": "lint", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/lint", "check_suite": {"id": 1}}]
+    ],
+    "workflow_runs": [
+      [{"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"}],
+      [{"id": 12, "check_suite_id": 2, "name": "CI", "event": "pull_request"}]
+    ],
+    "statuses": [
+      [{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}],
+      [{"context": "scan", "state": "error", "target_url": "https://ext/scan"}]
+    ],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pass"},
+      {"name": "lint", "workflow": "CI", "url": "https://ci/lint", "result": "fail"},
+      {"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pass"},
+      {"name": "scan", "workflow": "", "url": "https://ext/scan", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "Actions: every page of runs and jobs is read before evaluating",
+    "rule": "Jobs are fetched for each workflow run on every page.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [
+      [{"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z"}],
+      [{"id": 12, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T02:00:00Z"}]
+    ],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old"}]],
+      "12": [
+        [{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/test-new"}],
+        [{"name": "lint", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/lint"}]
+      ]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pass"},
+      {"name": "lint", "workflow": "CI", "url": "https://ci/lint", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "check runs: a queued rerun replaces the finished check",
+    "rule": "Keep the latest start per check name, workflow name and event, whatever its result or position in the list.",
+    "check_runs": [[
+      {"name": "test", "status": "queued", "conclusion": null, "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/test-new", "check_suite": {"id": 2}},
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old", "check_suite": {"id": 1}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"},
+      {"id": 12, "check_suite_id": 2, "name": "CI", "event": "pull_request"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "Actions: a queued job without a start time uses its run's start or creation time",
+    "rule": "For queued jobs use the run start or creation time. The latest start wins whether its run is listed first or last.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z", "run_started_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "queued", "conclusion": null, "created_at": "2026-01-01T00:30:00Z", "run_started_at": "2026-01-01T03:00:00Z"},
+      {"id": 22, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "queued", "conclusion": null, "created_at": "2026-01-01T03:00:00Z"},
+      {"id": 21, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:01:00Z", "html_url": "https://ci/test-old"}]],
+      "12": [[{"name": "test", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/test-new"}]],
+      "21": [[{"name": "lint", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:01:00Z", "html_url": "https://ci/lint-old"}]],
+      "22": [[{"name": "lint", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/lint-new"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pending"},
+      {"name": "lint", "workflow": "Lint", "url": "https://ci/lint-new", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: the first entry wins when start times are equal",
+    "rule": "Keep the latest start, first on ties.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/second", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"},
+      {"id": 12, "check_suite_id": 2, "name": "CI", "event": "pull_request"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "Actions: the first entry wins when start times are equal",
+    "rule": "Keep the latest start, first on ties. Run IDs only decide whether a newer run replaced a cancelled run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/first"}]],
+      "12": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/second"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/first", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: a suite missing from the workflow runs stays separate",
+    "rule": "Match check suites by check_suite_id and keep unknown suites separate, so one cannot hide another's failure.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/unknown-1", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/unknown-2", "check_suite": {"id": 2}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T03:00:00Z", "html_url": "https://ci/known", "check_suite": {"id": 3}}
+    ]],
+    "workflow_runs": [[{"id": 13, "check_suite_id": 3, "name": "CI", "event": "pull_request"}]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/unknown-1", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/unknown-2", "result": "pass"},
+      {"name": "test", "workflow": "CI", "url": "https://ci/known", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: every suite is unknown when the workflow runs cannot be fetched",
+    "rule": "The workflow runs only name the suites here, so their absence keeps suites separate instead of failing.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/unknown-1", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/unknown-2", "check_suite": {"id": 2}}
+    ]],
+    "workflow_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "", "url": "https://ci/unknown-1", "result": "fail"},
+      {"name": "test", "workflow": "", "url": "https://ci/unknown-2", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "check runs: the same name in another workflow or event stays separate",
+    "rule": "Deduplicate per check name, workflow name and event.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/push", "check_suite": {"id": 1}},
+      {"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/other", "check_suite": {"id": 2}},
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T03:00:00Z", "html_url": "https://ci/pr", "check_suite": {"id": 3}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "check_suite_id": 1, "name": "CI", "event": "push"},
+      {"id": 12, "check_suite_id": 2, "name": "Other", "event": "pull_request"},
+      {"id": 13, "check_suite_id": 3, "name": "CI", "event": "pull_request"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/push", "result": "fail"},
+      {"name": "test", "workflow": "Other", "url": "https://ci/other", "result": "fail"},
+      {"name": "test", "workflow": "CI", "url": "https://ci/pr", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: the same name in another workflow or event stays separate",
+    "rule": "Deduplicate per job name, workflow name and event.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "push", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 12, "workflow_id": 2, "name": "Other", "event": "pull_request", "status": "completed", "conclusion": "failure", "created_at": "2026-01-01T02:00:00Z"},
+      {"id": 13, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T03:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/push"}]],
+      "12": [[{"name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/other"}]],
+      "13": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T03:00:00Z", "html_url": "https://ci/pr"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/push", "result": "fail"},
+      {"name": "test", "workflow": "Other", "url": "https://ci/other", "result": "fail"},
+      {"name": "test", "workflow": "CI", "url": "https://ci/pr", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: a cancelled run without jobs is dropped when a newer run exists",
+    "rule": "Match by workflow ID (name if absent) and event. Compare creation times (start time if absent), then run IDs, including runs with jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "By time", "event": "pull_request", "status": "completed", "conclusion": "cancelled", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-11"},
+      {"id": 10, "workflow_id": 1, "name": "By time", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-10"},
+      {"id": 21, "workflow_id": 2, "name": "By ID", "event": "pull_request", "status": "completed", "conclusion": "cancelled", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-21"},
+      {"id": 22, "workflow_id": 2, "name": "By ID", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-22"},
+      {"id": 32, "name": "By name and start", "event": "pull_request", "status": "completed", "conclusion": "cancelled", "run_started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-32"},
+      {"id": 31, "name": "By name and start", "event": "pull_request", "status": "completed", "conclusion": "success", "run_started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-31"}
+    ]],
+    "jobs": {
+      "10": [[{"name": "a", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/a"}]],
+      "11": [[]],
+      "21": [[]],
+      "22": [[{"name": "b", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/b"}]],
+      "31": [[{"name": "c", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/c"}]],
+      "32": [[]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "a", "workflow": "By time", "url": "https://ci/a", "result": "pass"},
+      {"name": "b", "workflow": "By ID", "url": "https://ci/b", "result": "pass"},
+      {"name": "c", "workflow": "By name and start", "url": "https://ci/c", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: a cancelled run without jobs counts when no newer run replaces it",
+    "rule": "An older run, another event or another workflow ID with the same name does not replace it.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "cancelled", "created_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-12"},
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-11"},
+      {"id": 13, "workflow_id": 1, "name": "CI", "event": "push", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T03:00:00Z", "html_url": "https://ci/run-13"},
+      {"id": 14, "workflow_id": 2, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T04:00:00Z", "html_url": "https://ci/run-14"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "older", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/older"}]],
+      "12": [[]],
+      "13": [[{"name": "push", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T03:00:00Z", "html_url": "https://ci/push"}]],
+      "14": [[{"name": "other", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T04:00:00Z", "html_url": "https://ci/other"}]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "CI", "workflow": "CI", "url": "https://ci/run-12", "result": "fail"},
+      {"name": "older", "workflow": "CI", "url": "https://ci/older", "result": "pass"},
+      {"name": "push", "workflow": "CI", "url": "https://ci/push", "result": "pass"},
+      {"name": "other", "workflow": "CI", "url": "https://ci/other", "result": "pass"}
+    ]}
+  },
+  {
+    "name": "Actions: every other run without jobs is evaluated under its own ID",
+    "rule": "A newer run replaces only a cancelled run without jobs, so an earlier failure to start still counts.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "startup_failure", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-11"},
+      {"id": 12, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "queued", "conclusion": null, "created_at": "2026-01-01T02:00:00Z", "html_url": "https://ci/run-12"}
+    ]],
+    "jobs": {"11": [[]], "12": [[]]},
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "CI", "workflow": "CI", "url": "https://ci/run-11", "result": "fail"},
+      {"name": "CI", "workflow": "CI", "url": "https://ci/run-12", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: a conclusion published before completion counts as finished",
+    "rule": "A non-null conclusion means finished even if status still says in_progress.",
+    "check_runs": [[
+      {"name": "passed", "status": "in_progress", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/passed", "check_suite": {"id": 1}},
+      {"name": "failed", "status": "in_progress", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/failed", "check_suite": {"id": 1}}
+    ]],
+    "workflow_runs": [[{"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"}]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "passed", "workflow": "CI", "url": "https://ci/passed", "result": "pass"},
+      {"name": "failed", "workflow": "CI", "url": "https://ci/failed", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "Actions: a conclusion published before completion counts as finished",
+    "rule": "A non-null conclusion means finished even if status still says in_progress, also for a run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "in_progress", "conclusion": null, "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-11"},
+      {"id": 21, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "in_progress", "conclusion": "failure", "created_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/run-21"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "passed", "status": "in_progress", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/passed"}]],
+      "21": [[]]
+    },
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": [
+      {"name": "passed", "workflow": "CI", "url": "https://ci/passed", "result": "pass"},
+      {"name": "Lint", "workflow": "Lint", "url": "https://ci/run-21", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "check runs: only success, skipped and neutral pass",
+    "rule": "Every other conclusion fails, and so does a completed check without one. Commit statuses are read one by one.",
+    "check_runs": [[
+      {"name": "success", "status": "completed", "conclusion": "success", "html_url": "https://ci/1", "check_suite": {"id": 1}},
+      {"name": "skipped", "status": "completed", "conclusion": "skipped", "html_url": "https://ci/2", "check_suite": {"id": 1}},
+      {"name": "neutral", "status": "completed", "conclusion": "neutral", "html_url": "https://ci/3", "check_suite": {"id": 1}},
+      {"name": "cancelled", "status": "completed", "conclusion": "cancelled", "html_url": "https://ci/4", "check_suite": {"id": 1}},
+      {"name": "timed_out", "status": "completed", "conclusion": "timed_out", "html_url": "https://ci/5", "check_suite": {"id": 1}},
+      {"name": "action_required", "status": "completed", "conclusion": "action_required", "html_url": "https://ci/6", "check_suite": {"id": 1}},
+      {"name": "no conclusion", "status": "completed", "conclusion": null, "html_url": "https://ci/7", "check_suite": {"id": 1}}
+    ]],
+    "workflow_runs": [[{"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"}]],
+    "statuses": [[
+      {"context": "ext-success", "state": "success", "target_url": "https://ext/1"},
+      {"context": "ext-failure", "state": "failure", "target_url": "https://ext/2"},
+      {"context": "ext-error", "state": "error", "target_url": "https://ext/3"}
+    ]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "success", "workflow": "CI", "url": "https://ci/1", "result": "pass"},
+      {"name": "skipped", "workflow": "CI", "url": "https://ci/2", "result": "pass"},
+      {"name": "neutral", "workflow": "CI", "url": "https://ci/3", "result": "pass"},
+      {"name": "cancelled", "workflow": "CI", "url": "https://ci/4", "result": "fail"},
+      {"name": "timed_out", "workflow": "CI", "url": "https://ci/5", "result": "fail"},
+      {"name": "action_required", "workflow": "CI", "url": "https://ci/6", "result": "fail"},
+      {"name": "no conclusion", "workflow": "CI", "url": "https://ci/7", "result": "fail"},
+      {"name": "ext-success", "workflow": "", "url": "https://ext/1", "result": "pass"},
+      {"name": "ext-failure", "workflow": "", "url": "https://ext/2", "result": "fail"},
+      {"name": "ext-error", "workflow": "", "url": "https://ext/3", "result": "fail"}
+    ]}
+  },
+  {
+    "name": "a pending commit status keeps CI pending",
+    "rule": "A pending status is still running, and so is a check that is neither completed nor concluded.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": [[{"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"}]],
+    "statuses": [[{"context": "deploy", "state": "pending", "target_url": "https://ext/deploy"}]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test", "result": "pass"},
+      {"name": "deploy", "workflow": "", "url": "https://ext/deploy", "result": "pending"}
+    ]}
+  },
+  {
+    "name": "check runs: an empty result is not success",
+    "rule": "The combined status says pending when there are no statuses, so only the individual entries count.",
+    "check_runs": [[]],
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": []}
+  },
+  {
+    "name": "Actions: an empty result is not success",
+    "rule": "No workflow runs and no statuses mean no CI was found.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"source": "actions", "checks": []}
+  },
+  {
+    "name": "check runs: an empty body is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified.",
+    "check_runs": "",
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a page without the list is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified, even when another page is valid.",
+    "check_runs": "{\"check_runs\": [{\"name\": \"test\", \"status\": \"completed\", \"conclusion\": \"success\"}]}\n{\"message\": \"unexpected\"}",
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: truncated JSON is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified.",
+    "check_runs": "{\"check_runs\": [",
+    "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a failure other than a permission error does not fall back to Actions",
+    "rule": "Only a permission error selects the Actions fallback.",
+    "check_runs": {"error": "gh: Server Error (HTTP 502)"},
+    "workflow_runs": [[]],
+    "statuses": [[{"context": "deploy", "state": "success", "target_url": "https://ext/deploy"}]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "commit statuses: an empty body is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test"}]],
+    "workflow_runs": [[]],
+    "statuses": "",
+    "expect": {"error": true}
+  },
+  {
+    "name": "commit statuses: a response without the list is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test"}]],
+    "workflow_runs": [[]],
+    "statuses": "{}",
+    "expect": {"error": true}
+  },
+  {
+    "name": "commit statuses: a failed request is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test"}]],
+    "workflow_runs": [[]],
+    "statuses": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: an invalid list of workflow runs is an error",
+    "rule": "The fallback needs the workflow runs, so they are a required request here.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": "{}",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: an empty body for workflow runs is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified. An empty body is not an empty list.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": "",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: a failed request for workflow runs is an error",
+    "rule": "The fallback needs the workflow runs, so they are a required request here.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: an invalid list of jobs is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified, even when another run is valid.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 21, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test"}]],
+      "21": "{}"
+    },
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "Actions: an empty body for jobs is an error",
+    "rule": "If a required request fails or returns invalid data, CI is unverified. An empty body is not a run without jobs.",
+    "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
+    "workflow_runs": [[
+      {"id": 11, "workflow_id": 1, "name": "CI", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"},
+      {"id": 21, "workflow_id": 2, "name": "Lint", "event": "pull_request", "status": "completed", "conclusion": "success", "created_at": "2026-01-01T01:00:00Z"}
+    ]],
+    "jobs": {
+      "11": [[{"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test"}]],
+      "21": ""
+    },
+    "statuses": [[]],
+    "expect": {"error": true}
+  }
+]
