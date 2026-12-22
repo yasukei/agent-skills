@@ -49,7 +49,10 @@ Checks the two files in `.claude-plugin/`, the root `plugin.json` and `.agents/p
 
 ## `claude plugin validate .`
 
-Runs without authentication, so CI has no API key configured. The Claude Code version in CI is pinned in [.github-ci/claude-code/package.json](../.github-ci/claude-code/package.json) and its lockfile, and installed with `npm ci`, so that changed validation rules cannot suddenly break CI. Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens a PR to update it every month, and that PR's CI runs `claude plugin validate .` with the new version. It warns that there is no `version`; that follows the policy above, so `--strict` is not used.
+Runs without authentication, so CI has no API key configured. The Claude Code version in CI is pinned in [.github-ci/claude-code/package.json](../.github-ci/claude-code/package.json) and its lockfile, and installed with `npm ci`, so that changed validation rules cannot suddenly break CI. Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens a PR to update it every month, and that PR's CI runs `claude plugin validate .` with the new version. It passes with two known warnings, so `--strict` is not used:
+
+- There is no `version` (reported for both the marketplace and the plugin manifest). That follows the policy above.
+- The root `CLAUDE.md` is not loaded as project context for the plugin. That is intended: it holds instructions for working on this repository, and the plugin ships its content as skills.
 
 ## `tests/run.sh`
 

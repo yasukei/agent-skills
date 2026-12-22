@@ -41,6 +41,7 @@ A post can succeed even when its response is lost. Give each comment you intend 
 Record what you noticed while running the workflow, even when no agent reported anything. Do not go looking for items: examining the code is the reviewers' job.
 
 - Record an item with the PR you were processing when you noticed it.
+- Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged, because repeats bury useful items. Still record new failures and warnings that affected verification. The handoffs give the agents the same rule.
 - Post a problem with the skills themselves only when the target repository hosts them (it contains `skills/orchestrate-issue/SKILL.md`). Otherwise put it in the final report only, because it is unrelated to the target project.
 - Put an item you notice after posting, such as during cleanup, in the final report only, unless work on the PR resumes and ends in another comment.
 - Keep reporting irregularities that need the user's attention in the final report, even when you also record them here, because the user may not read the comment.
@@ -51,24 +52,11 @@ Record what you noticed while running the workflow, even when no agent reported 
 |---|---|
 | SHA | The head the reporting agent had checked when it reported the item: the reviewer's head at that review or re-check, or the implementer's head when it reported. For your own item, the PR head when you noticed it, or the PR's first head if there was no PR yet. The line numbers refer to this SHA |
 | `file:line` | One or more locations. A file without a line when the observation is about the whole file. For your own item, the affected file, or `none` if no file applies |
-| Observation | What was noticed |
+| Observation | What was noticed, with any related issue the agent named |
 | Not raised because | Why it was not a finding or part of the PR, e.g. out of the issue's scope, no current effect, nice to have |
-| Related | A future issue or milestone it belongs to, or `none`, or `unknown`. Map other values as in "Related values" |
 | Source | Who noticed it: `implementer (Claude Code)`, `implementer (Codex)`, `reviewer (Claude Code)`, `reviewer (Codex)`, or `orchestrator` for your own items. Always name the implementer's or reviewer's agent, even with one reviewer, so the format does not depend on the options |
 
 The handoffs ask the agents for these fields ("Final report" lines in `handoffs.md`). Write any field an agent did not report as `not reported`. Do not look it up or guess it: a filled-in value looks like the agent's report, and a guessed reason can lead a reader to drop an item for a reason nobody gave.
-
-### Related values
-
-Agents may report a value outside the set. Record it as follows:
-
-| Reported | Recorded |
-|---|---|
-| Means there is none (e.g. "None known", "N/A") | `none` |
-| Means the agent is unsure | `unknown` |
-| Text that names an issue or milestone | That issue or milestone |
-| Nothing | `not reported` |
-| Anything else | `unknown`, with the original text kept in Observation |
 
 ## Grouping
 
@@ -93,7 +81,6 @@ The state is `merged`, `ready to merge`, or `stopped: <short reason>`. End the c
 **`<file>:<line>`, `<file>` (or `none` for your own item)**
 - Observation: <what was noticed>
 - Not raised because: <reason, or "not reported">
-- Related: <#issue, milestone, none, unknown, or "not reported">
 - Source: <implementer (Claude Code), implementer (Codex), reviewer (Claude Code), reviewer (Codex), or orchestrator>
 
 **`<file>:<line>`**
