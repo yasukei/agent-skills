@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fake gh for the pr_status.sh, review_threads.sh, wait_pr_head.sh, wait_ci.sh and scan.sh tests. Output and exit status are set through environment variables.
+# Fake gh for the pr_status.sh, review_threads.sh, recent_merges.sh, wait_pr_head.sh, wait_ci.sh and scan.sh tests. Output and exit status are set through environment variables.
 #   FAKE_GRAPHQL       file printed to stdout by gh api graphql. A request with a cursor gets
 #                      <file>.<id>.<cursor> instead (id is empty if not sent), or, if <that file>.err exists,
 #                      its content on stderr and exit status 1

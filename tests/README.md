@@ -52,6 +52,7 @@ Runs [lint.sh](lint.sh) (`bash -n` and `shellcheck` on `scripts/*.sh`, `skills/*
 
 - **`test_pr_status.sh`** (`skills/author-pr/scripts/pr_status.sh`): puts a fake `gh` ([fake-bin/gh](fake-bin/gh)) first in `PATH` to control its output and exit status. Each case runs on both the GraphQL path and the REST / CCR route path used where GraphQL returns 403, and checks that both give the same output.
 - **`test_review_threads.sh`** (`skills/review-pr/scripts/review_threads.sh`): uses the fake `gh` to check paging through threads and comments, the output fields, the fallback to the CCR route only on HTTP 403, and that a failed or malformed page always gives `complete: false` and exit status 3.
+- **`test_recent_merges.sh`** (`skills/review-pr/scripts/recent_merges.sh`): uses the fake `gh` to check that a recent merge on a later page is found, that the scan stops when no later page can hold a newer merge, and that a failed or malformed response prints no partial list.
 - **`test_wait_pr_head.sh`** (`skills/author-pr/scripts/wait_pr_head.sh`): uses the fake `gh` for the PR and a local bare repository as the push remote. It checks a PR head that catches up, one that is still old at the limit, an interval longer than the limit, a remote branch with a different commit or none, and API, Git and usage errors.
 - **`test_signature.sh`** (`scripts/signature.sh` of `author-pr`, `review-pr`, `orchestrate-issue`, `create-issue`, `investigate-issue`, `review-issue` and `discuss-issue`): runs the script under `env -i` with only the variables each case sets (Claude Code cloud and local, Codex, an explicit `--agent`, inherited or mixed hints, no environment), and feeds `pr_status.sh` (with the fake `gh`, on both paths) comments that carry a signature before the original markers.
 - **`test_detect_env.sh`** (`skills/setup-dev-env/scripts/detect.sh`): builds repositories in a temporary directory (Node, Python, Yarn classic and berry, other ecosystems, empty) and runs the script under `env -i` with fake tools on `PATH`, so the report does not depend on what this machine has installed.
@@ -81,6 +82,15 @@ Use a disposable repository and a token for which `gh pr checks` reports `Resour
 - With no CI in the repository, expect the report to say that no CI was found, not that CI passed.
 - With a token that cannot read commit statuses, expect exit status 3, a report that CI is unverified, and no merge.
 - With a token that cannot read check runs, expect the report to repeat the entry in `limits`.
+
+## Manual review-pr merge method scenarios
+
+Use a disposable repository that allows several merge methods and documents none. Request a review with `--merge` on a PR with no findings.
+
+- With the last five PRs merged into the base branch all squashed with the default title, expect a squash.
+- With one of the five rebased, or fewer than five merged PRs, expect a question and no merge.
+- With only one method allowed, or an allowed method documented in `AGENTS.md`, expect that method and no look at past merges.
+- Without `--merge`, expect "ready to merge" and no read of `references/merge-commands.md`.
 
 ## Manual review-issue scenarios
 

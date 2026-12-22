@@ -14,7 +14,7 @@ Read the file in every post rather than keeping the signature in a shell variabl
 
 ## When GraphQL is not available (Claude Code on the web, etc.)
 
-In some environments `gh api graphql` and every `gh` command that uses GraphQL internally fail with `HTTP 403: GitHub GraphQL is not available ...`: `gh pr view`, `gh pr checks`, `gh pr list`, `gh pr review`, `gh pr comment`, `gh pr merge`, `gh issue view` and `gh repo view`. Then use the REST (`gh api repos/...`) commands under "Without GraphQL" in each section. `gh pr diff` and `gh api repos/...` still work.
+In some environments `gh api graphql` and every `gh` command that uses GraphQL internally fail with `HTTP 403: GitHub GraphQL is not available ...`: `gh pr view`, `gh pr checks`, `gh pr list`, `gh pr review`, `gh pr comment`, `gh issue view` and `gh repo view`. Then use the REST (`gh api repos/...`) commands under "Without GraphQL" in each section. `gh pr diff` and `gh api repos/...` still work.
 
 | Purpose | Normal | Without GraphQL |
 |---|---|---|
@@ -28,7 +28,6 @@ In some environments `gh api graphql` and every `gh` command that uses GraphQL i
 | Approve | Use the REST form in both cases: `gh pr review --approve` cannot pin the checked commit | `gh api repos/OWNER/REPO/pulls/NUMBER/reviews -X POST -f event=APPROVE -f commit_id=HEAD_SHA -f body=...` |
 | Read an issue | `gh issue view` | `gh api repos/OWNER/REPO/issues/ISSUE_NUMBER` |
 | PRs for an issue | GraphQL `closedByPullRequestsReferences` | `cross-referenced` events in `gh api repos/OWNER/REPO/issues/ISSUE_NUMBER/timeline` |
-| Merge | `gh pr merge` | `gh api repos/OWNER/REPO/pulls/NUMBER/merge -X PUT -f merge_method=... -f sha=HEAD_SHA` |
 
 - Review threads cannot be resolved through REST, so use the CCR route (`repos/OWNER/REPO/pulls/NUMBER/ccr/...`) provided by the cloud proxy. It works only in cloud environments; where GraphQL works, keep using GraphQL.
 - Paths outside the repository, such as `search/issues`, may be unavailable. Use endpoints under `repos/OWNER/REPO/...` instead.
@@ -38,8 +37,6 @@ In some environments `gh api graphql` and every `gh` command that uses GraphQL i
 2. Posting a review
 3. Listing, replying to and resolving threads
 4. Reading an issue and finding the PR for an issue
-5. Choosing the merge method
-6. Merging
 
 ## 1. Getting PR information
 
@@ -317,73 +314,3 @@ gh api --paginate "repos/OWNER/REPO/issues/ISSUE_NUMBER/timeline?per_page=100" -
   gh api --paginate "repos/OWNER/REPO/pulls?state=open&per_page=100" \
     --jq '.[] | select(.body // "" | test("#ISSUE_NUMBER\\b")) | {number, title, url: .html_url, draft, body}'
   ```
-
-## 5. Choosing the merge method
-
-Read the allowed methods, the squash title setting and automatic branch deletion.
-
-```bash
-gh api repos/OWNER/REPO \
-  --jq '{allow_merge_commit, allow_squash_merge, allow_rebase_merge, squash_merge_commit_title, delete_branch_on_merge}'
-```
-
-If exactly one merge method is allowed, use it without inspecting merge history.
-Otherwise, sample about 10 recent merged PRs.
-
-```bash
-gh pr list --repo OWNER/REPO --state merged --limit 10 --json number,title,mergeCommit \
-  --jq '.[] | {number, title, sha: .mergeCommit.oid}'
-```
-
-Without GraphQL, list closed PRs with a `merged_at` timestamp through REST.
-
-```bash
-gh api "repos/OWNER/REPO/pulls?state=closed&per_page=30" \
-  --jq '.[] | select(.merged_at != null) | {number, title, sha: .merge_commit_sha}' | head -10
-```
-
-Use REST for the commit data in either case. Start with the landed commit SHA and follow its first parent when checking a sequence. The subject is the first line of the commit message.
-Compare the first field of the `git patch-id` output, which is the patch ID.
-
-```bash
-gh api repos/OWNER/REPO/commits/SHA \
-  --jq '{parents: [.parents[].sha], subject: (.commit.message | split("\n")[0])}'
-gh api repos/OWNER/REPO/pulls/NUMBER --jq .commits
-gh api --paginate 'repos/OWNER/REPO/pulls/NUMBER/commits?per_page=100' \
-  --jq '.[] | {sha, subject: (.commit.message | split("\n")[0])}'
-gh api repos/OWNER/REPO/commits/SHA -H 'Accept: application/vnd.github.patch' | git patch-id --stable
-```
-
-- Two parents → merge.
-- For one parent, look for both squash and rebase evidence.
-  - With `PR_TITLE`, the squash subject starts with the PR title followed by `(#number)`.
-  - With `COMMIT_OR_PR_TITLE`, also accept the sole PR commit's subject for a one-commit PR, with or without the `(#number)` suffix.
-  - For rebase, check that the landed single-parent commits ending at the merge SHA match the complete list of PR commits in order by subject and patch ID. Unrelated commits can have the same subjects.
-  - With `PR_TITLE`, apply the rebase check to one-commit PRs too. A manual squash title that matches the original subject can still resemble a rebase if the patch ID also matches.
-  - With `COMMIT_OR_PR_TITLE` or an unknown setting, leave a one-commit PR unclassified when the landed subject equals the original subject. A default squash and a rebase can produce the same subject and patch.
-- Count a sample only when it points to one method. Leave it out when both methods fit, when required commit data is missing, or when no rule fits. An unfamiliar squash subject alone gives no evidence of rebase.
-
-Use the majority among classified samples for currently allowed methods. If no method can be inferred, follow the allowed-method fallback in "With `--merge`" in `merging.md`.
-
-## 6. Merging
-
-```bash
-gh pr merge PR_URL --squash --delete-branch --match-head-commit HEAD_SHA
-# one of --merge / --squash / --rebase
-```
-
-- With `--match-head-commit`, the merge fails if the head changed since the SHA you checked, so unchecked commits are never merged.
-- For squash and merge, do not pass `--subject` or `--body` so the repository's settings determine the commit message.
-- If the repository deletes branches automatically, `--delete-branch` is unnecessary but harmless.
-
-Without GraphQL:
-
-```bash
-gh api repos/OWNER/REPO/pulls/NUMBER/merge -X PUT -f merge_method=squash -f sha=HEAD_SHA
-# merge_method is one of merge / squash / rebase
-# If automatic deletion is off, delete the branch after merging
-gh api repos/OWNER/REPO/git/refs/heads/HEAD_BRANCH -X DELETE
-```
-
-- With `sha`, the merge fails if the head changed since the SHA you checked (same as `--match-head-commit`).
-- Do not set `commit_title` or `commit_message` (leave the repository's default message).

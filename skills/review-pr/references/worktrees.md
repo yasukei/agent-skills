@@ -98,7 +98,7 @@ When a re-check finds a new head:
 3. Confirm the review worktree is still detached, clean and protected by this run's lock or guard. If tests left changes or another session took it over, preserve the files and ask before reusing it, or release this run's protection there and create another unused, locked detached worktree.
 4. Use `git -C "${worktree:?}" -c core.hooksPath=/dev/null checkout --detach "${head_sha:?}"` without force, verify HEAD, then inspect the new commits and run only authorized checks before posting or resolving threads.
 
-With `--merge`, retain the existing merge conditions and pin the merge to the last checked SHA. Perform remote branch deletion only as the merge procedure allows; do not switch or delete a local branch held by the author's worktree, or remove that worktree. Use the REST merge and remote deletion commands in `github-commands.md` if the CLI would try to change a local checkout. For a fork PR, branch deletion targets the head repository, never a same-named branch in the base repository.
+With `--merge`, retain the existing merge conditions and pin the merge to the last checked SHA. Perform remote branch deletion only as the merge procedure allows; do not switch or delete a local branch held by the author's worktree, or remove that worktree. Use the REST merge and remote deletion commands in `merge-commands.md` if the CLI would try to change a local checkout. For a fork PR, branch deletion targets the head repository, never a same-named branch in the base repository.
 
 ## Report and resume
 
