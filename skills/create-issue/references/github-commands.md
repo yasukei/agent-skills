@@ -1,34 +1,16 @@
 # GitHub commands
 
-## When GraphQL is not available
+Use REST through `gh api`, which also works when GraphQL returns HTTP 403 (for example in Claude Code on the web, where `gh issue create`, `gh issue list`, `gh pr list` and `gh label list` fail).
 
-In some environments, such as Claude Code on the web, the GitHub GraphQL API is rejected with `HTTP 403: GitHub GraphQL is not available ...`. Every `gh` command that uses GraphQL internally then fails: `gh issue create`, `gh issue list`, `gh pr list` and `gh label list`. Replace them with REST calls through `gh api` (`gh api repos/...` still works).
+## Labels and recent titles
 
-| Purpose | Normal | Without GraphQL |
-|---|---|---|
-| List labels | `gh label list` | `gh api --paginate "repos/<owner>/<repo>/labels?per_page=100" --jq '.[].name'` |
-| Recent issues | `gh issue list --repo <owner>/<repo> --state all --limit 10` | See "Recent issues without GraphQL" below |
-| Recent PRs | `gh pr list --repo <owner>/<repo> --state all --limit 10` | `gh api "repos/<owner>/<repo>/pulls?state=all&per_page=10" --jq '.[].title'` |
-| Create an issue | `gh issue create ...` | See "Creating the issue" below |
-
-### Recent issues without GraphQL
-
-The issues endpoint mixes PRs with issues. Read pages newest first and count only issues toward the ten-title sample.
+The issues endpoint mixes in PRs, so skip entries with `pull_request`.
 
 ```bash
-(
-  set -e
-  issues='[]'
-  for ((page = 1; ; page++)); do
-    rows=$(gh api "repos/<owner>/<repo>/issues?state=all&sort=created&direction=desc&per_page=100&page=$page")
-    issues=$(jq --argjson previous "$issues" \
-      '($previous + [.[] | select(.pull_request == null) | .title])[:10]' <<< "$rows")
-    if jq -e 'length == 10' <<< "$issues" >/dev/null || jq -e 'length < 100' <<< "$rows" >/dev/null; then
-      break
-    fi
-  done
-  jq -r '.[]' <<< "$issues"
-)
+gh api --paginate "repos/<owner>/<repo>/labels?per_page=100" --jq '.[].name'     # existing labels
+gh api "repos/<owner>/<repo>/issues?state=all&per_page=100" \
+  --jq '[.[] | select(.pull_request == null) | .title][:10][]'                   # recent issues
+gh api "repos/<owner>/<repo>/pulls?state=all&per_page=10" --jq '.[].title'       # recent PRs
 ```
 
 ## Finding issue templates
@@ -44,20 +26,13 @@ The same calls work for the other locations in `references/issue-format.md` (`.g
 
 ## Creating the issue
 
-Both commands below use `/tmp/issue-body.md` as the signed draft.
-
-```bash
-gh issue create --repo <owner>/<repo> \
-  --title "<title>" --body-file /tmp/issue-body.md \
-  --label "<label>" --milestone "<milestone>"
-```
-
-Without GraphQL:
+`/tmp/issue-body.md` is the signed draft. Omit the label or milestone line if there is none.
 
 ```bash
 gh api repos/<owner>/<repo>/issues -X POST \
   -f title="<title>" -F body=@/tmp/issue-body.md \
-  -f 'labels[]=<label>' -F milestone=<milestone number> \
+  -f 'labels[]=<label>' \
+  -F milestone=<milestone number> \
   --jq '{number, id, url: .html_url}'
 ```
 
