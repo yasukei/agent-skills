@@ -122,6 +122,21 @@ git -C "$REPO" worktree add -q --lock --detach "$WORK/work tree 2" 2>/dev/null
 run "$AUTHOR" lock-state "$REPO" "$WT"
 expect_lock unlocked ""
 
+t "lock state: a stale entry that resolves to the same worktree cannot hide its lock"
+# The stale entry is listed after the worktree in one case and before it in the other
+for stale in z a; do
+  new_repo
+  git -C "$REPO" worktree add -q --detach "$WORK/$stale" 2>/dev/null
+  git -C "$REPO" worktree add -q --detach "$WORK/m" 2>/dev/null
+  git -C "$REPO" worktree lock --reason "pr-review o/r#2" "$WORK/m"
+  git -C "$REPO" worktree lock --reason "external harness" "$WORK/$stale"
+  mv "$WORK/$stale" "$WORK/moved away"
+  ln -s "$WORK/m" "$WORK/$stale"
+  run "$AUTHOR" lock-state "$REPO" "$WORK/m"
+  expect 2 "inconclusive: several registered worktrees resolve to $WORK/m"
+  assert_eq "" "$(value reason)" "reason"
+done
+
 t "a locked worktree can be guarded, and the guard outlasts the owner's lock"
 new_repo
 git -C "$REPO" worktree lock --reason "external owner" "$WT"

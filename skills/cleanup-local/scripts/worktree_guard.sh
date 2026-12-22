@@ -117,7 +117,12 @@ read_lock() {
         current=false
         # Another entry that cannot be resolved does not matter here
         path="$(physical_path "${field#worktree }")" || path=""
-        if [ "$path" = "$WORKTREE" ]; then current=true; found=true; fi
+        if [ "$path" = "$WORKTREE" ]; then
+          # A stale entry whose old path is now a symlink to this worktree has its own lock, which could hide this one's
+          if "$found"; then inconclusive "several registered worktrees resolve to $WORKTREE"; fi
+          current=true
+          found=true
+        fi
         ;;
       locked | "locked "*)
         if "$current"; then
