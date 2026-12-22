@@ -28,7 +28,7 @@ Agent skills shared by Claude Code and Codex. Most work here is editing a skill 
 - `description`: what the skill does, when to use it, and when not to (name the neighboring skill). Keep it short.
 - State the reason for each rule in a short clause; agents handle edge cases better when they know why.
 - Skills that call `gh` must also work when GitHub GraphQL returns HTTP 403 (cloud sessions). Use REST (`gh api repos/...`) alone where it does the job, and document GraphQL only where REST cannot. Apply this when commands are next edited, not to all skills at once.
-- Skills install independently, so keep CI fallback, deduplication and completion rules aligned in `skills/author-pr/scripts/pr_status.sh`, `skills/orchestrate-issue/scripts/wait_ci.sh` and `skills/review-pr/references/github-commands.md`. Update all three in the same PR when these rules change.
+- CI fallback, deduplication and completion rules live only in `scripts/ci_checks.sh`, copied byte-identical into `author-pr`, `review-pr` and `orchestrate-issue` because skills install independently. Change every copy and `tests/ci-cases.json` in the same PR, and do not copy the rules into a caller or reference, so they cannot drift apart.
 - `author-pr` and `review-pr` interoperate through comment markers, priority labels and completion signals. Change both in the same PR.
 - `cleanup-local`, `author-pr` and `review-pr` share the worktree guard path, worktree ID rule, guard lifetime and Git lock reason format. Update all three in the same PR when changing this contract, so cleanup and agent startup stay coordinated.
 

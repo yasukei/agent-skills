@@ -19,7 +19,7 @@ In some environments `gh api graphql` and every `gh` command that uses GraphQL i
 | Purpose | Normal | Without GraphQL |
 |---|---|---|
 | PR information | `gh pr view` | `gh api repos/OWNER/REPO/pulls/NUMBER` |
-| CI state | `gh pr checks` | `gh api repos/OWNER/REPO/commits/HEAD_SHA/check-runs` and `.../commits/HEAD_SHA/status`. See “CI with limited permissions” below for the Actions fallback. |
+| CI state | `gh pr checks` | `scripts/ci_checks.sh OWNER/REPO HEAD_SHA` (“CI with limited permissions” below) |
 | Recent PRs | `gh pr list` | `gh api "repos/OWNER/REPO/pulls?state=all&per_page=5"` |
 | List threads | GraphQL `reviewThreads` | `gh api repos/OWNER/REPO/pulls/NUMBER/ccr/review_threads` (CCR route) |
 | Reply to a thread | GraphQL `addPullRequestReviewThreadReply` | `gh api repos/OWNER/REPO/pulls/NUMBER/comments/ROOT_COMMENT_ID/replies -X POST -f body=...` |
@@ -78,26 +78,18 @@ gh api "repos/OWNER/REPO/pulls?state=all&per_page=5" --jq '.[] | {number, title,
 
 ### CI with limited permissions
 
-If GraphQL is unavailable or `gh pr checks` reports `Resource not accessible` or HTTP 403, read CI through REST. Keep using GraphQL for reviews and threads when it works. Use the reviewed commit’s `headRefOid` (REST `headSha`) for HEAD_SHA.
+If GraphQL is unavailable or `gh pr checks` reports `Resource not accessible` or HTTP 403, read CI through REST with this skill's script. Keep using GraphQL for reviews and threads when it works. HEAD_SHA is the full SHA of the reviewed commit (`headRefOid`, or REST `headSha`).
 
 ```bash
-gh api --paginate "repos/OWNER/REPO/commits/HEAD_SHA/status?per_page=100" --jq '.statuses[] | {context, state, target_url}'
-gh api --paginate "repos/OWNER/REPO/commits/HEAD_SHA/check-runs?per_page=100" --jq '.check_runs[] | {name, status, conclusion, details_url, started_at, suite: .check_suite.id}'
+scripts/ci_checks.sh OWNER/REPO HEAD_SHA
 ```
 
-If check-runs reports HTTP 403 or `Resource not accessible`, keep the commit statuses and fetch the latest attempt’s jobs for **each** workflow run. Report that CI covered only Actions jobs, workflow runs without jobs and commit statuses and could not see check runs from other GitHub Apps. If a required request fails or returns invalid data, CI is unverified.
+It reads once without waiting and prints `source`, `limits` and `checks`: the check runs or, if they return HTTP 403, the Actions jobs, plus the commit statuses. Results replaced by a rerun are already dropped.
 
-```bash
-gh api --paginate "repos/OWNER/REPO/actions/runs?head_sha=HEAD_SHA&per_page=100" --jq '.workflow_runs[] | {id, workflow_id, name, event, status, conclusion, html_url, run_started_at, created_at, check_suite_id}'
-# Repeat for each RUN_ID from the list above.
-gh api --paginate "repos/OWNER/REPO/actions/runs/RUN_ID/jobs?filter=latest&per_page=100" --jq '.jobs[] | {name, status, conclusion, started_at, html_url}'
-```
-
-- Keep the latest start per job or check name, workflow name and event (first on ties). For queued jobs use the run start or creation time. Match check suites by `check_suite_id` using the runs list above and keep unknown suites separate.
-- If a run has no jobs across all pages, ignore a `cancelled` conclusion only when a newer head run exists for the same workflow ID (name if absent) and event. Compare creation times (start time if absent), then run IDs, including runs with jobs.
-- Evaluate every other run without jobs under its own ID. A workflow can fail before creating jobs. Report its name, conclusion and URL on failure.
-- A non-null conclusion means finished even if status still says `in_progress`. Only `success`, `skipped` and `neutral` pass. A completed job, check or workflow with no conclusion fails. Otherwise a missing conclusion means pending.
-- Check individual commit statuses. `error` and `failure` fail, and `pending` is still running. The combined state can be pending even when there are no statuses.
+- Each check has a `bucket`. `pass` and `skipping` are successful, `fail` and `cancel` are failures (report the name and URL), and `pending` is still running.
+- An empty `checks` list means that no CI was found. Report that instead of saying that CI passed.
+- Exit status 3 means that a required request failed or returned invalid data, and exit 2 a wrong argument. Either way CI is unverified, not absent or passing.
+- Report every entry in `limits` with the CI result, because checks may be missing from it.
 
 ## 2. Posting a review
 

@@ -60,6 +60,25 @@
     ]}
   },
   {
+    "name": "check runs: a queued rerun without a start time is the latest",
+    "rule": "A queued check without a start time has yet to start, so it is newer than any check that has one.",
+    "check_runs": [[
+      {"name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/test-old", "check_suite": {"id": 1}},
+      {"name": "test", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/test-new", "check_suite": {"id": 2}},
+      {"name": "lint", "status": "queued", "conclusion": null, "started_at": null, "html_url": "https://ci/lint-new", "check_suite": {"id": 2}},
+      {"name": "lint", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T01:00:00Z", "html_url": "https://ci/lint-old", "check_suite": {"id": 1}}
+    ]],
+    "workflow_runs": [[
+      {"id": 11, "check_suite_id": 1, "name": "CI", "event": "pull_request"},
+      {"id": 12, "check_suite_id": 2, "name": "CI", "event": "pull_request"}
+    ]],
+    "statuses": [[]],
+    "expect": {"source": "check-runs", "checks": [
+      {"name": "test", "workflow": "CI", "url": "https://ci/test-new", "result": "pending"},
+      {"name": "lint", "workflow": "CI", "url": "https://ci/lint-new", "result": "pending"}
+    ]}
+  },
+  {
     "name": "Actions: a queued job without a start time uses its run's start or creation time",
     "rule": "For queued jobs use the run start or creation time. The latest start wins whether its run is listed first or last.",
     "check_runs": {"error": "gh: Resource not accessible by personal access token (HTTP 403)"},
@@ -362,6 +381,30 @@
     "rule": "If a required request fails or returns invalid data, CI is unverified.",
     "check_runs": "{\"check_runs\": [",
     "workflow_runs": [[]],
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: a response for workflow runs without the list is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "{}",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: truncated JSON for workflow runs is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "{\"workflow_runs\": [",
+    "statuses": [[]],
+    "expect": {"error": true}
+  },
+  {
+    "name": "check runs: an empty body for workflow runs is an error",
+    "rule": "Workflow runs may be unreadable, but a response that was read must be valid.",
+    "check_runs": [[{"name": "test", "status": "completed", "conclusion": "success", "html_url": "https://ci/test", "check_suite": {"id": 1}}]],
+    "workflow_runs": "",
     "statuses": [[]],
     "expect": {"error": true}
   },

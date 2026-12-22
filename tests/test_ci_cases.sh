@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Run the shared CI cases (tests/ci-cases.json) against both scripts that evaluate CI through REST:
-# skills/author-pr/scripts/pr_status.sh and skills/orchestrate-issue/scripts/wait_ci.sh.
-# The expected results come from the rules in skills/review-pr/references/github-commands.md
-# ("CI with limited permissions"), not from the output of either script.
+# Run the shared CI cases (tests/ci-cases.json) against ci_checks.sh, which holds the rules for reading CI
+# through REST, and against both scripts that use it: pr_status.sh (author-pr) and wait_ci.sh (orchestrate-issue).
+# The expected results come from the rule stated in each case, not from the output of any script.
 #
 # In a case, check_runs, workflow_runs, statuses and jobs.<run ID> are one response each:
 #   [[item, ...], ...]   the items of each page
@@ -10,8 +9,8 @@
 #   {"error": "..."}     a failed request with this message
 # expect holds the source and every check left after deduplication, or {"error": true}.
 #
-# Neither script prints passing checks, so each case runs twice: as written for the result, then with every
-# result replaced by a failure, which makes both scripts list all checks left after deduplication.
+# Neither caller prints passing checks, so each case runs twice for them: as written for the result, then with every
+# result replaced by a failure, which makes both callers list all checks left after deduplication.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,7 +26,7 @@ export PATH="$ROOT/tests/fake-bin:$PATH"
 # GraphQL returns 403, so pr_status.sh reads CI through REST
 export FAKE_GRAPHQL_RC=1
 export FAKE_GRAPHQL_ERR='gh: GitHub GraphQL is not available (HTTP 403)'
-SHA=abc123
+SHA=abc1230000000000000000000000000000000000
 JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 
 rest_file() {
@@ -66,19 +65,26 @@ load() {
   done <<<"$(jq -r '.jobs // {} | keys[]' <<<"$1")"
 }
 
-# Replace every result with a failure. Deduplication does not read results, except that it may drop a
-# cancelled run without jobs, so a cancelled run stays cancelled.
+# Replace every result with a failure. Deduplication does not read results, with two exceptions: it may drop a
+# cancelled run without jobs, so a cancelled run stays cancelled, and a queued check without a start time is the
+# latest, so it gets a late start time.
 all_failed() {
   jq -c '
     def failed: .status = "completed" | .conclusion = "failure";
-    .check_runs |= (if type == "array" then map(map(failed)) else . end)
+    def started: if .status == "queued" and has("started_at") then .started_at //= "2099-01-01T00:00:00Z" else . end;
+    .check_runs |= (if type == "array" then map(map(started | failed)) else . end)
     | .jobs |= (. // {} | map_values(map(map(failed))))
     | .workflow_runs |= (if type == "array"
                          then map(map(if .conclusion == "cancelled" then . else failed end)) else . end)
     | .statuses |= map(map(.state = "failure"))' <<<"$1"
 }
 
-# Both set OUT, ERR and RC
+# Each sets OUT, ERR and RC
+run_ci_checks() {
+  OUT="$("$ROOT/skills/review-pr/scripts/ci_checks.sh" o/r "$SHA" 2>"$DIR/err")"
+  RC=$?
+  ERR="$(cat "$DIR/err")"
+}
 run_pr_status() {
   OUT="$("$ROOT/skills/author-pr/scripts/pr_status.sh" 1 o/r 2>"$DIR/err")"
   RC=$?
@@ -117,21 +123,30 @@ run_case() {
   expect="$(jq -c .expect <<<"$case")"
 
   if [ "$(expected .error)" = true ]; then
-    for script in pr_status wait_ci; do
+    for script in ci_checks pr_status wait_ci; do
       load "$case"
       "run_$script"
       # Exit 1 from wait_ci.sh means failed checks, so compare with its error status
-      if [ "$script" = wait_ci ]; then
-        assert_eq 2 "$RC" "$script exit status"
-      else
-        assert_eq 1 "$((RC != 0))" "$script fails"
-      fi
+      case "$script" in
+        ci_checks) assert_eq 3 "$RC" "$script exit status" ;;
+        wait_ci) assert_eq 2 "$RC" "$script exit status" ;;
+        *) assert_eq 1 "$((RC != 0))" "$script fails" ;;
+      esac
       assert_eq "" "$OUT" "$script prints no result"
     done
     return
   fi
 
   source="$(expected .source)"
+
+  load "$case"
+  run_ci_checks
+  assert_eq 0 "$RC" "ci_checks exit status ($ERR)"
+  assert_requests ci_checks
+  assert_eq "$source" "$(actual .source)" "ci_checks source"
+  assert_eq "$(expected '[.checks[] | [.name, .workflow, .url, .result]]')" \
+    "$(actual '[.checks[] | [.name, .workflow, .url,
+      ({pass: "pass", skipping: "pass", fail: "fail", cancel: "fail", pending: "pending"}[.bucket])]]')" "ci_checks checks"
 
   load "$case"
   run_pr_status

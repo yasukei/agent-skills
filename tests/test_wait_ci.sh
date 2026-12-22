@@ -15,7 +15,7 @@ trap 'rm -rf "$WORK"' EXIT
 export PATH="$ROOT/tests/fake-bin:$PATH"
 export FAKE_REST_DIR="$WORK/rest"
 export FAKE_GH_LOG="$FAKE_REST_DIR/requests.log"
-SHA=abc123
+SHA=abc1230000000000000000000000000000000000
 PR_RESPONSE="$FAKE_REST_DIR/repos_o_r_pulls_1.json"
 CHECKS_RESPONSE="$FAKE_REST_DIR/repos_o_r_commits_${SHA}_check-runs.json"
 RUNS_RESPONSE="$FAKE_REST_DIR/repos_o_r_actions_runs.json"
@@ -206,7 +206,7 @@ statuses '[{"context":"external","state":"failure","target_url":"ext"}]'
 run_wait --timeout 5
 assert_eq 1 "$RC" "exit status"
 assert_eq 2 "$(grep -c '/check-runs' "$FAKE_GH_LOG")" "polled again before reporting failure"
-assert_eq '{"state":"failure","sha":"abc123","mergeable":true,"failing":[{"name":"external","url":"ext"}],"checks_source":"check-runs"}' "$OUT" "result"
+assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"external","url":"ext"}],"checks_source":"check-runs"}' "$OUT" "result"
 
 t "a pending status delays a failed check through timeout"
 reset
@@ -214,7 +214,7 @@ checks '[{"name":"build","status":"completed","conclusion":"failure"}]'
 statuses '[{"context":"external","state":"pending"}]'
 run_wait
 assert_eq 3 "$RC" "exit status"
-assert_eq '{"state":"timeout","sha":"abc123","mergeable":true,"failing":[],"checks_source":"check-runs"}' "$OUT" "result"
+assert_eq '{"state":"timeout","sha":"'"$SHA"'","mergeable":true,"failing":[],"checks_source":"check-runs"}' "$OUT" "result"
 
 t "tied checks keep the first entry and failures retain input order before statuses"
 reset
@@ -448,6 +448,52 @@ run_wait
 assert_eq 2 "$RC" "exit status"
 assert_eq "" "$OUT" "stdout"
 assert_contains "$ERR" "HTTP 404" "stderr"
+
+# How the script uses the result of ci_checks.sh, with a stub in its place
+
+mkdir "$WORK/stub"
+cp "$SCRIPT" "$WORK/stub/"
+cat >"$WORK/stub/ci_checks.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >"$STUB_ARGS"
+printf '%s' "$STUB_OUT"
+exit "$STUB_RC"
+STUB
+chmod +x "$WORK/stub/ci_checks.sh"
+export STUB_ARGS="$WORK/stub/args" STUB_OUT="" STUB_RC=0
+real_script="$SCRIPT"
+SCRIPT="$WORK/stub/wait_ci.sh"
+reset
+stub_check() {
+  printf '{"name":"%s","workflow":"","state":"X","bucket":"%s","url":"u-%s","details_url":"d"}' "$1" "$2" "$1"
+}
+
+t "ci_checks.sh result: failed and cancelled checks are failures, listed with their URL"
+STUB_OUT="{\"source\":\"actions\",\"limits\":[\"x\"],\"checks\":[$(stub_check a pass),$(stub_check b fail),$(stub_check c skipping),$(stub_check d cancel)]}"
+run_wait
+assert_eq 1 "$RC" "exit status"
+assert_eq "o/r $SHA" "$(cat "$STUB_ARGS")" "asks for the PR head"
+assert_eq '{"state":"failure","sha":"'"$SHA"'","mergeable":true,"failing":[{"name":"b","url":"u-b"},{"name":"d","url":"u-d"}],"checks_source":"actions"}' "$OUT" "result"
+
+t "ci_checks.sh result: a pending check keeps waiting despite a failure"
+STUB_OUT="{\"source\":\"check-runs\",\"limits\":[],\"checks\":[$(stub_check a fail),$(stub_check b pending)]}"
+run_wait
+assert_eq 3 "$RC" "exit status"
+assert_eq timeout "$(jq -r .state <<<"$OUT")" "state"
+
+t "ci_checks.sh result: an empty list is none, not success"
+STUB_OUT='{"source":"check-runs","limits":[],"checks":[]}'
+run_wait
+assert_eq 0 "$RC" "exit status"
+assert_eq none "$(jq -r .state <<<"$OUT")" "state"
+
+t "ci_checks.sh result: unverified CI is an error"
+STUB_RC=3 STUB_OUT=""
+run_wait
+assert_eq 2 "$RC" "exit status"
+assert_eq "" "$OUT" "stdout"
+assert_contains "$ERR" "CI of $SHA is unverified" "stderr"
+SCRIPT="$real_script"
 
 t "invalid arguments"
 reset

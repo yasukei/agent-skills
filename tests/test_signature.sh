@@ -183,7 +183,7 @@ export PATH="$ROOT/tests/fake-bin:$PATH"
 export FAKE_GRAPHQL="$WORK/graphql.json"
 export FAKE_REST_DIR="$WORK/rest"
 mkdir -p "$FAKE_REST_DIR"
-SHA=abc123
+SHA=abc1230000000000000000000000000000000000
 CHECK='{"name":"test","state":"SUCCESS","bucket":"pass","link":"l1","workflow":"CI"}'
 export FAKE_CHECKS_OUT="[$CHECK]" FAKE_CHECKS_ERR="" FAKE_CHECKS_RC=0
 
