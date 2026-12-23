@@ -57,7 +57,7 @@ Run the skill <author-pr> <OWNER/REPO>#<issue> --worktree
 
 A separate reviewer will review the PR. Review fixes will follow later in this same session.
 Final report: PR number and URL, worktree path, branch, checks run and their results, CI state.
-Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
+Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out an item that only says that the change does what the issue or PR states, or that something the issue excludes was not done. Still report a real problem, even if it is outside the issue's scope or has no effect today. Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Implementer: review fixes
@@ -101,7 +101,7 @@ Run the skill <author-pr> <OWNER/REPO>#<PR> --worktree
 
 The reviewer resolves threads after re-checking.
 Final report: how each finding was handled (fix commit, or reason for declining), worktree path, branch, checks run and their results, CI state, the URLs of the replies you posted.
-Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
+Also report each thing you noticed but left out of the PR: your head SHA, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you left it out (e.g. outside the issue). Leave out an item that only says that the change does what the issue or PR states, or that something the issue excludes was not done. Still report a real problem, even if it is outside the issue's scope or has no effect today. Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Implementer: CI failure
@@ -135,7 +135,7 @@ Run the skill <review-pr> with arguments `<OWNER/REPO>#<PR> --worktree`.
 
 The PR implements issue #<issue>. It was written by <implementer agent> through author-pr. Fix requests and your re-check will follow later through this same conversation, so remember your findings.
 Final report: verdict (ready to merge, or changes needed), findings (priority, file and line, content), what you posted with URLs, worktree path, checks run and their results.
-Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
+Also report each thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. a problem outside the issue's scope). Leave out an item that only says that the change does what the issue or PR states, or that something the issue excludes was not done. Still report a real problem, even if it is outside the issue's scope or has no effect today. Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 ## Reviewer: re-check
@@ -150,7 +150,7 @@ Implementer's report:
 CI: <state>
 
 Final report: each finding (resolved, or not and why), threads resolved, new findings, what you posted with URLs, checks run and their results, final merge verdict.
-Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. out of the issue's scope, no current effect, nice to have). Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
+Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. a problem outside the issue's scope). Leave out an item that only says that the change does what the issue or PR states, or that something the issue excludes was not done. Still report a real problem, even if it is outside the issue's scope or has no effect today. Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
 If the implementer only replied and pushed nothing, replace the first line with the one below, with one reviewer or two, so the reviewer does not look for a push that never happened:
