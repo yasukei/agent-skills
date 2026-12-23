@@ -55,7 +55,7 @@ Record what you noticed while running the workflow, even when no agent reported 
 | `file:line` | One or more locations. A file without a line when the observation is about the whole file. For your own item, the affected file, or `none` if no file applies |
 | Observation | What was noticed, with any related issue the agent named. Not a mere confirmation that the PR does what was asked ("Your own observations" above) |
 | Not raised because | Why it was not a finding or part of the PR, e.g. a problem outside the issue's scope |
-| Source | Who noticed it: `implementer (Claude Code)`, `implementer (Codex)`, `reviewer (Claude Code)`, `reviewer (Codex)`, or `orchestrator` for your own items. Always name the implementer's or reviewer's agent, even with one reviewer, so the format does not depend on the options |
+| Source | Who noticed it: `implementer (Claude Code)`, `implementer (Codex)`, `implementer (Antigravity CLI)`, `reviewer (Claude Code)`, `reviewer (Codex)`, `reviewer (Antigravity CLI)`, or `orchestrator` for your own items. Always name the implementer's or reviewer's agent, even with one reviewer, so the format does not depend on the options |
 
 The handoffs ask the agents for these fields ("Final report" lines in `handoffs.md`). Write any field an agent did not report as `not reported`. Do not look it up or guess it: a filled-in value looks like the agent's report, and a guessed reason can lead a reader to drop an item for a reason nobody gave.
 
@@ -82,7 +82,7 @@ The state is `merged`, `ready to merge`, or `stopped: <short reason>`. End the c
 **`<file>:<line>`, `<file>` (or `none` for your own item)**
 - Observation: <what was noticed>
 - Not raised because: <reason, or "not reported">
-- Source: <implementer (Claude Code), implementer (Codex), reviewer (Claude Code), reviewer (Codex), or orchestrator>
+- Source: <implementer (Claude Code), implementer (Codex), implementer (Antigravity CLI), reviewer (Claude Code), reviewer (Codex), reviewer (Antigravity CLI), or orchestrator>
 
 **`<file>:<line>`**
 - ...
