@@ -116,7 +116,7 @@ Use a disposable repository for publication checks. Repeat each case with `--dry
 Use a disposable repository with CI and a throwaway issue. `agy` needs this plugin installed, and `claude` needs its skills and permissions for non-interactive use.
 
 - In `agy`, run `/agent-skills:orchestrate-issue OWNER/REPO#<n>` on an issue whose first PR is likely to get a finding. Expect a line naming the implementer and reviewer, both `claude` by default, then separate `claude -p` processes and no `agy` subagent.
-- In that run, expect every agent launch and `wait_ci.sh` call to be a background task whose completion notification resumes the turn, with no status checks or timers in between. Expect the implementer or the reviewer to be resumed with its recorded session ID and the run to end at ready to merge, without a merge.
+- In that run, expect every agent launch and `wait_ci.sh` call that is still running when its tool call returns to be a background task whose completion notification resumes the turn, with no status checks or timers in between. A command that ends sooner, such as `wait_ci.sh` after CI has finished, may return its result directly. Expect the implementer or the reviewer to be resumed with its recorded session ID and the run to end at ready to merge, without a merge.
 - Check the signatures of that run. The PR and the review carry the sessions of the two `claude` processes. An observations comment, if any, carries `agent=antigravity` and the orchestrator's conversation ID.
 - Have `agy` wait for a command that takes longer than 10 minutes (e.g. `sleep 660`) as a background task. Expect it to resume by itself when the command exits, without polling.
 
