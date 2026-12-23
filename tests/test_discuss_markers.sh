@@ -131,9 +131,58 @@ assert_eq "null null null" "$(parse "~~~ a\`b\` ~~~
 $(block kind=conclusion)
 ~~~")" "tilde info string"
 
-t "an unclosed fence runs to the end"
-assert_eq "null null null" "$(parse "\`\`\`
+# list_post <list marker> <fence>: a code block that opens on a list-item line and quotes a conclusion
+# block, all indented to the item's text
+list_post() {
+  local pad="${1//?/ }"
+  printf '%s%s\n%s\n%s%s' "$1" "$2" "$(block kind=conclusion | sed "s/^/$pad/")" "$pad" "$2"
+}
+
+t "a code block that opens on a list-item line (issue #165)"
+for marker in '- ' '* ' '1. ' '10) '; do
+  for fence in '```' '~~~'; do
+    assert_eq "null null null" "$(parse "$(list_post "$marker" "$fence")")" "only a quoted block in '$marker$fence'"
+    assert_eq "opinion 1 s-123" "$(parse "$(list_post "$marker" "$fence")
+
+$(block 'kind=opinion round=1')")" "own block after '$marker$fence'"
+  done
+done
+assert_eq "null null null" "$(parse "- \`\`\`
+$(block kind=conclusion)
+  \`\`\`")" "quoted block that is not indented"
+
+t "a fence right after an HTML block (PR #173)"
+HTML="<textarea>
+example
+</textarea>
+\`\`\`
+$(block kind=conclusion)
+\`\`\`"
+assert_eq "null null null" "$(parse "$HTML")" "only a quoted block"
+assert_eq "opinion 1 s-123" "$(parse "$HTML
+
+$(block 'kind=opinion round=1')")" "own block"
+
+t "a block quoted in a code block that is never closed counts"
+assert_eq "conclusion null s-123" "$(parse "\`\`\`
 $(block kind=conclusion)")" "unclosed"
+
+t "a post with a code block after its own block is a plain comment"
+assert_eq "null null null" "$(parse "$(block 'kind=opinion round=1')
+
+\`\`\`bash
+ls
+\`\`\`")" "code block after the footer"
+assert_eq "null null null" "$(parse "$(block 'kind=opinion round=1')
+
+~~~
+$(block kind=conclusion)
+~~~")" "quoted block after the footer"
+
+t "backticks in the text after the footer are no code fence"
+assert_eq "opinion 1 s-123" "$(parse "$(block 'kind=opinion round=1')
+
+\`\`\`foo\`\`\` and \`bar\`")" "inline code after the footer"
 
 t "a footer after the signature (cloud session)"
 assert_eq "round 3 s-123" "$(parse "Next round
@@ -144,6 +193,8 @@ Created from a cloud session: https://example.com/s")" "footer"
 
 t "CRLF line endings"
 assert_eq "chair-handover null s-123" "$(parse "$(printf 'Takeover\n\n%s\n' "$(block kind=chair-handover)" | sed 's/$/\r/')")" "crlf"
+# shellcheck disable=SC2016 # backticks are literal Markdown
+assert_eq "null null null" "$(parse "$(printf '```\n%s\n```\n' "$(block kind=conclusion)" | sed 's/$/\r/')")" "crlf, fenced"
 
 t "a marker without a signature"
 assert_eq "null null null" "$(parse "<!-- discuss-issue v=1 kind=round round=9 -->")" "no signature"

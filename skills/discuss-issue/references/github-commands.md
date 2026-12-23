@@ -18,7 +18,7 @@ gh api "repos/${repo:?}/issues/${number:?}" | "${skill_dir:?}/scripts/markers.jq
 gh api --paginate "repos/${repo:?}/issues/${number:?}/comments?per_page=100" | "${skill_dir:?}/scripts/markers.jq"
 ```
 
-The filter counts a marker only when the marker line, a blank line and the signature (`---`, `<sub>...</sub>`, the `agent-signature` line) follow each other on lines of their own, as "Publish" below writes them. Inline examples, blockquoted copies and anything inside fenced code blocks are ignored, and text after the signature (such as a footer a cloud session appends) is allowed. Do not parse markers with your own pattern, so every run reads the thread the same way.
+The filter counts a marker only when the marker line, a blank line and the signature (`---`, `<sub>...</sub>`, the `agent-signature` line) follow each other on lines of their own, as "Publish" below writes them. Inline examples and blockquoted copies are ignored. Of several such blocks only the last can count, and it is taken as a quoted example if a line with only a code fence follows it. Text after the signature (such as a footer a cloud session appends) is allowed, but a code block there makes the post a plain comment. Do not parse markers with your own pattern, so every run reads the thread the same way.
 
 Drop `body` (append `| jq 'del(.body)'`) when you only need markers and sessions, for example to find your own round 1 opinion without reading the others.
 
