@@ -244,6 +244,34 @@ for line in '-' '```'; do
   assert_eq "null null null" "$(parse "$(numbered_post $'1. text\n\n    '"$line"$'\nExample' '2. ')")" "$line at four spaces"
 done
 
+t "a rule on the first line of a new item is no heading underline (PR #173)"
+for item in '1. ---' '- ***' '- ==='; do
+  assert_eq "round 1 s-123" "$(parse "Intro
+$item
+
+   \`\`\`
+   example
+    \`\`\`
+
+$(block 'kind=round round=1')")" "$item"
+done
+
+t "a list marker inside an HTML block opens no list item (PR #173)"
+for before in '<div>' '</div>' '<!--' '<span class="a">'; do
+  assert_eq "null null null" "$(parse "$before
+- item
+-->
+
+   \`\`\`
+$(block kind=conclusion)
+\`\`\`")" "after '$before'"
+done
+assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'<!-- comment -->' '2. ')")" "a comment ends on its own line"
+assert_eq "null null null" "$(parse "$(numbered_post $'Text\n<b>' '2. ')")" "another tag does not interrupt a paragraph"
+
+t "a fence inside a quote is no paragraph"
+assert_eq "null null null" "$(parse "$(numbered_post $'> ```\nExample' '2. ')")" "text after a quoted fence"
+
 t "inline code in triple backticks on a list-item line opens no fence"
 assert_eq "opinion 1 s-123" "$(parse "- \`\`\`foo\`\`\` text
 
@@ -280,5 +308,20 @@ OUT=$(printf '[{"id":1,"body":"a"},{"id":2,"body":"b"}][{"id":3,"body":"c"}]' | 
 assert_eq '"1,2,3"' "$OUT" "pages"
 OUT=$(printf '{"id":7,"body":"x"}' | "$FILTER" | jq '.id')
 assert_eq 7 "$OUT" "issue"
+
+# timed <name> <jq expression>: the filter reads the post's own block after that text within 5 seconds
+timed() {
+  local out
+  out=$(jq -n --arg own "$(block 'kind=opinion round=1')" "{id: 1, body: ($2 + \"\\n\\n\" + \$own)}" |
+    timeout 5 "$FILTER" | jq -r .kind)
+  assert_eq opinion "$out" "$1"
+}
+
+t "extreme input does not stall the filter (PR #173)"
+timed "20,000 tabs" '"\t" * 20000 + "x"'
+timed "60,000 spaces" '" " * 60000 + "x"'
+timed "30,000 quote markers" '"> " * 30000'
+timed "30,000 list markers" '"- " * 30000 + "x"'
+timed "60,000 empty lines" '"\n" * 60000'
 
 done_testing
