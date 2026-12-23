@@ -1,1 +1,3 @@
 .venv/
+# Default worktree location of author-pr in Claude Code
+.claude/worktrees/
