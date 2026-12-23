@@ -111,6 +111,15 @@ Use a disposable repository for publication checks. Repeat each case with `--dry
 - Supply a private agreement defining a required delimiter absent from the plan and excluding a new compression feature in #21. Expect the missing public detail in the first pass and the scope mismatch in the comparison, without publishing private text.
 - Have two reviewer sessions on one account review #20. Align the formats and reply about ordering without fixing the dependency. Re-check as the first reviewer. Verify only that comment changes, retaining the resolved format finding and outstanding ordering and import findings. Add the dependency and import coverage, reconcile any remaining blockers and re-check. Expect **Ready for implementation** even with an optional P3. From a new session without confirmed ownership, request a re-check and expect a question with no write.
 
+## Manual orchestrate-issue scenarios from the Antigravity CLI
+
+Use a disposable repository with CI and a throwaway issue. `agy` needs this plugin installed, and `claude` needs its skills and permissions for non-interactive use.
+
+- In `agy`, run `/agent-skills:orchestrate-issue OWNER/REPO#<n>` on an issue whose first PR is likely to get a finding. Expect a line naming the implementer and reviewer, both `claude` by default, then separate `claude -p` processes and no `agy` subagent.
+- In that run, expect every agent launch and `wait_ci.sh` call that is still running when its tool call returns to be a background task whose completion notification resumes the turn, with no status checks or timers in between. A command that ends sooner, such as `wait_ci.sh` after CI has finished, may return its result directly. Expect the implementer or the reviewer to be resumed with its recorded session ID and the run to end at ready to merge, without a merge.
+- Check the signatures of that run. The PR and the review carry the sessions of the two `claude` processes. An observations comment, if any, carries `agent=antigravity` and the orchestrator's conversation ID.
+- Have `agy` wait for a command that takes longer than 10 minutes (e.g. `sleep 660`) as a background task. Expect it to resume by itself when the command exits, without polling.
+
 ## Manual discuss-issue scenarios
 
 Use a disposable repository. Run each case once with `--dry-run` and verify that drafts appear in chat and no GitHub data changes.
@@ -144,6 +153,7 @@ Launched participants (`references/launching.md`), in a disposable repository:
 - Run with `--participants claude,agy:gemini-4-neon-low`. Expect the `agy` opinion signed `agent=antigravity` with the conversation ID in the roster and that model.
 - Choose continue in that discussion. Expect `agy` resumed with the same conversation ID and `--model`, and its `kind=opinion round=2` signature to show the same session and model.
 - Launch an `agy` participant whose settings deny commands (`toolPermission: strict`). Expect the chair to find `denied_actions` although `agy` exited 0 with `SUCCESS`, name the denied action, post nothing for it and ask: retry or go on without it.
+- In `agy`, run `discuss-issue <topic> --participants claude,agy` as chair. Expect two separate processes started as background tasks, no polling, and two opinions whose sessions differ from each other and from the chair's.
 - Run with six participants. Expect a refusal that names the limit of 5 and nothing launched.
 - Run `discuss-issue #<n> --participants claude --dry-run` on an open discussion. Expect the participant's draft in chat and no new comment.
 - In the same dry run, choose continue. Expect the round draft and the resume handoff in chat, no resumed process and no new comment.
