@@ -1,21 +1,21 @@
 ---
 name: orchestrate-issue
-description: Resolve GitHub issues with an implementer (author-pr) and one to three reviewers (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
+description: Resolve GitHub issues with an implementer (author-pr) and one to three reviewers (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code, Codex or the Antigravity CLI. Not for implementing yourself (use author-pr) or reviewing a PR (use review-pr).
 disable-model-invocation: true
 ---
 
 # orchestrate-issue
 
-Act as the orchestrator. Hand implementation and review to separate agents and drive the loop between them. **Do not implement, review or post to GitHub yourself**, except recording observations. That keeps each role's judgment separate.
+Act as the orchestrator. Hand implementation and review to separate agents and drive the loop. **Do not implement, review or post to GitHub yourself**, except recording observations. That keeps each role's judgment separate.
 
-Run only on explicit request. Stop and report any missing capability if you cannot launch and resume separate agents or wait for jobs to finish.
+Run only on explicit request. Stop and report if you cannot launch and resume separate agents or wait for jobs to finish.
 
 ## Roles
 
 - Keep each role in its own session, even when one agent has both.
-- At the start of every run, announce the selected implementer and reviewers in one line, so the user can spot a forgotten option early. Proceed without confirmation.
+- At the start of every run, announce the implementer and reviewers in one line, so the user can spot a forgotten option. Proceed without confirmation.
 - Read `references/agent-cli.md` before starting or resuming any agent, and when reading its result.
-- Always start Codex via `codex exec` (the plugin companion overrides sandbox settings for writes), Claude Code via `claude -p`, never as Agent tool subagents (they sign with this session's ID), and the Antigravity CLI via `agy`.
+- Always start Codex via `codex exec` (the plugin companion overrides sandbox settings for writes), Claude Code via `claude -p` and the Antigravity CLI via `agy`. Never use subagents: Agent tool ones sign with this session's ID, and `agent-cli.md` cannot check or resume `agy`'s.
 - Record each role's session, thread or conversation ID and resume it for follow-ups to preserve context.
 - Respect the user's setup. Never change permissions, model or effort.
 
@@ -30,7 +30,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 ## Rules
 
 - Pass `--worktree` to both skills without a path, unless the user gave one or parallel reviewers need distinct paths to avoid a collision. Record the absolute paths the agents report.
-- Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
+- Run agents and CI waits as background tasks. In Claude Code and the Antigravity CLI, let the completion notification resume the turn. In Codex, block on the command session until exit. Do not poll: each poll costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
 - Merge only through the reviewer with `--merge`, never yourself.
 - Write to agents in English ("Language" in `references/handoffs.md`). Talk to the user in their language.
@@ -44,7 +44,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 Read `references/handoffs.md` before handoffs, including "Installed skill names" so each agent uses its skill.
 
 1. **Implement.** Look for open PRs again and ask about new ones. If continuing a PR, go to step 2. Otherwise start the implementer. If it finds no PR is needed, relay why and what verification remains, then stop. Record its PR URL, worktree, branch, checks and CI state. Confirm the PR number with `gh`.
-2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports it as unrelated to the PR, stop and ask the user.
+2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports it as unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
 4. **Respond and re-check.** For findings or questions, resume the implementer with the review URL and relevant links. After replies or fixes, wait for CI (step 2) and resume the reviewer.
 5. **Check the round limit** below before another response.
@@ -62,7 +62,7 @@ Collect the observations agents report that are not findings, and your own (`ref
 | Re-check after replies to reviewers, review fixes or both, even with conflict resolution | 1 |
 | Re-check after only CI fixes, conflict resolutions or both | 0 |
 
-Count once per pass of all reviewers. A CI failure raised as a finding belongs to that review.
+A CI failure raised as a finding belongs to that review.
 
 After the **3rd counted check**, if only a conflict blocks readiness, follow the conflict procedure and run an uncounted re-check. If the latest result falls short of ready to merge, stop and ask the user so agents cannot loop forever.
 
