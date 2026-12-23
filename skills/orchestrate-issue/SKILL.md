@@ -1,6 +1,6 @@
 ---
 name: orchestrate-issue
-description: Resolve GitHub issues by orchestrating an implementer (author-pr) and one or both reviewers (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
+description: Resolve GitHub issues with an implementer (author-pr) and one to three reviewers (review-pr) until each PR is ready to merge, or merged with --merge. Invoke explicitly in Claude Code or Codex. Not for implementing an issue yourself (use author-pr) or reviewing a PR (use review-pr).
 disable-model-invocation: true
 ---
 
@@ -12,20 +12,19 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 ## Roles
 
-- Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
 - Keep each role in its own session, even when one agent has both.
 - At the start of every run, announce the selected implementer and reviewers in one line, so the user can spot a forgotten option early. Proceed without confirmation.
 - Read `references/agent-cli.md` before starting or resuming any agent, and when reading its result.
-- Always start Codex via `codex exec`. The plugin companion overrides sandbox settings for writes.
-- Always start Claude Code agents via `claude -p`, never as Agent tool subagents: those sign with this session's ID.
-- Record each role's thread or session ID and resume it for follow-ups to preserve context.
+- Always start Codex via `codex exec` (the plugin companion overrides sandbox settings for writes), Claude Code via `claude -p`, never as Agent tool subagents (they sign with this session's ID), and the Antigravity CLI via `agy`.
+- Record each role's session, thread or conversation ID and resume it for follow-ups to preserve context.
 - Respect the user's setup. Never change permissions, model or effort.
 
 ## Arguments
 
 - One or more issue numbers, optionally with `OWNER/REPO`.
-- `--implementer claude|codex` (default `claude`): the agent that runs `author-pr`.
-- `--reviewers claude|codex|both` (default `claude`): the agents that run `review-pr`. For `both`, read `references/dual-review.md` before handoffs. Run independent reviewers in parallel. Stop if either fails. Require both to clear the same current head before reporting ready or requesting a merge. Only Claude Code gets the merge handoff to avoid competing merges.
+- `--implementer claude|codex|agy` (default `claude`): the agent that runs `author-pr`.
+- `--reviewers <list>` (default `claude`): the agents that run `review-pr`. One to three different agents from `claude`, `codex` and `agy`, comma-separated, or `all`. For an unknown or repeated agent, `all` with other entries, or the removed `both` (now `claude,codex`), stop before launching anything and show the valid forms.
+- With several reviewers, read `references/multi-review.md` before handoffs. Stop if any fails. Require all to clear the same current head before reporting ready or requesting a merge. Only one gets the merge handoff, to avoid competing merges.
 - `--merge`: when a PR is ready, ask the reviewer to merge it with `--merge`. Without it, stop at ready to merge. If the user approves a merge later, send it to the same reviewer as `--merge`.
 
 ## Rules
@@ -42,16 +41,16 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 ## Workflow for one issue
 
-Read `references/handoffs.md` before handoffs.
+Read `references/handoffs.md` before handoffs, including "Installed skill names" so each agent uses its skill.
 
 1. **Implement.** Look for open PRs again and ask about new ones. If continuing a PR, go to step 2. Otherwise start the implementer. If it finds no PR is needed, relay why and what verification remains, then stop. Record its PR URL, worktree, branch, checks and CI state. Confirm the PR number with `gh`.
 2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports it as unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
 4. **Respond and re-check.** For findings or questions, resume the implementer with the review URL and relevant links. After replies or fixes, wait for CI (step 2) and resume the reviewer.
 5. **Check the round limit** below before another response.
-6. **Finish.** When the reviewer reports ready to merge, check for conflicts before the `--merge` handoff. Without `--merge`, stop and report. Run `cleanup-local --pull` as scheduled in `references/cleanup.md`.
+6. **Finish.** When the reviewer reports ready to merge, check for conflicts before the `--merge` handoff. Run `cleanup-local --pull` as scheduled in `references/cleanup.md`.
 
-Read `references/conflicts.md` when a check detects a conflict, before handing off review fixes or a merge, or when a conflict or changed merge state blocks the reviewer. Send the conflict to the implementer, wait for CI, and have the reviewer check the new head. If the implementer cannot resolve the conflict or asks about a large one, stop and ask the user.
+Read `references/conflicts.md` when a check detects a conflict, before handing off review fixes or a merge, or when a conflict or changed merge state blocks the reviewer. If the implementer cannot resolve the conflict or asks about a large one, stop and ask the user.
 
 Collect the observations agents report that are not findings, and your own (`references/observations.md`). Do not pass them to the implementer: acting on them would widen the PR. Post them when the issue ends, in any state. When an agent stops with a question, classify and handle it as `references/decisions.md` says. Relay an irregularity it reports to the user unless you can handle it as type C.
 
@@ -63,7 +62,7 @@ Collect the observations agents report that are not findings, and your own (`ref
 | Re-check after replies to reviewers, review fixes or both, even with conflict resolution | 1 |
 | Re-check after only CI fixes, conflict resolutions or both | 0 |
 
-Count once per pass for one reviewer or a pair. A CI failure raised as a finding belongs to that review.
+Count once per pass of all reviewers. A CI failure raised as a finding belongs to that review.
 
 After the **3rd counted check**, if only a conflict blocks readiness, follow the conflict procedure and run an uncounted re-check. If the latest result falls short of ready to merge, stop and ask the user so agents cannot loop forever.
 
@@ -80,6 +79,6 @@ For each issue, report:
 
 - PR URL and state: merged, ready to merge, skipped, or stopped and why.
 - Recommendations taken by default, with the alternatives.
-- Observations (`references/observations.md`).
-- Local cleanup results (`references/cleanup.md`).
+- Observations.
+- Local cleanup results.
 - Irregularities and how they were handled.

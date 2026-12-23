@@ -19,25 +19,26 @@ If something unexpected happens (you cannot follow the skill's procedure, the is
 
 - For `claude -p`, check `.claude/skills/<name>/SKILL.md` in the target checkout and then `~/.claude/skills/<name>/SKILL.md`. Use the plugin name if neither exists. The Codex skill list cannot tell you what Claude Code has installed.
 - For Codex, check `.agents/skills/<name>/SKILL.md` in the target checkout and then `~/.agents/skills/<name>/SKILL.md`. Use the plugin name if neither exists.
+- For the Antigravity CLI, always use the plain `<name>`: it lists the plugin's skills without the `agent-skills:` prefix.
 
-Use the templates as written for Claude Code in either role. For Codex in either role, start the handoff with `$<skill>` (`$<author-pr>` or `$<review-pr>`) and the relevant arguments instead of `Run the skill <skill>`.
+Use the templates as written for Claude Code and the Antigravity CLI in either role. For Codex in either role, start the handoff with `$<skill>` (`$<author-pr>` or `$<review-pr>`) and the relevant arguments instead of `Run the skill <skill>`.
 
 ## Results and failures
 
 Start and resume agents and read their results as in `agent-cli.md`.
 
 - If a required action was denied or its success cannot be confirmed, report the denial to the user and stop before using the result.
-- If a call or its session or thread ID check fails, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly. Never treat a failed call as a review verdict.
+- If a call or its session, thread or conversation ID check fails, report the cause to the user and stop. Report missing permissions or unavailable skills explicitly. Never treat a failed call as a review verdict.
 - Treat a report as the agent's account. Check a claim that decides your next step, such as the PR number or CI state, with `gh` (`github-commands.md`) before acting on it.
 
-## Two reviewers
+## Several reviewers
 
-For `--reviewers both`, apply the templates to each reviewer separately. Name both reviewers in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include both sets of replies in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never the other's, because each works in a separate checkout.
+With more than one reviewer, apply the templates to each separately. Name every reviewer in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include the replies to every reviewer in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never another's, because each works in a separate checkout.
 
 Append this to each first review and re-check before the closing lines:
 
 ```text
-Review head <SHA> independently of the other reviewer (<agent>). Report the SHA actually checked, whether your own findings are clear, and all remaining merge blockers separately. If you need to ask about blocking threads, include their URLs and your own result with the question so I can coordinate with the other reviewer.
+Review head <SHA> independently of the other reviewers (<agents>). Report the SHA actually checked, whether your own findings are clear, and all remaining merge blockers separately. If you need to ask about blocking threads, include their URLs and your own result with the question so I can coordinate with them.
 ```
 
 ## Language
@@ -153,7 +154,7 @@ Final report: each finding (resolved, or not and why), threads resolved, new fin
 Also report each new thing you noticed but did not raise as a finding: the head SHA you checked, file:line (several allowed; a file alone if it concerns the whole file), what you noticed, and why you did not raise it (e.g. a problem outside the issue's scope). Leave out an item that only says that the change does what the issue or PR states, or that something the issue excludes was not done. Still report a real problem, even if it is outside the issue's scope or has no effect today. Leave out a tool warning that the repository's docs already explain, if its meaning and effect are unchanged. Still report new failures and warnings that affected verification.
 ```
 
-If the implementer only replied and pushed nothing, replace the first line with the one below, with one reviewer or two, so the reviewer does not look for a push that never happened:
+If the implementer only replied and pushed nothing, replace the first line with the one below, with one reviewer or several, so the reviewer does not look for a push that never happened:
 
 ```text
 The implementer replied to the review comments on PR <OWNER/REPO>#<PR> and pushed nothing. Re-check the replies as a continuation of your review, following <review-pr> with --worktree. Use the same worktree as before: <path>.

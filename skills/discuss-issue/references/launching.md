@@ -5,26 +5,26 @@ Read before the chair launches or resumes participant agents. The chair starts e
 ## When to launch
 
 - Launch only when the run has `--participants <list>` or the user agreed to a participant set while starting the discussion, because every participant spends the user's budget on every round. Otherwise give the manual guidance in `chair.md`.
-- `<list>` is comma-separated `claude` or `codex` entries, each optionally `agent:model` (for example `claude,codex,claude:sonnet`). A repeated entry launches that many instances. Refuse more than 5 participants and say why: cost grows with participants × rounds. Ask about any other entry instead of guessing.
+- `<list>` is comma-separated `claude`, `codex` or `agy` entries, each optionally `agent:model` (for example `claude,codex,agy,claude:sonnet`). A repeated entry launches that many instances. Refuse more than 5 participants and say why: cost grows with participants × rounds. Ask about any other entry instead of guessing.
 - Pass a perspective (`--perspective "<text>"`) only when the user assigned it. Never propose perspectives yourself, because the chair would steer the discussion. Before launching, show the user which participant gets which perspective and wait for confirmation.
-- If you cannot run `claude` or `codex`, report it and give the manual guidance instead.
+- If you cannot run the CLI of a requested agent, report it and give the manual guidance instead.
 
-Launch participants **only as separate processes** (`claude -p`, `codex exec`), never as Claude Code Agent tool subagents. A subagent signs with its parent's session ID, so several subagents would share your session and no participant could tell its own opinions apart.
+Launch participants **only as separate processes** (`claude -p`, `codex exec`, `agy`), never as Claude Code Agent tool subagents. A subagent signs with its parent's session ID, so several subagents would share your session and no participant could tell its own opinions apart.
 
 Respect the user's setup: name a model for `agent-cli.md` only when the participant was given as `agent:model`, and never add permission-bypassing flags or allowed-tool lists.
 
 ## Roster
 
-Keep a roster in this run: for each participant its agent, model (or `default`), perspective (or none), and session or thread ID. Show it in chat after each launch, so the IDs survive a long conversation. Resume participants only from this roster.
+Keep a roster in this run: for each participant its agent, model (or `default`), perspective (or none), and session, thread or conversation ID. Show it in chat after each launch, so the IDs survive a long conversation. Resume participants only from this roster.
 
 When you are a new chair (after `/clear`, a restart or `--chair`), you do not have the old roster, and the issue does not record which sessions were launched. Ask the user which participant sessions to resume, or whether to launch new ones, instead of inferring them from the thread.
 
 ## Round flow
 
 1. Post the agenda or the `kind=round` comment first, so participants read the current round.
-2. Launch new participants, or resume every participant in the roster, in parallel in the background. Run from a checkout of the target repository, else ask the user where to run. Wait for every process to exit: in Claude Code, wait for the background notifications; in Codex, block on each command session. Avoid short polls, because each costs a turn. If one runs far longer than the others, report it and ask the user whether to keep waiting. Then read each result as in `agent-cli.md`, including the permission denials and the returned session or thread ID.
+2. Launch new participants, or resume every participant in the roster, in parallel in the background. Run from a checkout of the target repository, else ask the user where to run. Wait for every process to exit: in Claude Code, wait for the background notifications; in Codex, block on each command session. Avoid short polls, because each costs a turn. If one runs far longer than the others, report it and ask the user whether to keep waiting. Then read each result as in `agent-cli.md`, including the permission denials and the returned session, thread or conversation ID.
 3. Read the thread again through `scripts/markers.jq` and check that each roster session has a `kind=opinion` comment for the current round. Trust the thread, not the participant's report. An opinion a participant reports under a session that is not in the roster counts as a failure for step 4, because later rounds could not tell it apart.
-4. For a participant that failed, timed out, returned a missing or different session or thread ID, or posted nothing, including because of a permission denial, **never post for it**: the opinion would carry your signature. Report its error or the denied action and ask the user whether to retry it (resume the same ID) or go on without it. If its first launch gave no ID to record, it cannot be resumed: say so, and offer a new launch in its place instead of the resume. First check the thread for a current-round opinion from a session you do not know, and show it to the user, because the failed participant may have posted it and a new launch would duplicate it.
+4. For a participant that failed, timed out, returned a missing or different session, thread or conversation ID, or posted nothing, including because of a permission denial, **never post for it**: the opinion would carry your signature. Report its error or the denied action and ask the user whether to retry it (resume the same ID) or go on without it. If its first launch gave no ID to record, it cannot be resumed: say so, and offer a new launch in its place instead of the resume. First check the thread for a current-round opinion from a session you do not know, and show it to the user, because the failed participant may have posted it and a new launch would duplicate it.
 5. Continue with "Collect" in `chair.md`.
 
 Do not launch participants for the conclusion. Manual participants may take part alongside launched ones; collect their posts the same way.
@@ -37,7 +37,7 @@ With `--dry-run`, launch new participants with `--dry-run` too, so nothing is po
 
 Write handoffs in English, so they match these templates; the language line keeps posts in the repository's language. Start with the skill invocation and add only what the skill cannot know. Do not restate the skill's rules, because a copy would drift from the skill.
 
-Use the installed skill name: plain `discuss-issue` for a standalone skill, `agent-skills:discuss-issue` for the plugin. For `claude -p`, check `.claude/skills/discuss-issue/SKILL.md` in the checkout, then `~/.claude/skills/discuss-issue/SKILL.md`; for Codex, `.agents/skills/discuss-issue/SKILL.md`, then `~/.agents/skills/discuss-issue/SKILL.md`. Use the plugin name if neither exists. Name the skill as `Run the skill <name>` in a Claude Code handoff and as `$<name>` in a Codex handoff, in the first launch and in every resume.
+Use the installed skill name: plain `discuss-issue` for a standalone skill, `agent-skills:discuss-issue` for the plugin. For `claude -p`, check `.claude/skills/discuss-issue/SKILL.md` in the checkout, then `~/.claude/skills/discuss-issue/SKILL.md`; for Codex, `.agents/skills/discuss-issue/SKILL.md`, then `~/.agents/skills/discuss-issue/SKILL.md`. Use the plugin name if neither exists. For the Antigravity CLI, always use plain `discuss-issue`: it lists the plugin's skills without the prefix. Name the skill as `Run the skill <name>` in a Claude Code or Antigravity CLI handoff and as `$<name>` in a Codex handoff, in the first launch and in every resume.
 
 First launch:
 
