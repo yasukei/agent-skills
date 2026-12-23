@@ -20,8 +20,10 @@
 # A backtick fence has no backtick after its opening run, so a line starting with inline code (```x```)
 # opens none; a tilde fence may have both characters there.
 # A closing fence uses only the opening character, at least as many times as the opening.
-# A fence may open right after list markers (- ``` or 1. ```). Its closing fence is then indented to the
-# item's text, and the block also ends at the first line indented less, because the list item ends there.
+# In a list item, a fence may open right after the markers (- ``` or 1. ```) or on a later line. Its closing
+# fence is indented to the item's text, and the block also ends at the first line indented less, because the
+# list item ends there.
+# A numbered line other than 1 inside a paragraph is paragraph text, not a list item, so it opens no fence.
 # With several blocks, the last one counts. kind, round and session are null when there is no block;
 # a session of "unknown" stays "unknown".
 
@@ -29,25 +31,59 @@
 def expand_tabs:
   until(contains("\t") | not; sub("^(?<p>[^\t]*)\t"; .p + " " * (4 - (.p | length) % 4)));
 
+# The list markers that start a line and the text after them, or null if the line starts no list item.
+# $in_paragraph: the line continues a paragraph, which only a bullet or the number 1 can interrupt.
+def list_item($in_paragraph):
+  [ select(test("^ {0,3}(?:\\*(?: *\\*){2,}|-(?: *-){2,})$") | not)
+    | capture("^(?<markers> {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)])(?: {1,4}(?! )| (?= {4})|$))+)(?<text>.*)$")
+    | select($in_paragraph and (.text == "" or (.markers | test("^ *0*1[.)]|^ *[-+*]") | not)) | not) ]
+  | first;
+
+# The columns at which the text of each nested item in .markers starts
+def item_columns:
+  (if .text == "" then .markers + " " else .markers end)
+  | [match("[^ ]+ +"; "g") | .offset + .length];
+
+# A heading, rule, HTML comment or quote, which ends a paragraph
+def ends_paragraph:
+  test("^ {0,3}(?:#{1,6}(?: |$)|<!--|>|(?:\\*(?: *\\*){2,}|-(?: *-){2,}|_(?: *_){2,})$)");
+
+# The column of the paragraph that this text starts in an item whose text starts at $column, or null if
+# it starts none. No line is indented enough to be inside a quoted paragraph.
+def paragraph($column):
+  if test("^ {0,3}>") then sub("^ {0,3}> ?"; "") | paragraph(infinite)
+  elif . == "" or test("^ {4}") or ends_paragraph then null
+  else $column end;
+
 # .fence is null outside a block, else its character, length and the column its list item's text
-# starts at (0 outside a list). The opening line stays, so text around a block is never joined.
+# starts at (0 outside a list). .items has the columns of the open list items, and .paragraph the column
+# of the open paragraph or null. The opening line stays, so text around a block is never joined.
 def without_fences:
-  reduce split("\n")[] as $raw ({fence: null, out: []};
-    ($raw | rtrimstr("\r") | expand_tabs) as $line
+  reduce split("\n")[] as $raw ({fence: null, items: [], paragraph: null, out: []};
+    ($raw | rtrimstr("\r") | expand_tabs | sub(" +$"; "")) as $line
+    | ($line | match("^ *").length) as $indent
+    | if .fence and $line != "" and $indent < .fence.indent then .fence = null else . end
     | if .fence then
         .fence as $f
-        | if $line | test("[^ ]") and (test("^ {\($f.indent)}") | not) then .fence = null else . end
-      else . end
-    | if .fence then
-        .fence as $f
-        | if $line | test("^ {\($f.indent),\($f.indent + 3)}\($f.char){\($f.length),} *$") then .fence = null else . end
+        | if $line | test("^ {\($f.indent),\($f.indent + 3)}\($f.char){\($f.length),}$") then .fence = null else . end
+      elif $line == "" then
+        .out += [$raw] | .paragraph = null
       else
         .out += [$raw]
-        | .fence = (
-            [ $line
-              | capture("^(?:(?<item> {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)]) {1,4})+)| {0,3})(?<run>`{3,}(?=[^`]*$)|~{3,})")
-              | {char: .run[:1], length: (.run | length), indent: (.item // "" | length)} ]
-            | first)
+        | (.paragraph != null and $indent >= .paragraph) as $in_paragraph
+        | ($line | list_item($in_paragraph)) as $item
+        | ([$item.text // $line | capture("^ {0,3}(?<run>`{3,}(?=[^`]*$)|~{3,})").run] | first) as $run
+        | (.items | map(select(. <= $indent))) as $open
+        | ($open + ($item | if . then item_columns else [] end)) as $items
+        | ($items | last // 0) as $column
+        | ($item.text // $line[$column:]) as $text
+        | if $run then
+            .fence = {char: $run[:1], length: ($run | length), indent: $column}
+            | .items = $items | .paragraph = null
+          elif $in_paragraph and ($line | test("^ *(?:=+|-+)$")) then .paragraph = null
+          elif .paragraph == null or $item or ($text | ends_paragraph) then
+            .items = $items | .paragraph = ($text | paragraph($column))
+          else . end
       end)
   | .out | join("\n");
 

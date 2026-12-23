@@ -165,6 +165,14 @@ assert_eq "null null null" "$(parse "- \`\`\`
 $(block kind=conclusion)
 \`\`\`")" "fence after the item"
 
+t "a fence on a later line of a list item also ends with the item"
+assert_eq "opinion 1 s-123" "$(parse "- text
+
+  \`\`\`
+  example
+
+$(block 'kind=opinion round=1')")" "unclosed on a later line"
+
 t "a list-item fence inside another fence opens no block"
 assert_eq "opinion 1 s-123" "$(parse "\`\`\`
 - \`\`\`
@@ -177,6 +185,28 @@ assert_eq "null null null" "$(parse "~~~
   \`\`\`
 $(block kind=conclusion)
 ~~~")" "quoted block in the outer fence"
+
+# numbered_post <text before> <list marker>: a fence after the marker, a conclusion block at the start of a
+# line, a closing fence, and an opinion. The conclusion counts only if the marker opens a list item.
+numbered_post() {
+  # shellcheck disable=SC2016 # backticks are literal Markdown
+  printf '%s\n%s```\n   example\n   ```\n%s\n```' "$1" "$2" "$(block kind=conclusion)"
+}
+
+t "a numbered line other than 1 inside a paragraph opens no list-item fence (PR #173)"
+for before in 'Example' $'Example\n2. more' $'1. item\n\nExample' '- item'$'\n\n''Example' $'# Title\nExample'; do
+  assert_eq "null null null" "$(parse "$(numbered_post "$before" '2. ')")" "only a quoted block after '$before'"
+  assert_eq "opinion 1 s-123" "$(parse "$(numbered_post "$before" '2. ')
+
+$(block 'kind=opinion round=1')")" "own block after '$before'"
+done
+
+t "a numbered line opens a list-item fence where Markdown starts an item"
+for before in '1. item' $'1. item\nlazy text' $'1. item\n\n   text' $'1.\n   text' '- item' $'Example\n' '# Title' \
+  $'Title\n---' '***' '> quote' $'> quote\nlazy text' $'```\nx\n```' '    code'; do
+  assert_eq "conclusion null s-123" "$(parse "$(numbered_post "$before" '2. ')")" "2. after '$before'"
+done
+assert_eq "conclusion null s-123" "$(parse "$(numbered_post 'Example' '1. ')")" "1. inside a paragraph"
 
 t "inline code in triple backticks on a list-item line opens no fence"
 assert_eq "opinion 1 s-123" "$(parse "- \`\`\`foo\`\`\` text
