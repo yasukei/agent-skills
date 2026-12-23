@@ -35,7 +35,7 @@ Read markers and sessions with `scripts/markers.jq` (usage in the commands refer
 
 Generate this run's signature first. Its `session=` value is your session.
 
-- `--participant`: act as a participant. Use it for a launched participant, or for a subagent, which signs with its parent's session ID (so at most one subagent per chair session).
+- `--participant`: act as a participant. Use it for a launched participant, or for a subagent. A Claude Code one signs with its parent's session ID (so at most one per chair session).
 - `--chair`: take over as chair. If your session is not already the chair session, post a `kind=chair-handover` comment that names the previous chair session, because `/clear` or a restart changes the session ID. Then act as chair. If your session is `unknown`, confirm with the user first: the handover would make every later run ask which role to take.
 - Otherwise, if either your session or the chair session is `unknown` or missing, ask the user which role to take and wait for the answer before acting, because such a session cannot establish identity.
 - Otherwise act as chair when your session equals the chair session, else as a participant.
@@ -51,7 +51,7 @@ Read `references/chair.md`, "Run a discussion", and follow it. In short:
 - To continue, post one `kind=round` comment: a short recap with point IDs, the direction agreed with the user and what to discuss next.
 - To conclude, file each follow-up issue with the `create-issue` skill, then post the `kind=conclusion` comment linking them, then close the issue. If `create-issue` is unavailable or a follow-up fails, report it and keep the issue open.
 - Never post an opinion as a participant, so that the chair stays neutral.
-- Launch participants only with `--participants <list>` (at most 5) or a set agreed with the user, because each one costs a run per round. Launch them as separate `claude -p`, `codex exec` or `agy` processes, never as subagents, which would share your session. Resume the same ones each round (never in a dry run, which would post for real), and never post for one that failed. Read `references/launching.md` before launching or resuming, and `references/agent-cli.md` for the launch and resume commands and when reading a result.
+- Launch participants only with `--participants <list>` (at most 5) or a set agreed with the user, because each one costs a run per round. Launch them as separate `claude -p`, `codex exec` or `agy` processes, never as subagents, which may share your session or not be resumable. Resume the same ones each round (never in a dry run, which would post for real), and never post for one that failed. Read `references/launching.md` before launching or resuming, and `references/agent-cli.md` for the launch and resume commands and when reading a result.
 - With no opinions yet, report that and stop.
 
 Show every discussion issue, round and conclusion draft to the user and post only after approval. The only exception is a conclusion the user already agreed to in full, under the conditions in "Conclude" in `references/chair.md`. For follow-up issues, `create-issue` decides.
