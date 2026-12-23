@@ -49,7 +49,11 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
 
 ### Conclude
 
-1. Agree with the user on the conclusion and the follow-up work. The conclusion may be to do nothing.
+1. Agree with the user on the whole conclusion, which may be to do nothing. Show these together, and say that you will post the conclusion and close the issue once the follow-up issues are filed, so the user knows what the agreement covers:
+   - The points adopted, with their follow-up issues.
+   - The points not pursued, with the reasons.
+   - What remains open.
+   - How the issue will be closed: `completed` when the conclusion leads to action, `not_planned` when it decides to do nothing.
 2. Look for follow-up issues that an earlier attempt already filed (see "Follow-up issues already filed" in `references/github-commands.md`), and do not file them twice.
 3. File each remaining follow-up issue with the `create-issue` skill, which handles the format, signature and approval. Ask it to end the issue content with `Discussed in #<n>.` before the signature, so readers can find the reasoning. If `create-issue` is unavailable, report that and keep the discussion open: filing issues outside it would skip its format and approval rules.
 4. If any follow-up issue fails, stop here. Report what was filed and what failed. Do not post the conclusion or close the issue, so the next run can finish.
@@ -58,7 +62,13 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
    - How the discussion reached it: the deciding points with their IDs, what was rejected and why, and what remains open.
    - Links to the follow-up issues, or why there are none.
    - How the issue will be closed (completed or not planned).
-6. Show the draft, post it after approval, then close the issue as `completed` when the conclusion leads to action and as `not_planned` when it decides to do nothing. Report the URLs.
+6. Show the draft and post it only after approval if any of these applies, even if the user agreed to everything in step 1:
+   - There are no follow-up issues, because the comment is then the only result and the user has seen no other draft.
+   - A decision changed after the agreement, or the comment contains a decision the user has not seen in this chat (for example, when a later session finishes an interrupted conclusion), because the agreement does not cover it.
+   - The user asked to see the conclusion before it is posted.
+
+   If none applies, the user agreed to everything in step 1, and at least one follow-up issue was agreed and all of them were filed, post it without another confirmation, because asking again would cover nothing new and a mistake can still be fixed by correcting the comment or reopening the issue. In any other case, show the draft and wait for approval.
+7. After posting, close the issue as agreed. Report the URLs and a short summary of the conclusion.
 
 ## Dry run
 

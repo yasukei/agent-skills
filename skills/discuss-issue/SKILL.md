@@ -54,7 +54,7 @@ Read `references/chair.md`, "Run a discussion", and follow it. In short:
 - Launch participants only with `--participants <list>` (at most 5) or a set agreed with the user, because each one costs a run per round. Launch them as separate `claude -p` or `codex exec` processes, never as subagents, which would share your session. Resume the same ones each round (never in a dry run, which would post for real), and never post for one that failed. Read `references/launching.md` before launching or resuming, and `references/agent-cli.md` for the launch and resume commands and when reading a result.
 - With no opinions yet, report that and stop.
 
-Show every round, conclusion and new issue draft to the user and post only after approval.
+Show every round, conclusion and new issue draft to the user and post only after approval. The only exception is a conclusion the user already agreed to in full, under the conditions in "Conclude" in `references/chair.md`.
 
 ## 4. Participant
 
