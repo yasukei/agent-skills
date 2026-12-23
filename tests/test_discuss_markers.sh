@@ -131,6 +131,58 @@ assert_eq "null null null" "$(parse "~~~ a\`b\` ~~~
 $(block kind=conclusion)
 ~~~")" "tilde info string"
 
+# list_post <list marker> <fence>: an opinion whose code block opens on a list-item line and quotes a
+# conclusion block, all indented to the item's text
+list_post() {
+  local pad="${1//?/ }"
+  printf '%s%s\n%s\n%s%s\n\n%s' "$1" "$2" "$(block kind=conclusion | sed "s/^/$pad/")" "$pad" "$2" \
+    "$(block 'kind=opinion round=1')"
+}
+
+t "a fence that opens on a list-item line ends at its indented closing fence (issue #165)"
+for marker in '- ' '* ' '+ ' '1. ' '1) ' '10. ' '-   ' '  - ' '- - ' '1. - '; do
+  for fence in '```' '~~~~'; do
+    assert_eq "opinion 1 s-123" "$(parse "$(list_post "$marker" "$fence")")" "own block after '$marker$fence'"
+    assert_eq "null null null" "$(parse "$(list_post "$marker" "$fence" | sed '/^<!-- discuss-issue/,$d')")" \
+      "only a quoted block in '$marker$fence'"
+  done
+done
+
+t "a list-item fence with an info string, a tab or CRLF line endings"
+assert_eq "opinion 1 s-123" "$(parse "$(list_post '- ' '```' | sed '1s/$/markdown/')")" "info string"
+# shellcheck disable=SC2016 # backticks are literal Markdown
+assert_eq "opinion 1 s-123" "$(parse "$(printf -- '-\t```\n\texample\n\t```\n\n%s' "$(block 'kind=opinion round=1')")")" "tab"
+assert_eq "opinion 1 s-123" "$(parse "$(list_post '- ' '```' | sed 's/$/\r/')")" "crlf"
+
+t "a list-item fence ends with its item, so a fence after the item opens a new block"
+assert_eq "opinion 1 s-123" "$(parse "- \`\`\`
+  example
+
+$(block 'kind=opinion round=1')")" "unclosed in the item"
+assert_eq "null null null" "$(parse "- \`\`\`
+  example
+\`\`\`
+$(block kind=conclusion)
+\`\`\`")" "fence after the item"
+
+t "a list-item fence inside another fence opens no block"
+assert_eq "opinion 1 s-123" "$(parse "\`\`\`
+- \`\`\`
+\`\`\`
+
+$(block 'kind=opinion round=1')")" "own block after the outer fence"
+assert_eq "null null null" "$(parse "~~~
+- \`\`\`
+  example
+  \`\`\`
+$(block kind=conclusion)
+~~~")" "quoted block in the outer fence"
+
+t "inline code in triple backticks on a list-item line opens no fence"
+assert_eq "opinion 1 s-123" "$(parse "- \`\`\`foo\`\`\` text
+
+$(block 'kind=opinion round=1')")" "inline code"
+
 t "an unclosed fence runs to the end"
 assert_eq "null null null" "$(parse "\`\`\`
 $(block kind=conclusion)")" "unclosed"
