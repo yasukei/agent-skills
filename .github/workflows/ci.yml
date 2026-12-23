@@ -39,7 +39,7 @@ jobs:
           uv run --locked python3 -c 'import yaml; print("PyYAML", yaml.__version__)'
       - name: Lint (bash -n, shellcheck)
         run: uv run --locked tests/run.sh lint
-      - name: Test (pr_status.sh, signature.sh, detect.sh, wait_ci.sh, safety_check.sh, validate-skills.py, check-plugin-policy.py)
+      - name: Test
         run: uv run --locked tests/run.sh test
 
   # Validate the frontmatter of skills/*/SKILL.md, the files it references and the links in references/

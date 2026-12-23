@@ -86,6 +86,6 @@ If a write fails or its result is unclear, read the thread again and check wheth
 Posts follow the language of the repository's recent issues. The issues endpoint mixes in PRs; skip entries with `pull_request`.
 
 ```bash
-gh api "repos/${repo:?}/issues?state=all&per_page=20" \
+gh api "repos/${repo:?}/issues?state=all&per_page=100" \
   --jq '.[] | select(.pull_request == null) | .title' | head -10
 ```

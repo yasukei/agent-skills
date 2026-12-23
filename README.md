@@ -89,6 +89,8 @@ uv run tests/run.sh                 # lint and all tests
 claude plugin validate .            # validate the Claude manifests (needs Claude Code)
 ```
 
+If you change `.github/`, also run zizmor (see [tests/README.md](tests/README.md)).
+
 What each check covers, how the tests work and the tools they need are in [tests/README.md](tests/README.md).
 Notes on cloud environments (Claude Code on the web, GitHub GraphQL being unavailable) are in [docs/cloud-environments.md](docs/cloud-environments.md).
 
