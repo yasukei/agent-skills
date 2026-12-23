@@ -62,12 +62,12 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
    - How the discussion reached it: the deciding points with their IDs, what was rejected and why, and what remains open.
    - Links to the follow-up issues, or why there are none.
    - How the issue will be closed (completed or not planned).
-6. Decide whether to show the draft before posting:
-   - Post it without another confirmation if the user agreed to everything in step 1 and every follow-up issue was filed, because asking again would cover nothing new and a mistake can still be fixed by correcting the comment or reopening the issue.
-   - Otherwise, show the draft and post it only after approval. In particular, show it when:
-     - There are no follow-up issues, because the comment is then the only result and the user has seen no other draft.
-     - A decision changed after the agreement, or the comment contains a decision the user has not seen in this chat (for example, when a later session finishes an interrupted conclusion), because the agreement does not cover it.
-     - The user asked to see the conclusion before it is posted.
+6. Show the draft and post it only after approval if any of these applies, even if the user agreed to everything in step 1:
+   - There are no follow-up issues, because the comment is then the only result and the user has seen no other draft.
+   - A decision changed after the agreement, or the comment contains a decision the user has not seen in this chat (for example, when a later session finishes an interrupted conclusion), because the agreement does not cover it.
+   - The user asked to see the conclusion before it is posted.
+
+   If none applies, the user agreed to everything in step 1, and at least one follow-up issue was agreed and all of them were filed, post it without another confirmation, because asking again would cover nothing new and a mistake can still be fixed by correcting the comment or reopening the issue. In any other case, show the draft and wait for approval.
 7. After posting, close the issue as agreed. Report the URLs and a short summary of the conclusion.
 
 ## Dry run
