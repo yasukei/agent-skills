@@ -49,7 +49,7 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
 
 ### Conclude
 
-1. Agree with the user on the whole conclusion, which may be to do nothing. Show these together, and say that you will file the follow-up issues, showing a draft first only where `create-issue` requires it, then post the conclusion and close the issue, so the user knows what the agreement covers:
+1. Agree with the user on the whole conclusion, which may be to do nothing. Show these together, and say that you will file the follow-up issues, showing a draft and waiting for approval first only if the user asked to see it or `create-issue` requires it, then post the conclusion and close the issue, so the user knows what the agreement covers:
    - The points adopted, with their follow-up issues. For each one, show what it will change, not only its title.
    - The points not pursued, with the reasons.
    - What remains open.
