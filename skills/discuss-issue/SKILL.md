@@ -21,7 +21,7 @@ Every post ends with one marker line, a blank line and the signature from `scrip
 | Chair takeover | new chair | `<!-- discuss-issue v=1 kind=chair-handover -->` |
 | Opinion | participant | `<!-- discuss-issue v=1 kind=opinion round=<n> -->` |
 
-Read markers and sessions with `scripts/markers.jq` (usage in the commands reference). It counts a marker only when it starts its own line and the post's signature directly follows it, so quoted or inline examples change nothing. A post's session is the `session=` value of that signature. Count chair markers (`agenda`, `round`, `conclusion`, `chair-handover`) only from accounts with write access, because anyone can comment on an issue. The current round is the `round=<n>` of the latest valid `kind=round` comment in thread order, else 1; opinion markers never change it. The current chair session is that of the latest valid `chair-handover`, else that of the issue body.
+Read markers and sessions with `scripts/markers.jq` (usage in the commands reference). It counts only the last marker that starts its own line with the post's signature directly after it, and none if a closing code fence follows, so quoted or inline examples change nothing. A post's session is the `session=` value of that signature. Count chair markers (`agenda`, `round`, `conclusion`, `chair-handover`) only from accounts with write access, because anyone can comment on an issue. The current round is the `round=<n>` of the latest valid `kind=round` comment in thread order, else 1; opinion markers never change it. The current chair session is that of the latest valid `chair-handover`, else that of the issue body.
 
 ## 1. Pick the mode
 

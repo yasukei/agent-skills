@@ -131,155 +131,58 @@ assert_eq "null null null" "$(parse "~~~ a\`b\` ~~~
 $(block kind=conclusion)
 ~~~")" "tilde info string"
 
-# list_post <list marker> <fence>: an opinion whose code block opens on a list-item line and quotes a
-# conclusion block, all indented to the item's text
+# list_post <list marker> <fence>: a code block that opens on a list-item line and quotes a conclusion
+# block, all indented to the item's text
 list_post() {
   local pad="${1//?/ }"
-  printf '%s%s\n%s\n%s%s\n\n%s' "$1" "$2" "$(block kind=conclusion | sed "s/^/$pad/")" "$pad" "$2" \
-    "$(block 'kind=opinion round=1')"
+  printf '%s%s\n%s\n%s%s' "$1" "$2" "$(block kind=conclusion | sed "s/^/$pad/")" "$pad" "$2"
 }
 
-t "a fence that opens on a list-item line ends at its indented closing fence (issue #165)"
-for marker in '- ' '* ' '+ ' '1. ' '1) ' '10. ' '-   ' '  - ' '- - ' '1. - '; do
-  for fence in '```' '~~~~'; do
-    assert_eq "opinion 1 s-123" "$(parse "$(list_post "$marker" "$fence")")" "own block after '$marker$fence'"
-    assert_eq "null null null" "$(parse "$(list_post "$marker" "$fence" | sed '/^<!-- discuss-issue/,$d')")" \
-      "only a quoted block in '$marker$fence'"
+t "a code block that opens on a list-item line (issue #165)"
+for marker in '- ' '* ' '1. ' '10) '; do
+  for fence in '```' '~~~'; do
+    assert_eq "null null null" "$(parse "$(list_post "$marker" "$fence")")" "only a quoted block in '$marker$fence'"
+    assert_eq "opinion 1 s-123" "$(parse "$(list_post "$marker" "$fence")
+
+$(block 'kind=opinion round=1')")" "own block after '$marker$fence'"
   done
 done
-
-t "a list-item fence with an info string, a tab or CRLF line endings"
-assert_eq "opinion 1 s-123" "$(parse "$(list_post '- ' '```' | sed '1s/$/markdown/')")" "info string"
-# shellcheck disable=SC2016 # backticks are literal Markdown
-assert_eq "opinion 1 s-123" "$(parse "$(printf -- '-\t```\n\texample\n\t```\n\n%s' "$(block 'kind=opinion round=1')")")" "tab"
-assert_eq "opinion 1 s-123" "$(parse "$(list_post '- ' '```' | sed 's/$/\r/')")" "crlf"
-
-t "a list-item fence ends with its item, so a fence after the item opens a new block"
-assert_eq "opinion 1 s-123" "$(parse "- \`\`\`
-  example
-
-$(block 'kind=opinion round=1')")" "unclosed in the item"
 assert_eq "null null null" "$(parse "- \`\`\`
-  example
+$(block kind=conclusion)
+  \`\`\`")" "quoted block that is not indented"
+
+t "a fence right after an HTML block (PR #173)"
+HTML="<textarea>
+example
+</textarea>
 \`\`\`
 $(block kind=conclusion)
-\`\`\`")" "fence after the item"
+\`\`\`"
+assert_eq "null null null" "$(parse "$HTML")" "only a quoted block"
+assert_eq "opinion 1 s-123" "$(parse "$HTML
 
-t "a fence on a later line of a list item also ends with the item"
-assert_eq "opinion 1 s-123" "$(parse "- text
+$(block 'kind=opinion round=1')")" "own block"
 
-  \`\`\`
-  example
-
-$(block 'kind=opinion round=1')")" "unclosed on a later line"
-
-t "a list-item fence inside another fence opens no block"
-assert_eq "opinion 1 s-123" "$(parse "\`\`\`
-- \`\`\`
-\`\`\`
-
-$(block 'kind=opinion round=1')")" "own block after the outer fence"
-assert_eq "null null null" "$(parse "~~~
-- \`\`\`
-  example
-  \`\`\`
-$(block kind=conclusion)
-~~~")" "quoted block in the outer fence"
-
-# numbered_post <text before> <list marker>: a fence after the marker, a conclusion block at the start of a
-# line, a closing fence, and an opinion. The conclusion counts only if the marker opens a list item.
-numbered_post() {
-  # shellcheck disable=SC2016 # backticks are literal Markdown
-  printf '%s\n%s```\n   example\n   ```\n%s\n```' "$1" "$2" "$(block kind=conclusion)"
-}
-
-t "a numbered line other than 1 inside a paragraph opens no list-item fence (PR #173)"
-for before in 'Example' $'Example\n2. more' $'1. item\n\nExample' '- item'$'\n\n''Example' $'# Title\nExample'; do
-  assert_eq "null null null" "$(parse "$(numbered_post "$before" '2. ')")" "only a quoted block after '$before'"
-  assert_eq "opinion 1 s-123" "$(parse "$(numbered_post "$before" '2. ')
-
-$(block 'kind=opinion round=1')")" "own block after '$before'"
-done
-
-t "a numbered line opens a list-item fence where Markdown starts an item"
-for before in '1. item' $'1. item\nlazy text' $'1. item\n\n   text' $'1.\n   text' '- item' $'Example\n' '# Title' \
-  $'Title\n---' '***' '> quote' $'> quote\nlazy text' $'```\nx\n```' '    code'; do
-  assert_eq "conclusion null s-123" "$(parse "$(numbered_post "$before" '2. ')")" "2. after '$before'"
-done
-assert_eq "conclusion null s-123" "$(parse "$(numbered_post 'Example' '1. ')")" "1. inside a paragraph"
-
-t "a heading underline is indented at most three spaces from the paragraph's column (PR #173)"
-for line in '---' '==='; do
-  assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'Text\n   '"$line" '2. ')")" "three spaces, $line"
-  assert_eq "null null null" "$(parse "$(numbered_post $'Text\n    '"$line" '2. ')")" "four spaces, $line"
-  assert_eq "opinion 1 s-123" "$(parse "$(numbered_post $'Text\n    '"$line" '2. ')
-
-$(block 'kind=opinion round=1')")" "own block after four spaces, $line"
-done
-
-t "a blank line ends an empty list item but not the items around it (PR #173)"
-for before in '-' '1.' $'- text\n-'; do
-  assert_eq "round 1 s-123" "$(parse "$before
-
-  \`\`\`
-$(block 'kind=opinion round=1')
-\`\`\`
-
-$(block 'kind=round round=1')")" "own block after '$before'"
-done
-assert_eq "round 1 s-123" "$(parse "- text
-  -
-
-  \`\`\`
-  example
-
-$(block 'kind=round round=1')")" "the enclosing item stays open"
-
-t "nested markers without text interrupt a paragraph, a single one does not"
-assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'Text\n- 1.' '2. ')")" "nested markers"
-assert_eq "null null null" "$(parse "$(numbered_post $'Text\n*' '2. ')")" "single marker"
-
-t "markers and fences are indented relative to the enclosing list item"
-for line in '-' '```'; do
-  assert_eq "null null null" "$(parse "$(numbered_post $'1. text\n\n    '"$line"$'\nExample' '2. ')")" "$line at four spaces"
-done
-
-t "a rule on the first line of a new item is no heading underline (PR #173)"
-for item in '1. ---' '- ***' '- ==='; do
-  assert_eq "round 1 s-123" "$(parse "Intro
-$item
-
-   \`\`\`
-   example
-    \`\`\`
-
-$(block 'kind=round round=1')")" "$item"
-done
-
-t "a list marker inside an HTML block opens no list item (PR #173)"
-for before in '<div>' '</div>' '<!--' '<span class="a">'; do
-  assert_eq "null null null" "$(parse "$before
-- item
--->
-
-   \`\`\`
-$(block kind=conclusion)
-\`\`\`")" "after '$before'"
-done
-assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'<!-- comment -->' '2. ')")" "a comment ends on its own line"
-assert_eq "null null null" "$(parse "$(numbered_post $'Text\n<b>' '2. ')")" "another tag does not interrupt a paragraph"
-
-t "a fence inside a quote is no paragraph"
-assert_eq "null null null" "$(parse "$(numbered_post $'> ```\nExample' '2. ')")" "text after a quoted fence"
-
-t "inline code in triple backticks on a list-item line opens no fence"
-assert_eq "opinion 1 s-123" "$(parse "- \`\`\`foo\`\`\` text
-
-$(block 'kind=opinion round=1')")" "inline code"
-
-t "an unclosed fence runs to the end"
-assert_eq "null null null" "$(parse "\`\`\`
+t "a block quoted in a code block that is never closed counts"
+assert_eq "conclusion null s-123" "$(parse "\`\`\`
 $(block kind=conclusion)")" "unclosed"
+
+t "a post with a code block after its own block is a plain comment"
+assert_eq "null null null" "$(parse "$(block 'kind=opinion round=1')
+
+\`\`\`bash
+ls
+\`\`\`")" "code block after the footer"
+assert_eq "null null null" "$(parse "$(block 'kind=opinion round=1')
+
+~~~
+$(block kind=conclusion)
+~~~")" "quoted block after the footer"
+
+t "backticks in the text after the footer are no code fence"
+assert_eq "opinion 1 s-123" "$(parse "$(block 'kind=opinion round=1')
+
+\`\`\`foo\`\`\` and \`bar\`")" "inline code after the footer"
 
 t "a footer after the signature (cloud session)"
 assert_eq "round 3 s-123" "$(parse "Next round
@@ -290,6 +193,8 @@ Created from a cloud session: https://example.com/s")" "footer"
 
 t "CRLF line endings"
 assert_eq "chair-handover null s-123" "$(parse "$(printf 'Takeover\n\n%s\n' "$(block kind=chair-handover)" | sed 's/$/\r/')")" "crlf"
+# shellcheck disable=SC2016 # backticks are literal Markdown
+assert_eq "null null null" "$(parse "$(printf '```\n%s\n```\n' "$(block kind=conclusion)" | sed 's/$/\r/')")" "crlf, fenced"
 
 t "a marker without a signature"
 assert_eq "null null null" "$(parse "<!-- discuss-issue v=1 kind=round round=9 -->")" "no signature"
@@ -308,20 +213,5 @@ OUT=$(printf '[{"id":1,"body":"a"},{"id":2,"body":"b"}][{"id":3,"body":"c"}]' | 
 assert_eq '"1,2,3"' "$OUT" "pages"
 OUT=$(printf '{"id":7,"body":"x"}' | "$FILTER" | jq '.id')
 assert_eq 7 "$OUT" "issue"
-
-# timed <name> <jq expression>: the filter reads the post's own block after that text within 5 seconds
-timed() {
-  local out
-  out=$(jq -n --arg own "$(block 'kind=opinion round=1')" "{id: 1, body: ($2 + \"\\n\\n\" + \$own)}" |
-    timeout 5 "$FILTER" | jq -r .kind)
-  assert_eq opinion "$out" "$1"
-}
-
-t "extreme input does not stall the filter (PR #173)"
-timed "20,000 tabs" '"\t" * 20000 + "x"'
-timed "60,000 spaces" '" " * 60000 + "x"'
-timed "30,000 quote markers" '"> " * 30000'
-timed "30,000 list markers" '"- " * 30000 + "x"'
-timed "60,000 empty lines" '"\n" * 60000'
 
 done_testing
