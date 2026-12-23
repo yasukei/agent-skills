@@ -49,13 +49,13 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
 
 ### Conclude
 
-1. Agree with the user on the whole conclusion, which may be to do nothing. Show these together, and say that you will post the conclusion and close the issue once the follow-up issues are filed, so the user knows what the agreement covers:
-   - The points adopted, with their follow-up issues.
+1. Agree with the user on the whole conclusion, which may be to do nothing. Show these together, and say that you will file the follow-up issues, showing a draft and waiting for approval first only if the user asked to see it or `create-issue` requires it, then post the conclusion and close the issue, so the user knows what the agreement covers:
+   - The points adopted, with their follow-up issues. For each one, show what it will change, not only its title.
    - The points not pursued, with the reasons.
    - What remains open.
    - How the issue will be closed: `completed` when the conclusion leads to action, `not_planned` when it decides to do nothing.
 2. Look for follow-up issues that an earlier attempt already filed (see "Follow-up issues already filed" in `references/github-commands.md`), and do not file them twice.
-3. File each remaining follow-up issue with the `create-issue` skill, which handles the format, signature and approval. Ask it to end the issue content with `Discussed in #<n>.` before the signature, so readers can find the reasoning. If `create-issue` is unavailable, report that and keep the discussion open: filing issues outside it would skip its format and approval rules.
+3. File each remaining follow-up issue with the `create-issue` skill, which handles the format, signature and approval. The agreement in step 1 counts as the user's explicit request to create the follow-up issues shown there, so do not ask again for approval of each draft. `create-issue` still shows the draft and waits when the issue has a `Breaking change` section or much of its content is guessed. If the user asked to see the follow-up drafts, show them and wait for approval before filing. Ask it to end the issue content with `Discussed in #<n>.` before the signature, so readers can find the reasoning. If `create-issue` is unavailable, report that and keep the discussion open: filing issues outside it would skip its format and approval rules.
 4. If any follow-up issue fails, stop here. Report what was filed and what failed. Do not post the conclusion or close the issue, so the next run can finish.
 5. Draft the `kind=conclusion` comment:
    - The conclusion agreed with the user.
@@ -63,7 +63,7 @@ Then ask the user to choose: wait, continue or conclude. If the user wants to wa
    - Links to the follow-up issues, or why there are none.
    - How the issue will be closed (completed or not planned).
 6. Show the draft and post it only after approval if any of these applies, even if the user agreed to everything in step 1:
-   - There are no follow-up issues, because the comment is then the only result and the user has seen no other draft.
+   - There are no follow-up issues, because the comment is then the only result.
    - A decision changed after the agreement, or the comment contains a decision the user has not seen in this chat (for example, when a later session finishes an interrupted conclusion), because the agreement does not cover it.
    - The user asked to see the conclusion before it is posted.
 
