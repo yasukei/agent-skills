@@ -14,11 +14,10 @@ Run only on explicit request. Stop and report any missing capability if you cann
 
 - Read "Installed skill names" in `references/handoffs.md` before launch so each agent uses its skill.
 - Keep each role in its own session, even when one agent has both.
-- At the start of every run, announce the selected implementer and reviewers in one line, so the user can spot a forgotten option early. Proceed without asking for confirmation.
+- At the start of every run, announce the selected implementer and reviewers in one line, so the user can spot a forgotten option early. Proceed without confirmation.
 - Read `references/agent-cli.md` before starting or resuming any agent, and when reading its result.
 - Always start Codex via `codex exec`. The plugin companion overrides sandbox settings for writes.
-- Always start Claude Code agents via `claude -p`.
-- In Claude Code too, never use Agent tool subagents: a subagent signs with this session's ID.
+- Always start Claude Code agents via `claude -p`, never as Agent tool subagents: those sign with this session's ID.
 - Record each role's thread or session ID and resume that same agent for follow-ups to preserve context.
 - Respect the user's setup. Never change permissions, model or effort.
 
@@ -35,16 +34,18 @@ Run only on explicit request. Stop and report any missing capability if you cann
 - Run agents and CI waits in the background. Wait for completion notifications or, in Codex, block on the command session until exit. Avoid short polls because each costs a turn.
 - Use only `cleanup-local` for post-merge worktree removal, so it can run repository teardown (`references/cleanup.md`).
 - Merge only through the reviewer with `--merge`, never yourself.
-- Write handoffs, follow-ups and answers to agents in English, as "Language" in `references/handoffs.md` says. Talk to the user in the user's language.
-- Before launching agents, find the observations recording issue (`references/observations.md`). Ask if several match, or before creating one, so asking cannot block an unattended run.
+- Write to agents in English ("Language" in `references/handoffs.md`). Talk to the user in their language.
+- Before launching any agent, so asking cannot block an unattended run:
+  - Look for open PRs for every requested issue. Even for a single PR, ask whether to continue it, skip the issue or stop ("Existing PR" in `references/handoffs.md`). Someone may be working on it, or the number may be wrong.
+  - Find the observations recording issue (`references/observations.md`). Ask if several match, or before creating one.
 - For your own GitHub calls, use `references/github-commands.md`. It has REST fallbacks for GraphQL HTTP 403.
 
 ## Workflow for one issue
 
-Read `references/handoffs.md` before handoffs and when continuing an existing open PR.
+Read `references/handoffs.md` before handoffs.
 
-1. **Implement.** Start the implementer. If it finds no PR is needed, relay why and what verification remains, then stop. Record its PR URL, worktree, branch, checks and CI state. Confirm the PR number with `gh`.
-2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports that the failure is unrelated to the PR, stop and ask the user.
+1. **Implement.** Look for open PRs again and ask about new ones. If continuing a PR, go to step 2. Otherwise start the implementer. If it finds no PR is needed, relay why and what verification remains, then stop. Record its PR URL, worktree, branch, checks and CI state. Confirm the PR number with `gh`.
+2. **Wait for CI and check for conflicts.** Run `scripts/wait_ci.sh` in the background before the first review and each re-check ("Waiting for CI" in `references/github-commands.md`). If CI fails, resume the implementer with the failing checks, then wait again. If the implementer cannot fix it, or reports it as unrelated to the PR, stop and ask the user.
 3. **Review.** Start the reviewer on that PR. Record its verdict, findings, posts and worktree.
 4. **Respond and re-check.** For findings or questions, resume the implementer with the review URL and relevant links. After replies or fixes, wait for CI (step 2) and resume the reviewer.
 5. **Check the round limit** below before another response.
@@ -68,17 +69,17 @@ After the **3rd counted check**, if only a conflict blocks readiness, follow the
 
 ## Several issues
 
-- Work serially, one issue at a time.
-- If the issues' descriptions show dependencies (e.g. "Depends on", sub-issues), announce the order at the start.
-- Without `--merge`, stop before an issue that depends on an unmerged one, and ask the user to merge first. Its branch must start from a default branch that contains the dependency.
+- Work on one issue at a time.
+- If the issues show dependencies (e.g. "Depends on", sub-issues), announce the order at the start.
+- Stop before an issue that depends on an unmerged one (no `--merge`, or skipped), and ask the user to merge first. Its branch must start from a default branch that contains the dependency.
 - On a type A question, unfixable CI, or the round limit, stop the batch because later issues may depend on it. Clean up (`references/cleanup.md`) before reporting.
 
 ## Final report
 
 For each issue, report:
 
-- PR URL and state: merged, ready to merge, or stopped and why.
+- PR URL and state: merged, ready to merge, skipped, or stopped and why.
 - Recommendations taken by default, with the alternatives.
-- Observations, as `references/observations.md` says.
-- Local cleanup results, as `references/cleanup.md` says.
+- Observations (`references/observations.md`).
+- Local cleanup results (`references/cleanup.md`).
 - Irregularities and how they were handled.
