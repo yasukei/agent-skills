@@ -33,7 +33,7 @@ Start and resume agents and read their results as in `agent-cli.md`.
 
 ## Several reviewers
 
-With more than one reviewer, apply the templates to each separately. Name every reviewer in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include the replies to every reviewer in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never another's, because each works in a separate checkout.
+With more than one reviewer, apply the templates to each separately. Name every reviewer in implementer prompts and repeat the review URL and finding list for each in a single fix request. Include the replies to every reviewer in re-checks. In re-check and merge handoffs, give each reviewer its own recorded worktree path, never another's, because each works in a separate checkout. When a first review needs a specific path ("Start and track each review" in `multi-review.md`), add `Use this worktree path: <path>.` after its first line.
 
 Append this to each first review and re-check before the closing lines:
 
