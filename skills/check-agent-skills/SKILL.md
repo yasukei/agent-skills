@@ -23,6 +23,10 @@ installation, use the session path of another loaded `agent-skills:` skill inste
   `agent-skills@yasukei-agent-skills` or `agent-skills@synced` entry and its
   `installPath`. Several generations can coexist and the version can be unknown.
   The CLI may describe a newer installation than the running session.
+- **Antigravity CLI** — Use the `path` of the enabled `agent-skills` entry in
+  `agy plugin list --json`. Cross-check it with the path this skill was loaded
+  from. Skill names have no `agent-skills:` prefix. The copy may have been
+  replaced since the session started.
 - **Other hosts** — Use a session-provided plugin path if accessible.
 
 If only an individual skill is available, paths conflict, or there is no

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print the signature for a new GitHub issue, PR, review or comment, before any trailing markers.
-#   signature.sh [--agent claude-code|codex] [--model MODEL] [--effort LEVEL]
+#   signature.sh [--agent claude-code|codex|antigravity] [--model MODEL] [--effort LEVEL]
 #
 # Output:
 #   ---
@@ -10,20 +10,24 @@
 # For Codex, the latest turn_context in the current thread's rollout under ${CODEX_HOME:-$HOME/.codex}/sessions takes
 # precedence over the model and effort arguments. Each missing or unsafe field falls back to its argument. Earlier turns
 # and configuration defaults are not used, because the user can change settings between turns.
+# For Antigravity CLI, the latest model in the current conversation's transcript under $ANTIGRAVITY_APP_DATA_DIR/brain
+# takes precedence over the model argument. The model ID's effort suffix (gemini-4-neon-high) takes precedence over the
+# effort argument. The variables and the transcript are undocumented (seen in agy 1.6.3), so a missing one falls back.
 # Otherwise use these sources:
 #   agent    --agent, else the environment when exactly one agent's hints are present
-#            (CLAUDECODE=1 for Claude Code, CODEX_THREAD_ID for Codex), else unknown
+#            (CLAUDECODE=1 for Claude Code, CODEX_THREAD_ID for Codex, ANTIGRAVITY_CONVERSATION_ID for
+#            Antigravity CLI), else unknown
 #   model    --model, else ANTHROPIC_MODEL (claude-code only), else unknown
 #   effort   CLAUDE_EFFORT (claude-code only), else --effort, else unknown. The variable wins because agents
 #            have passed guessed efforts
 #   session  claude-code: CLAUDE_CODE_REMOTE_SESSION_ID (cloud), else CLAUDE_CODE_SESSION_ID (local)
-#            codex: CODEX_THREAD_ID; otherwise unknown
+#            codex: CODEX_THREAD_ID; antigravity: ANTIGRAVITY_CONVERSATION_ID; otherwise unknown
 # Environment variables are read only for the resolved agent, because one CLI launched from another can
 # leave both agents' variables set. Never guess a value: anything not found is unknown.
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 [--agent claude-code|codex] [--model MODEL] [--effort LEVEL]" >&2
+  echo "usage: $0 [--agent claude-code|codex|antigravity] [--model MODEL] [--effort LEVEL]" >&2
   exit 2
 }
 
@@ -55,9 +59,9 @@ while [ $# -gt 0 ]; do
 done
 
 case "$agent" in
-  claude-code | codex | "") ;;
+  claude-code | codex | antigravity | "") ;;
   *)
-    echo "$0: unknown agent '$agent' (claude-code or codex)" >&2
+    echo "$0: unknown agent '$agent' (claude-code, codex or antigravity)" >&2
     exit 2
     ;;
 esac
@@ -66,6 +70,7 @@ if [ -z "$agent" ]; then
   hints=()
   [ "${CLAUDECODE:-}" = 1 ] && hints+=(claude-code)
   [ -n "${CODEX_THREAD_ID:-}" ] && hints+=(codex)
+  [ -n "${ANTIGRAVITY_CONVERSATION_ID:-}" ] && hints+=(antigravity)
   if [ "${#hints[@]}" -eq 1 ]; then
     agent="${hints[0]}"
   else
@@ -107,6 +112,21 @@ codex_turn_context() {
   if valid "$turn_effort"; then effort="$turn_effort"; fi
 }
 
+# Read only the current conversation's transcript, as for Codex. An unsafe latest model is not replaced by an older one.
+antigravity_model() {
+  local data="${ANTIGRAVITY_APP_DATA_DIR:-}"
+  [ -n "$data" ] && [[ "$session" =~ ^[a-zA-Z0-9_-]+$ ]] || return 0
+  local log="$data/brain/$session/.system_generated/logs/transcript.jsonl"
+  [ -f "$log" ] && [ ! -L "$log" ] || return 0
+
+  local log_model
+  log_model="$(jq -Rrn '
+    reduce (inputs | fromjson? | objects | .model | select(. != null)) as $model (""; $model)
+    | if type == "string" and (test("[[:cntrl:][:space:]`<>]|--") | not) then . else "" end
+  ' "$log" 2>/dev/null)" || return 0
+  if valid "$log_model"; then model="$log_model"; fi
+}
+
 session=""
 case "$agent" in
   claude-code)
@@ -121,11 +141,20 @@ case "$agent" in
     session="$(from_env "${CODEX_THREAD_ID:-}")"
     codex_turn_context
     ;;
+  antigravity)
+    session="$(from_env "${ANTIGRAVITY_CONVERSATION_ID:-}")"
+    antigravity_model
+    # The levels that agy --effort accepts
+    case "${model##*-}" in
+      none | low | medium | high | xhigh | max) effort="${model##*-}" ;;
+    esac
+    ;;
 esac
 
 case "$agent" in
   claude-code) display="Claude Code" ;;
   codex) display="Codex" ;;
+  antigravity) display="Antigravity CLI" ;;
   *) display="an unknown agent" ;;
 esac
 

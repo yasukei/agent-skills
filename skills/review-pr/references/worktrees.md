@@ -17,6 +17,7 @@ Without a user path or repository convention, use the default below. It does not
 |---|---|
 | Claude Code | `${XDG_STATE_HOME:-$HOME/.local/state}/agent-skills/worktrees/<repo>-pr-<number>-review`; if that is not writable, `<main>/.claude/worktrees/pr-<number>-review` |
 | Codex | `<root>/agent-skills/<repo>-pr-<number>-review`, where `<root>` is Codex's worktree root: `${CODEX_HOME:-$HOME/.codex}/worktrees` unless changed in Codex's settings |
+| Antigravity CLI | `${XDG_STATE_HOME:-$HOME/.local/state}/agent-skills/worktrees/<repo>-pr-<number>-review` |
 | Other | Ask the user for a path |
 
 Prefer a destination outside the main worktree. The review checkout holds PR code, possibly from a fork, and it is kept after the run. Inside the main worktree, test runners there can find and execute that code later, even though it is gitignored; Vitest's default `include` does. Claude Code's `.claude/worktrees/` is only a fallback, because this skill never enters the checkout with `EnterWorktree`. The `agent-skills/` subdirectory keeps Codex's copy apart from the worktrees Codex itself manages, because Codex may delete older ones automatically.

@@ -119,7 +119,7 @@ gh api --paginate "repos/${repo:?}/issues/${log:?}/comments" \
 
 ## Posting the observations comment
 
-Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). Set `orchestrator` to your own agent (`codex` or `claude-code`) so the signature identifies the author. For Codex, the script prefers the current thread's latest `turn_context` for model and effort, falling back per field to the arguments and then `unknown`. Pass `--model` only with the model ID your own instructions state. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Never guess:
+Generate the signature once into `SIG_FILE`, a file outside the repository (e.g. from `mktemp`). Set `orchestrator` to your own agent (`claude-code`, `codex` or `antigravity`) so the signature identifies the author. For Codex, the script prefers the current thread's latest `turn_context` for model and effort, falling back per field to the arguments and then `unknown`. Pass `--model` only with the model ID your own instructions state. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Never guess:
 
 ```bash
 "${skill_dir:?}/scripts/signature.sh" --agent "${orchestrator:?}" --model MODEL_ID > SIG_FILE
