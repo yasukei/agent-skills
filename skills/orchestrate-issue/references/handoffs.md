@@ -79,6 +79,12 @@ An open PR that this run did not create usually means that someone else, a perso
 1. Before launching any agent, look for open PRs for every requested issue ("Existing PR for an issue" in `github-commands.md`). Ask about all of them in one message. For each PR, show its number, title, author, last update and signing agent. For each issue, offer to continue one of its PRs, skip the issue, or stop the run.
 2. Look again just before starting each issue, and ask in the same way if a new PR has appeared.
 
+Wait for the answer, then follow it. Unlike other type A questions, this one does not stop the batch by itself:
+
+- **Continue**: use the chosen PR as described below.
+- **Skip**: leave that issue out and go on with the others, except those that depend on it ("Several issues" in `SKILL.md`).
+- **Stop**: end the run. If any agent has run, clean up and report as for any batch that stops early.
+
 Do not ask again about a PR that this run opened, or one the user already chose to continue.
 
 When the user chooses to continue a PR, skip the implementer's first run and start with the CI wait:

@@ -18,7 +18,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 - Read `references/agent-cli.md` before starting or resuming any agent, and when reading its result.
 - Always start Codex via `codex exec`. The plugin companion overrides sandbox settings for writes.
 - Always start Claude Code agents via `claude -p`, never as Agent tool subagents: those sign with this session's ID.
-- Record each role's thread or session ID and resume that same agent for follow-ups to preserve context.
+- Record each role's thread or session ID and resume it for follow-ups to preserve context.
 - Respect the user's setup. Never change permissions, model or effort.
 
 ## Arguments
@@ -38,7 +38,7 @@ Run only on explicit request. Stop and report any missing capability if you cann
 - Before launching any agent, so asking cannot block an unattended run:
   - Look for open PRs for every requested issue. Even for a single PR, ask whether to continue it, skip the issue or stop ("Existing PR" in `references/handoffs.md`). Someone may be working on it, or the number may be wrong.
   - Find the observations recording issue (`references/observations.md`). Ask if several match, or before creating one.
-- For your own GitHub calls, use `references/github-commands.md`. It has REST fallbacks for GraphQL HTTP 403.
+- For your own GitHub calls, use `references/github-commands.md` (REST fallbacks for GraphQL HTTP 403).
 
 ## Workflow for one issue
 
@@ -72,7 +72,7 @@ After the **3rd counted check**, if only a conflict blocks readiness, follow the
 - Work on one issue at a time.
 - If the issues show dependencies (e.g. "Depends on", sub-issues), announce the order at the start.
 - Stop before an issue that depends on an unmerged one (no `--merge`, or skipped), and ask the user to merge first. Its branch must start from a default branch that contains the dependency.
-- On a type A question, unfixable CI, or the round limit, stop the batch because later issues may depend on it. Clean up (`references/cleanup.md`) before reporting.
+- On a type A question other than "Existing PR", unfixable CI, or the round limit, stop the batch because later issues may depend on it. Clean up (`references/cleanup.md`) before reporting.
 
 ## Final report
 
