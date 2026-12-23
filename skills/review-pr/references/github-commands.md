@@ -4,7 +4,7 @@ Use the `gh` CLI. Replace `OWNER`, `REPO`, `NUMBER` and `PR_URL` with the target
 
 The comment bodies below are English examples; write the real ones in the comment language (see "Language" in SKILL.md), keeping the labels, the signature and the markers as they are.
 
-Every body ends with the signature and then the marker ("Signature" in `review-protocol.md`). Generate the signature once per run into `SIG_FILE`, a file outside the repository. `AGENT` is the agent you are running in (`claude-code` or `codex`); pass `--model` only with the model ID your own instructions state. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Never guess:
+Every body ends with the signature and then the marker ("Signature" in `review-protocol.md`). Generate the signature once per run into `SIG_FILE`, a file outside the repository. `AGENT` is the agent you are running in (`claude-code`, `codex` or `antigravity`); pass `--model` only with the model ID your own instructions state. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Never guess:
 
 ```bash
 scripts/signature.sh --agent AGENT --model MODEL_ID > SIG_FILE

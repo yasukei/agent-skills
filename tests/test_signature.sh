@@ -129,6 +129,64 @@ mv "$home" "$WORK/.codex"
 sig HOME="$WORK" CODEX_THREAD_ID=other
 assert_signature Codex codex unrelated unknown other "default Codex home"
 
+t "Antigravity CLI: the conversation ID is the session; use arguments when the log is unavailable"
+data="$WORK/agy data"
+agy_env=(ANTIGRAVITY_APP_DATA_DIR="$data" ANTIGRAVITY_CONVERSATION_ID=0dbf-conv)
+sig "${agy_env[@]}" -- --model fallback --effort low
+assert_signature "Antigravity CLI" antigravity fallback low 0dbf-conv "missing log"
+sig ANTIGRAVITY_CONVERSATION_ID=0dbf-conv
+assert_signature "Antigravity CLI" antigravity unknown unknown 0dbf-conv "no data directory or arguments"
+sig ANTIGRAVITY_APP_DATA_DIR="$data" -- --agent antigravity
+assert_signature "Antigravity CLI" antigravity unknown unknown unknown "missing ID"
+
+t "Antigravity CLI: the log's model and its effort suffix win over both arguments"
+logs="$data/brain/0dbf-conv/.system_generated/logs"
+mkdir -p "$logs"
+log="$logs/transcript.jsonl"
+cat >"$log" <<'JSON'
+{"type":"USER_INPUT","content":"hi"}
+{"type":"PLANNER_RESPONSE","model":"gemini-4-neon-high"}
+not json
+{"type":"TOOL_RESULT","content":"model"}
+{"partial":
+JSON
+sig "${agy_env[@]}" -- --agent antigravity --model generic --effort low
+assert_signature "Antigravity CLI" antigravity gemini-4-neon-high high 0dbf-conv "values from the log"
+assert_eq "" "$ERR" "no log content on stderr"
+sig "${agy_env[@]}"
+assert_signature "Antigravity CLI" antigravity gemini-4-neon-high high 0dbf-conv "detected without --agent"
+
+t "Antigravity CLI: use the latest model after a change during the conversation"
+echo '{"type":"PLANNER_RESPONSE","model":"gemini-helium-xhigh"}' >>"$log"
+sig "${agy_env[@]}"
+assert_signature "Antigravity CLI" antigravity gemini-helium-xhigh xhigh 0dbf-conv "changed model"
+
+t "Antigravity CLI: a model ID without an effort suffix uses --effort, else unknown"
+echo '{"type":"PLANNER_RESPONSE","model":"gemini-pro-orchestrator"}' >>"$log"
+sig "${agy_env[@]}" -- --effort medium
+assert_signature "Antigravity CLI" antigravity gemini-pro-orchestrator medium 0dbf-conv "effort argument"
+sig "${agy_env[@]}"
+assert_signature "Antigravity CLI" antigravity gemini-pro-orchestrator unknown 0dbf-conv "no effort argument"
+
+t "Antigravity CLI: an unsafe latest model falls back without borrowing an older one"
+for bad in '"bad\nvalue-high"' '"a--high"' 42; do
+  printf '{"type":"PLANNER_RESPONSE","model":%s}\n' "$bad" >>"$log"
+  sig "${agy_env[@]}" -- --model fallback
+  assert_signature "Antigravity CLI" antigravity fallback unknown 0dbf-conv "unsafe model $bad"
+done
+sig ANTIGRAVITY_APP_DATA_DIR="$data" ANTIGRAVITY_CONVERSATION_ID=../0dbf-conv -- --model fallback
+assert_signature "Antigravity CLI" antigravity fallback unknown ../0dbf-conv "an ID that is not a file name"
+
+t "Antigravity CLI: inherited variables are ignored in both directions"
+sig "${CLAUDE_VARS[@]}" CODEX_THREAD_ID=019a-thread "${agy_env[@]}" -- --agent antigravity
+assert_signature "Antigravity CLI" antigravity unknown unknown 0dbf-conv "antigravity with other agents' variables"
+sig "${CLAUDE_VARS[@]}" "${agy_env[@]}" -- --agent claude-code
+assert_signature "Claude Code" claude-code claude-opus-5-5 high cse_remote "claude-code with Antigravity variables"
+sig CODEX_THREAD_ID=019a-thread "${agy_env[@]}" -- --agent codex
+assert_signature Codex codex unknown unknown 019a-thread "codex with Antigravity variables"
+sig "${CLAUDE_VARS[@]}" "${agy_env[@]}"
+assert_signature "an unknown agent" unknown unknown unknown unknown "mixed hints"
+
 t "an explicit --agent with no environment hints"
 sig -- --agent claude-code
 assert_signature "Claude Code" claude-code unknown unknown unknown "claude-code"

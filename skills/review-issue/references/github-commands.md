@@ -27,7 +27,7 @@ gh api -X GET "repos/${repo:?}/contents/${path:?}" -f ref="${sha:?}" -H 'Accept:
 
 ## Sign and publish
 
-Skip this section for dry runs. Use distinct files outside the checkout in a private temporary directory. Set `skill_dir` to this installed skill's absolute path. Replace AGENT with `claude-code` or `codex`. Supply `--model MODEL_ID` only if your instructions state the model. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Codex prefers recorded turn metadata.
+Skip this section for dry runs. Use distinct files outside the checkout in a private temporary directory. Set `skill_dir` to this installed skill's absolute path. Replace AGENT with `claude-code`, `codex` or `antigravity`. Supply `--model MODEL_ID` only if your instructions state the model. Add `--effort` only when the script prints `unknown` for the effort and your instructions state it. Codex prefers recorded turn metadata.
 
 ```bash
 gh api user --jq .login

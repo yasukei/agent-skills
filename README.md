@@ -1,6 +1,6 @@
 # agent-skills
 
-Agent skills shared by Claude Code and Codex.
+Agent skills shared by Claude Code, Codex and the Antigravity CLI (`agy`).
 
 ## Skills
 
@@ -74,6 +74,21 @@ To update the installed plugin to the latest version, run:
 ```bash
 codex plugin marketplace upgrade yasukei-agent-skills
 ```
+
+### As an Antigravity CLI plugin
+
+```bash
+agy plugin install https://github.com/yasukei/agent-skills
+```
+
+The skills are listed under their plain names (e.g. `author-pr`), without an `agent-skills:` prefix.
+`orchestrate-issue` is installed too, but it is not supported in `agy` yet. Run it from Claude Code or Codex.
+
+#### Update the Antigravity CLI plugin
+
+`agy plugin` has no update command. Run the install command again: it downloads the latest version and replaces the installed copy, including any local edits to it. Then start a new `agy` session.
+
+### Requirements
 
 Running the skills needs an environment that can work on the target repository, commands such as `git` and `gh`, and GitHub authentication.
 

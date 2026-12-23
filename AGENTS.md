@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent skills shared by Claude Code and Codex. Most work here is editing a skill in `skills/` or adding a new one.
+Agent skills shared by Claude Code, Codex and the Antigravity CLI (`agy`). Most work here is editing a skill in `skills/` or adding a new one.
 
 ## Language
 
