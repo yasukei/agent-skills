@@ -1,10 +1,10 @@
 # Questions from agents
 
-Read when the implementer or reviewer stops with a question or a choice. Classify it, then handle it by its type. Always ask the user about type A questions. Those decisions belong to the user, and an answer from you would look like the user's approval.
+Read when the implementer or reviewer stops with a question or a choice, or when an issue has an open PR. Classify it, then handle it by its type. Always ask the user about type A questions. Those decisions belong to the user, and an answer from you would look like the user's approval.
 
 | Type | Examples | Action |
 |---|---|---|
-| A: always the user's | Merging without `--merge`. The merge method, when the reviewer asks which to use. Irreversible actions (force push, deleting refs or worktrees beyond the post-merge cleanup in `cleanup.md`, closing issues). Changes to permissions, sandboxes or credentials. Work outside the issue. Public API changes and breaking changes without prior approval (below). Contradictions in the issue itself. Disagreement between implementer and reviewer or incompatible review requests. Anything the underlying skill says needs the user's explicit authorization, such as resolving threads from another or unknown session, running fork PR code, or reviewing a draft or closed PR | Ask the user |
+| A: always the user's | Merging without `--merge`. The merge method, when the reviewer asks which to use. Irreversible actions (force push, deleting refs or worktrees beyond the post-merge cleanup in `cleanup.md`, closing issues). Changes to permissions, sandboxes or credentials. Work outside the issue. Continuing an open PR that this run did not create ("Existing PR" in `handoffs.md`, which also says how the run goes on after the answer). Public API changes and breaking changes without prior approval (below). Contradictions in the issue itself. Disagreement between implementer and reviewer or incompatible review requests. Anything the underlying skill says needs the user's explicit authorization, such as resolving threads from another or unknown session, running fork PR code, or reviewing a draft or closed PR | Ask the user |
 | B: a design choice with a recommendation | Within the issue's scope, reversible, and the agent states a recommendation, e.g. two ways to address a finding | Take the recommendation, and record it |
 | C: procedural | How to proceed within the workflow, e.g. which existing artifact to point an agent to | Decide and report it |
 

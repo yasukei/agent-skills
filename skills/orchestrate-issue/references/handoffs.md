@@ -74,16 +74,27 @@ Final report: how each finding was handled (fix commit, or reason for declining)
 
 ## Existing PR
 
-If an issue already has an open PR (e.g. from an earlier session), continue from it instead of starting over:
+An open PR that this run did not create usually means that someone else, a person or an agent, is working on the issue, or that the issue number is mistyped. Ask the user before continuing it, even if it is the only one, so the run does not push to work in progress.
+
+1. Before launching any agent, look for open PRs for every requested issue ("Existing PR for an issue" in `github-commands.md`). Ask about all of them in one message. For each PR, show its number, title, author, last update and signing agent. For each issue, offer to continue one of its PRs, skip the issue, or stop the run.
+2. Look again just before starting each issue, and ask in the same way if a new PR has appeared.
+
+Wait for the answer, then follow it. Unlike other type A questions, this one does not stop the batch by itself:
+
+- **Continue**: use the chosen PR as described below.
+- **Skip**: leave that issue out and go on with the others, except those that depend on it ("Several issues" in `SKILL.md`).
+- **Stop**: end the run. If any agent has run, clean up and report as for any batch that stops early.
+
+Do not ask again about a PR that this run opened, or one the user already chose to continue.
+
+When the user chooses to continue a PR, skip the implementer's first run and start with the CI wait:
 
 - Start a new reviewer. It will ask before resolving threads of the earlier reviewer's session; that is a type A question for the user.
-- For fixes, read `agent` and `session` from the PR body's `agent-signature`. If `agent` matches the selected implementer (`codex` for `--implementer codex`, `claude-code` for `--implementer claude`), resume that session (`agent-cli.md`).
-- If the signature is missing, names a different agent, or gives an unusable session ID (for example a Claude Code cloud `cse_…` ID), start a new session with the selected implementer and the PR as the target, using "Implementer: existing PR" below. Use the same fallback when the CLI reports that it could not reopen the saved session and the implementer never started. That case takes precedence over the general stop-on-failure rule in "Results and failures" above.
-- Report missing permissions, unavailable skills, and all other resume failures to the user and stop, including failures after the implementer starts work.
+- The first time the PR needs the implementer (review fixes, a CI failure or a conflict), start a new session with "Implementer: existing PR" below. Never resume the session that signed the PR: it can be the user's own conversation, and your instructions would be written into it. Record the new session's ID and resume it for later work on the PR.
 
 ## Implementer: existing PR
 
-Use this when starting a new implementer session without the earlier session's context. Omit the worktree path so `author-pr` can find or create the checkout for the PR.
+Use this for the first handoff to the implementer on a PR the user chose to continue. The new session does not have the earlier session's context, so before the closing lines add the task details and reporting requirements from the matching template (review fixes, CI failure or conflict). Omit the worktree path so `author-pr` can find or create the checkout for the PR.
 
 ```text
 Run the skill <author-pr> <OWNER/REPO>#<PR> --worktree
