@@ -208,6 +208,42 @@ for before in '1. item' $'1. item\nlazy text' $'1. item\n\n   text' $'1.\n   tex
 done
 assert_eq "conclusion null s-123" "$(parse "$(numbered_post 'Example' '1. ')")" "1. inside a paragraph"
 
+t "a heading underline is indented at most three spaces from the paragraph's column (PR #173)"
+for line in '---' '==='; do
+  assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'Text\n   '"$line" '2. ')")" "three spaces, $line"
+  assert_eq "null null null" "$(parse "$(numbered_post $'Text\n    '"$line" '2. ')")" "four spaces, $line"
+  assert_eq "opinion 1 s-123" "$(parse "$(numbered_post $'Text\n    '"$line" '2. ')
+
+$(block 'kind=opinion round=1')")" "own block after four spaces, $line"
+done
+
+t "a blank line ends an empty list item but not the items around it (PR #173)"
+for before in '-' '1.' $'- text\n-'; do
+  assert_eq "round 1 s-123" "$(parse "$before
+
+  \`\`\`
+$(block 'kind=opinion round=1')
+\`\`\`
+
+$(block 'kind=round round=1')")" "own block after '$before'"
+done
+assert_eq "round 1 s-123" "$(parse "- text
+  -
+
+  \`\`\`
+  example
+
+$(block 'kind=round round=1')")" "the enclosing item stays open"
+
+t "nested markers without text interrupt a paragraph, a single one does not"
+assert_eq "conclusion null s-123" "$(parse "$(numbered_post $'Text\n- 1.' '2. ')")" "nested markers"
+assert_eq "null null null" "$(parse "$(numbered_post $'Text\n*' '2. ')")" "single marker"
+
+t "markers and fences are indented relative to the enclosing list item"
+for line in '-' '```'; do
+  assert_eq "null null null" "$(parse "$(numbered_post $'1. text\n\n    '"$line"$'\nExample' '2. ')")" "$line at four spaces"
+done
+
 t "inline code in triple backticks on a list-item line opens no fence"
 assert_eq "opinion 1 s-123" "$(parse "- \`\`\`foo\`\`\` text
 

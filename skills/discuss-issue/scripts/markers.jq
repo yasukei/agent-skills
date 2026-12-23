@@ -32,11 +32,12 @@ def expand_tabs:
   until(contains("\t") | not; sub("^(?<p>[^\t]*)\t"; .p + " " * (4 - (.p | length) % 4)));
 
 # The list markers that start a line and the text after them, or null if the line starts no list item.
-# $in_paragraph: the line continues a paragraph, which only a bullet or the number 1 can interrupt.
+# $in_paragraph: the line continues a paragraph, which only a bullet or the number 1 with something after it
+# can interrupt.
 def list_item($in_paragraph):
   [ select(test("^ {0,3}(?:\\*(?: *\\*){2,}|-(?: *-){2,})$") | not)
     | capture("^(?<markers> {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)])(?: {1,4}(?! )| (?= {4})|$))+)(?<text>.*)$")
-    | select($in_paragraph and (.text == "" or (.markers | test("^ *0*1[.)]|^ *[-+*]") | not)) | not) ]
+    | select($in_paragraph and ((.markers + .text | test("^ *[^ ]+$")) or (.markers | test("^ *0*1[.)]|^ *[-+*]") | not)) | not) ]
   | first;
 
 # The columns at which the text of each nested item in .markers starts
@@ -56,10 +57,11 @@ def paragraph($column):
   else $column end;
 
 # .fence is null outside a block, else its character, length and the column its list item's text
-# starts at (0 outside a list). .items has the columns of the open list items, and .paragraph the column
-# of the open paragraph or null. The opening line stays, so text around a block is never joined.
+# starts at (0 outside a list). .items has the columns of the open list items, .empty_item is true
+# right after an item without text, which a blank line ends, and .paragraph is the column of the open
+# paragraph or null. The opening line stays, so text around a block is never joined.
 def without_fences:
-  reduce split("\n")[] as $raw ({fence: null, items: [], paragraph: null, out: []};
+  reduce split("\n")[] as $raw ({fence: null, items: [], empty_item: false, paragraph: null, out: []};
     ($raw | rtrimstr("\r") | expand_tabs | sub(" +$"; "")) as $line
     | ($line | match("^ *").length) as $indent
     | if .fence and $line != "" and $indent < .fence.indent then .fence = null else . end
@@ -68,19 +70,23 @@ def without_fences:
         | if $line | test("^ {\($f.indent),\($f.indent + 3)}\($f.char){\($f.length),}$") then .fence = null else . end
       elif $line == "" then
         .out += [$raw] | .paragraph = null
+        | if .empty_item then .items |= .[:-1] | .empty_item = false else . end
       else
         .out += [$raw]
         | (.paragraph != null and $indent >= .paragraph) as $in_paragraph
-        | ($line | list_item($in_paragraph)) as $item
-        | ([$item.text // $line | capture("^ {0,3}(?<run>`{3,}(?=[^`]*$)|~{3,})").run] | first) as $run
         | (.items | map(select(. <= $indent))) as $open
-        | ($open + ($item | if . then item_columns else [] end)) as $items
+        | ($open | last // 0) as $start
+        | $line[$start:] as $rest
+        | ($rest | list_item($in_paragraph)) as $item
+        | ($open + ($item | if . then item_columns | map(. + $start) else [] end)) as $items
         | ($items | last // 0) as $column
-        | ($item.text // $line[$column:]) as $text
+        | ($item.text // $rest) as $text
+        | ([$text | capture("^ {0,3}(?<run>`{3,}(?=[^`]*$)|~{3,})").run] | first) as $run
+        | .empty_item = ($item != null and $text == "")
         | if $run then
             .fence = {char: $run[:1], length: ($run | length), indent: $column}
             | .items = $items | .paragraph = null
-          elif $in_paragraph and ($line | test("^ *(?:=+|-+)$")) then .paragraph = null
+          elif $in_paragraph and ($text | test("^ {0,3}(?:=+|-+)$")) then .paragraph = null
           elif .paragraph == null or $item or ($text | ends_paragraph) then
             .items = $items | .paragraph = ($text | paragraph($column))
           else . end
